@@ -79,7 +79,7 @@ Installing an update leaves existing notes in place. Older book notes keep their
 | --- | --- |
 | No Library entry | Check the active vault and the folder tree above. Look for a nested `jack-library/jack-library` folder or filenames such as `main.js.txt`. Restart Obsidian after correcting them. |
 | **Failed to load plugin** | Check the minimum app version. Replace all three files together from one release and restart. |
-| An older version still appears | Open `manifest.json` inside the active vault’s plugin folder. Check `id` and `version`. Verify sync didn’t put an older file back. |
+| An older version still appears | Open **Settings → Library → About → Version** and compare the running build with the [current Public Beta 1 build](#reinstall-public-beta-1). If it differs, reinstall all three release files and restart Obsidian. |
 | No media commands | Enable Library and the **Command palette** core plugin. Search for `Library:`. Title actions require a recognized title in a selected folder. |
 
 ### Restore a previous build
