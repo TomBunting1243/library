@@ -156,6 +156,9 @@ async function scopedTvAddLens(tp, options, openScoped, tvAdd) {
                 label: `Adding ${names.length === 1 ? names[0] : `${names.length} shows`}`,
                 title: names.length === 1 ? names[0] : `${names.length} shows`,
                 destination,
+                success: destination === "Completed"
+                    ? files => `${files.length === 1 ? files[0].basename : `${files.length} items`} → Finished`
+                    : undefined,
                 run: () => tvAdd.importShowsToStatus(tp, destination, shows, { suppressOpen: true, scopedImport }),
                 cancel: () => onDone?.(false),
                 done: ({ files, failures }) => {
@@ -187,7 +190,7 @@ async function scopedTvAddLens(tp, options, openScoped, tvAdd) {
                     scoped.check();
                     const fm = (pick.row.file ? pick.row : pick.row.existing)?.frontmatter;
                     const dates = tp.user.tvFinishDates(tp.date.now("YYYY-MM-DD"), pick.show.date, fm);
-                    const confirmed = await tvAdd.confirmScopedCompletion(tp, pick.show, services.bindTvCompletion, dates);
+                    const confirmed = await tvAdd.confirmScopedCompletion(tp, pick.show, services.bindTvCompletion, dates, current.modalEl);
                     if (!current.modalEl.isConnected) return;
                     scoped.check();
                     if (confirmed) approved.push({ ...pick, show: confirmed });

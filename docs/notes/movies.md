@@ -28,9 +28,9 @@ The full set of controls below applies to movies in `Library/Movies`. In a custo
 | Field | What to enter |
 | --- | --- |
 | **Watched** | A date up to and including today. A first watch uses **Default finish date**. The release-date option falls back to today if the full date is unavailable or in the future. A rewatch starts on today. |
-| Date controls | Open the calendar or use single arrows for one day and double arrows for seven days. **Today**, **Yesterday** and **Last week** set the date directly. **On release** appears for a known past or current release day that differs from the other choices. |
-| **Watched on** | Optionally record a [service, format or theater](#watched-on) for this viewing. |
-| **Grade** | Leave **No grade** selected to log without a grade, or choose A+ through D− or F. A rewatch grade belongs to that viewing. |
+| Date controls | Open the calendar or use single arrows for one day and double arrows for seven days. **Today**, **Yesterday** and **Last week** set the date directly. **On release** appears for a verified release day through today that differs from the other choices. |
+| **Watched on** | Optionally record a [service, format or theater](#watched-on) for this viewing. Choose **Service or format** to fill in **Name** or **Theater** to select a venue. |
+| **Grade** | Leave **No grade** selected to log without a grade, or choose A through D with plus or minus variants, or F. A rewatch grade belongs to that viewing. |
 | **Favourite** | Starts with the film’s current heart setting. Saving changes the film itself. |
 | **Review** | Appends writing to the film’s Review section and clears a matching review reminder. Leave empty to keep the existing review. |
 | **Viewing notes** | Enter details about this screening. When the one-line hint appears, use up to 280 characters of plain text without links. Use **Review** for longer writing. |

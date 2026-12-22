@@ -219,7 +219,7 @@ async function open(f: ReturnType<typeof fixture>) {
     await vi.waitFor(() => expect(document.querySelector('.library-finish-modal')).toBeTruthy());
     const modal = get<HTMLElement>('.library-finish-modal');
     return {done, modal, close: get('.library-finish-modal .modal-close-button'), save: get('.library-finish-actions .mod-cta'),
-        grade: get<HTMLSelectElement>('.library-finish select'), date: get<HTMLInputElement>('.library-finish input[type=date]'),
+        grade: get<HTMLSelectElement>('.library-finish [data-field=Grade] select'), date: get<HTMLInputElement>('.library-finish input[type=date]'),
         notes: get<HTMLTextAreaElement>('.library-finish textarea'), error: get<HTMLElement>('.library-finish-error')};
 }
 async function undo() {
@@ -238,6 +238,13 @@ describe('selected Movie log sheet', () => {
         const sheet = await open(f);
         expect(sheet.date.value).toBe('2018-07-09');
         expect(sheet.date.max).toBe(today);
+        const preset = (label: string) => [...sheet.modal.querySelectorAll<HTMLButtonElement>('.library-quick-date-presets button')]
+            .find(control => control.textContent === label)!;
+        expect(preset('On release').getAttribute('aria-pressed')).toBe('true');
+        preset('Today').click();
+        expect(sheet.date.value).toBe(today);
+        preset('On release').click();
+        expect(sheet.date.value).toBe('2018-07-09');
         expect(f.writes).toEqual([]);
         sheet.save.click();
         expect(await sheet.done).toBe(true);
@@ -309,8 +316,8 @@ describe('selected Movie log sheet', () => {
         expect(document.getElementById(first.notes.getAttribute('aria-describedby')!)?.textContent).toContain('280');
         expect(first.save.textContent).toBe('Save');
         expect([...first.modal.querySelectorAll<HTMLElement>('[data-field]')].map(el => el.dataset.field))
-            .toEqual(['Watched', 'Grade', 'Watched on', 'Name', 'Theater', 'Viewing notes']);
-        change(first.grade, 'B+');
+            .toEqual(['Watched', 'Watched on', 'Name', 'Theater', 'Grade', 'Viewing notes']);
+        change(first.grade, 'D+');
         change(first.notes, 'First watch');
         expect(f.writes).toEqual([]);
         first.save.click();
@@ -319,7 +326,7 @@ describe('selected Movie log sheet', () => {
         expect(notices).toHaveBeenCalledOnce();
         expect(recentChanges()).toHaveLength(1);
         const beforeRepeat = new Map(f.texts), fm = await f.index();
-        expect(fm).toMatchObject({Status: 'Completed', Rating: 'B+', 'Date Completed': today, 'Viewing-Notes': 'First watch', 'Quick Note': quick});
+        expect(fm).toMatchObject({Status: 'Completed', Rating: 'D+', 'Date Completed': today, 'Viewing-Notes': 'First watch', 'Quick Note': quick});
         for (const key of ['Theater', 'Service', 'tmdb_id', 'imdb_id', 'Queue Position']) expect(fm).not.toHaveProperty(key);
         expect(splitMediaFrontmatter(f.content()).body).toBe(splitMediaFrontmatter(source).body);
         const repeat = await open(f);
@@ -328,6 +335,7 @@ describe('selected Movie log sheet', () => {
         expect(repeat.grade.value).toBe('');
         get('.is-day-earlier').click();
         expect(repeat.date.value).toBe('2026-12-10');
+        change(repeat.grade, 'D-');
         change(repeat.notes, 'Earlier | matinee');
         repeat.save.click();
         expect(await repeat.done).toBe(true);
@@ -335,11 +343,11 @@ describe('selected Movie log sheet', () => {
         expect(recentChanges()).toHaveLength(2);
         expect(document.querySelectorAll('.library-toast-action')).toHaveLength(1);
         const both = await f.index();
-        expect(both).toMatchObject({Rating: 'B+', 'Date Completed': '2026-12-10', 'Quick Note': quick, TimesCompleted: 2});
+        expect(both).toMatchObject({Rating: 'D+', 'Date Completed': '2026-12-10', 'Quick Note': quick, TimesCompleted: 2});
         expect(watchDates(both)).toEqual([{date: '2026-12-10', rewatch: false}, {date: today, rewatch: true}]);
         expect(parseHistory(f.content())?.rows).toEqual([
-            {date: today, rating: 'B+', theater: '-', notes: 'First watch'},
-            {date: '2026-12-10', rating: '-', theater: '-', notes: 'Earlier | matinee'},
+            {date: today, rating: 'D+', theater: '-', notes: 'First watch'},
+            {date: '2026-12-10', rating: 'D-', theater: '-', notes: 'Earlier | matinee'},
         ]);
         f.choose(other);
         await undo();

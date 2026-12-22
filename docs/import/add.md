@@ -26,19 +26,19 @@ The same commands use the [collection folders](../setup/folders.md) you selected
 
 ## Search and filter
 
-Choose the catalog to look up new titles or **Library** to search existing notes. Typing a catalog query sends it to the corresponding [service](../setup/services.md). A preview can fetch more details and artwork. The source tabs keep separate searches while the sheet is open.
+Choose the catalog to look up new titles or **Library** to search existing notes. Typing a catalog query sends it to the corresponding [service](../setup/services.md). A preview can fetch more details and artwork. The source tabs keep separate searches while the sheet is open. On a narrow screen, look below the source tabs for **…** and **Filters** when available.
 
 ![Dune (2021) selected in TMDB results beside its cast, writers, studio, site links and Quick note field](../images/add-results.png)
 
 | Control | Effect |
 | --- | --- |
 | **Search and filter** | Type a title or a [filter expression](../search/syntax.md). Focus an empty field for up to five **Saved** and three **Recent** searches, available fields and suggested filters. Choose a suggestion with the arrow keys and Tab or Enter. Escape dismisses suggestions. |
-| **Filters** | Opens the filters on a compact screen. Wider layouts show individual controls. A field generally needs at least two available values to appear. A switch such as **Not in library** hides matches already in the collection. |
+| **Filters** | Opens the available filters on a compact screen. Wider layouts show individual controls. A field generally needs at least two available values to appear. A switch such as **Not in library** hides matches already in the collection. |
 | **Exclude…**, **Include instead…** | Change whether the next value rules titles out or includes them. Use **Search … values…** in long menus to find a value. |
 | **Remove** (×), **Clear**, **Clear filters** | Remove a single filter, clear a field from its menu or clear the active filters. Backspace at the beginning of the search box removes the last filter. |
-| **List**, **Posters** | Switch between rows and a cover grid. Compact screens, Books and Coming soon start in List. Other wide searches start in Posters. In compact layouts look in the view menu. Library remembers the view separately for compact and wide layouts on this device. |
-| **Sort and group** | Choose a sort key below. Select it again to reverse order or choose **Ascending** or **Descending** when available. **Group by …** adds headings. **No grouping** removes them. Sort and grouping preferences stay on this device. |
-| **Save search…** | Enter a name and choose **Save**. Reapply it from the empty field. **Remove "…"** deletes the matching saved search. Book catalog search puts these commands under **View and saved searches**. |
+| **List**, **Posters** | Switch between rows and a cover grid. Compact screens, Books and Coming soon start in List. Other wide searches start in Posters. Open **…** when the view buttons are hidden. Library remembers the view separately for compact and wide layouts on this device. |
+| **Sort and group** | On a compact screen, look in **…** for the available sorts and groups. Select a sort again to reverse order or choose **Ascending** or **Descending** when available. **Group by …** adds headings. **No grouping** removes them. Sort and grouping preferences stay on this device. |
+| **Save search…** | Enter a name and choose **Save**. Reapply it from the empty field. **Remove "…"** deletes the matching saved search. On a compact screen, look in **…** for the save or remove command. In book catalog search, the menu is named **View and saved searches**. |
 
 Saved searches are separate for each medium and source. If Library finds an older list in this vault, it can show those searches until your first change. Saving or removing a search stores the resulting list on this device and leaves the older file untouched. [Saved searches](../search/saved.md) explains storage and reuse.
 
@@ -74,9 +74,11 @@ If you previously sorted shows by **Last watched**, **Last watched (imported)** 
 
 ## Select and preview
 
-Click a result to select it. Click again to deselect. The arrow keys move through results. Enter or Space on a result toggles selection. **Preview** opens the details. **Show more** expands a long description and **Show less** collapses it. Open **Cast and details** or **More details** for additional facts. In a floating preview, **Select** or **Deselect** changes the selection.
+Tap or click a result to select it. Tap or click again to deselect it. With a keyboard, move through results with the arrow keys and toggle the selection with Enter or Space.
 
-In a wide window the preview appears beside the results. The links under the description open in your browser. A link goes to the title page when Library has a matching address. Otherwise it opens the site’s results for the title. Hover over the link to check which it will open. When space is limited, expand **More details** or **Cast and details** to see the links.
+In a wide window, the preview appears beside the results. On a phone, press and hold a result to open its preview. After selecting a single title, you can also tap its name and chevron above the add controls when shown. The preview card offers **Close** and **Select** or **Deselect**. For Movies, **Details…** is a separate step for reviewing the title and editing add fields.
+
+**Show more** expands a long description. **Show less** collapses it. Open **More details** or **Cast and details** for the remaining credits and facts. Links open in your browser. On a phone, a solid underline marks a direct link to the title. A dotted underline marks a search for the title on that site.
 
 | Catalog | Links when available |
 | --- | --- |
@@ -97,7 +99,9 @@ Search for `Dune` and compare the year and director. In the [results above](#sea
 
 A new movie uses the full release date from TMDB when available. If only the year is known, it can appear in the filename while `Release Date` stays empty. To check a saved movie’s catalog details, use [Update info…](updates.md#movie-and-game-matches).
 
-The wide preview includes the movie fields. On smaller screens choose **Details…** after selecting a movie. For **Queue**, **Backlog** or **Index**, check these fields before adding.
+In a wide window, edit the movie beside the results. On a phone, select one movie and tap **Details…**. Check the director, release date, runtime, synopsis and credits. Scroll past the links to edit **Quick note** and **Playlists**. Going back keeps these edits for the selected movie.
+
+[![Dune in Details on a phone, with cast, writers, studio, source links and the start of Quick note](../images/add-mobile-details.png)](../images/add-mobile-details-1179x2556.png)
 
 | Field | What to record |
 | --- | --- |
@@ -106,21 +110,24 @@ The wide preview includes the movie fields. On smaller screens choose **Details�
 
 ![Add movie with Watched on set to Service or format and an editable Name field](../images/add-watch.png)
 
-**Watched** opens **Rate and log…** for a first viewing or **Log rewatch…** for a repeat. In the wide layout fill in the viewing fields directly.
+Choose **Watched** as the destination. In a wide window, fill in the viewing fields beside the results. On a smaller screen, **Log watch…** opens **Log watch** for a first viewing and **Log rewatch…** opens **Log rewatch** for a repeat. If you opened **Details…** first, choose **Continue** to reach the viewing fields. [View Log watch on a phone](../images/add-mobile-log-watch-1179x2556.png).
 
 | Field | What to record |
 | --- | --- |
-| **Viewing grade** | Leave **No grade** selected or choose A+, A, A−, B+, B, B−, C+, C, C−, D or F. |
-| **Watched**, **Rewatched** | Enter a valid date through today. **Default finish date** can prefill a valid release date for a first viewing. Otherwise the field starts on today. A rewatch starts on today and cannot predate the first viewing. |
-| **Watched on** | Leave **Not recorded** selected, choose **Service or format** and enter a **Name**, or choose **Theater** and select a venue. See [Watched on and recent names](../notes/movies.md#watched-on). |
-| **Viewing notes**, **Movie review** | Record the circumstances of this viewing and the review of the movie separately. |
-| **Review later**, **Favourite** | Use **Review later** on a catalog movie with an empty review. **Favourite** marks the movie as a favourite. |
+| **Watched** | Pick a day through today. Use the calendar, the arrows for one or seven days, or **Today**, **Yesterday** and **Last week**. **On release** appears for a verified release day through today that differs from the other shortcuts. With **Default finish date** set to **Release date**, a first watch can start on that day. Otherwise it starts with today’s date. A rewatch always starts with today’s date. |
+| **Watched on** | Leave **Not recorded** selected, choose **Service or format** to fill in **Name**, or choose **Theater** to select a venue. See [Watched on and recent names](../notes/movies.md#watched-on). |
+| **Grade** | Choose **No grade**, A through D with plus or minus variants, or F. |
+| **Favourite** | Mark the movie as a favourite. |
+| **Review** | Write a review of the movie. |
+| **Viewing notes** | Record the circumstances of this viewing. |
+| **Review later** | When offered, leave **Review** empty and turn this on to add a reminder. |
+| **Playlists** | Check the playlists you want the movie to join when the list appears. |
 
 After you save a viewing with **Service or format**, Library remembers the name for this vault on this device. **Undo** leaves the suggestion in place. Choose **×** beside the name to forget the suggestion. Saved viewings keep the name.
 
-Choose [Add theater…](../notes/movies.md#add-theater) to save a new venue separately. Closing Add movie afterward leaves the theater note in place. A rewatch records its own source without replacing the first one.
+Choose [Add theater…](../notes/movies.md#add-theater) to save a new venue separately. Closing Add movie afterward leaves the theater note in place. A rewatch records its own source.
 
-Use **Continue** if the details step precedes the viewing form. **Log movie** or **Log rewatch** saves the viewing.
+Choose **Log watch** or **Log rewatch** to save the viewing.
 
 ## Add TV
 
@@ -130,7 +137,15 @@ Search **TMDB** by show name or paste a TMDB or IMDb title URL. A TMDB season or
 
 The preview groups season and episode counts with the show’s airing status. **Returning** describes the series. **Watching** is your own status. The preview can also show the network and the date of the next or most recent episode.
 
-**Add to finished** opens **Rate & Date** for each selected show. Choose a **Rating** from the same grades as Movies and check **Date Completed**. Use the date field or enter a phrase such as `2 weeks ago` and click **Use …** to apply the interpreted date. **Not recognized** leaves the date unchanged. An existing valid finish date takes priority. Otherwise the first finish can use **Default finish date**. Under **Quick Set**, choose **Today**, **Yesterday** or **Release Date**. **Nudge** moves the date by **-7d**, **-1d**, **+1d** or **+7d**. **Select** confirms the show. **Cancel** skips it. Library submits the confirmed shows after the last prompt.
+Choose **Finished** and select **Add to finished** for one show or **Add … shows to finished** for several. **Mark finished** opens for each selected show. **Grade** is required and offers A+, A, A−, B+, B, B−, C+, C, C−, D and F.
+
+[![The Studio in Mark finished on a phone, with the date picker and Select disabled until you choose a grade](../images/add-tv-finished.png)](../images/add-tv-finished-1179x2556.png)
+
+Set **Finished** to a day through today. Use the calendar, the arrows for one or seven days, or **Today**, **Yesterday** and **Last week**. **On release** appears when the first air date is eligible and differs from the other shortcuts. An existing valid finish date takes priority. Otherwise **Default finish date** can prefill an eligible release day.
+
+To enter a date in words, type a phrase such as `2 weeks ago` in **Date phrase** and choose **Use …** or press Enter to apply the interpreted date. If you see **Not recognized**, clear the phrase or enter another one before continuing.
+
+Choose **Select** to confirm the show or **Cancel** to skip it. Library submits the confirmed shows after the last prompt.
 
 ## Add book
 
@@ -146,7 +161,7 @@ Choose **Search** to look up a book on Open Library without an account, or **Lib
 
 When you paste an edition link, Library can use its ISBN to fill in missing authors or cover art if Open Library confirms the same edition. Either detail can be absent.
 
-Select one or more books. **Possible duplicate** means Library needs help distinguishing a match. Check the existing note under **Library** and compare authors, ISBNs and Open Library keys before trying again. Choose **Reading** to start now. Record a finish from the [book note](../notes/books.md).
+Select one or more books. **Possible duplicate** means Library needs help distinguishing a match. Check the existing note under **Library** and compare authors, ISBNs and Open Library keys before trying again. Choose **Reading** to start now. Record a finish from the [book note](../notes/books.md#log-finished-edit-finish-and-read-again).
 
 ## Add game
 
@@ -156,11 +171,11 @@ Search **IGDB** by title. Paste an IGDB game URL or a Steam store app URL to res
 
 Use the developer and play modes to distinguish results with similar titles. **Platforms** lists up to six systems. In the example, **+5 more** means IGDB lists five additional systems for *Stardew Valley*.
 
-**In progress** starts one game at a time. For a new game, Library first saves the note to **Backlog** and opens **Start playing**. Confirm the play details to change the status. Canceling that step leaves the new note in **Backlog**. To record a finish, use the [game note](../notes/games.md).
+**In progress** starts one game at a time. For a new game, Library first saves the note to **Backlog** and opens **Start playing**. Confirm the play details to change the status. Canceling that step leaves the new note in **Backlog**. To record a finish, use the [game note](../notes/games.md#finish-playthrough-and-log-finished).
 
 ## Add without lookup
 
-Use **Add without lookup** on **TMDB**, **Search** or **IGDB** to create a note from a title without catalog details. For TV, choose a destination other than **Finished** first. For a book with no results, **Add without lookup…** can save the typed title directly. Choose **Edit title first** to review it.
+Choose **Manual** near the title on a compact screen when offered. Its accessible name is **Add without lookup**, which is also the label on a wide screen. Use it on **TMDB**, **Search** or **IGDB** to create a note from a title without catalog details. For TV, choose a destination other than **Finished** first. For a book with no results, **Add without lookup…** can save the typed title directly. Choose **Edit title first** to review it.
 
 ![Manual title with a possible match, Open existing and the Save to path](../images/add-manual.png)
 
@@ -168,9 +183,9 @@ Enter **Title**, check **Add to** and read the proposed path under **Save to**. 
 
 ## After adding
 
-On a phone, saving a title clears the selection and hides the destination, **Details…** and the add button. Select another title to show the controls again. The list keeps its scroll position and the same destination stays selected.
+On a phone, a successful save clears the selection and hides the destination, **Details…** and the add button. The list keeps its scroll position and remembers the destination. Select another title to show the controls again.
 
-The **added** count opens a menu of saved titles. **Open** in a single-item notice opens the saved note. **Undo** reverses the reported change where available. Closing the search leaves completed saves in place.
+The confirmation can offer **Open** for a saved note and **Undo** to reverse the change. Tap the **added** count, or the count for changes or rewatches, to see the saved titles. Closing the search leaves completed saves in place.
 
 **Try again** repeats a failed search. If an add reports a partial save, check the saved count and titles before resubmitting. **Retry** appears for eligible failures with no writes. **Retry recovery** retries restoration after an interrupted change. **Retry Undo** repeats an unsuccessful Undo.
 

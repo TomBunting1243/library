@@ -36,7 +36,8 @@ The interactive sections are written in TypeScript. You can [arrange them visual
   - Browse suggestions with **Discover** on TMDB or **Discover recent releases** on IGDB.
   - Check **Coming soon** for movies, TV shows and games due in the next six months.
   - Paste a supported TMDB, IMDb, Letterboxd, Goodreads, Open Library, IGDB or Steam link into Add.
-  - Preview artwork, credits, release dates and descriptions before saving.
+  - Preview artwork, credits, release dates and descriptions before saving. On a phone, tap the selected title to open the preview.
+  - Open **Details…** on a selected movie to check the cast and synopsis, add a Quick note and choose playlists.
   - Check for existing notes and distinguish remakes, adaptations and editions.
   - Add a title directly to a queue, backlog or another supported status.
   - Paste a list of titles, review matches, replace individual matches and skip duplicates.
@@ -228,11 +229,11 @@ The interactive sections are written in TypeScript. You can [arrange them visual
   - Use direct commands and assign Obsidian hotkeys with note controls hidden.
   - Choose the shortcuts in **Jump to section** and put them in order.
   - Enable 44 collection section commands, including **Games: Playlists** and **Movies: Search**. The five main Open commands are available by default.
-  - Choose the Apple or Obsidian appearance and turn off animations on this device.
+  - Use the default **Obsidian** appearance or switch to **Apple**. Turn off animations on this device.
   - Choose whether to show titles and use text or icons in note headers.
   - Choose which header links appear for each media type.
   - Show automatic headers and widgets independently of interactive Library blocks.
-  - Prefill the first finish date with today or the title’s release date.
+  - Prefill a first finish with today or the title’s release date. Adjust the day or week with the date arrows.
 - **Maintenance and integrations**
   - Run Checkup to find possible duplicates, missing artwork and unusual grades.
   - Dismiss Checkup findings and revisit them later.
@@ -278,7 +279,7 @@ Library 1.0.0 requires **Obsidian 1.11.4 or later**. Install it in each vault wh
 
 In **Set up your library**, choose the collections you want, select their folders and connect your catalogs. You can create the collection pages together or skip them. To reopen setup, run **Library: Set up collections**.
 
-**Already using Library?** [Back up your installation](docs/setup/install.md#update-an-existing-installation) and keep the `jack-library` folder. Use one updater for Library in each vault. Library reuses your settings, and Obsidian keeps hotkeys for commands whose IDs haven’t changed. To use hotkeys for individual collection sections, turn on **Settings → Library → Collections → Collection section commands**.
+**Already using Library?** In **Settings → Library → About → Version**, check for `1.0.0 · build 58f6785d`. If 1.0.0 shows another build, [reinstall Public Beta 1](docs/setup/install.md#reinstall-public-beta-1). [Back up your installation](docs/setup/install.md#update-an-existing-installation) and keep the `jack-library` folder. Use one updater for Library in each vault. Library reuses your settings, and Obsidian keeps hotkeys for commands whose IDs haven’t changed. To use hotkeys for individual collection sections, turn on **Settings → Library → Collections → Collection section commands**.
 
 ## Documentation
 

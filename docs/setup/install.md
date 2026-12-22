@@ -49,6 +49,17 @@ Check **Settings → Community plugins → Library** on each device. In **Settin
 
 **Check for new TV episodes** starts off. If you sync plugin settings, other devices with a TMDB key and access to the TV folder can also run [daily checks](privacy.md#requests-that-can-run-automatically) when you turn it on.
 
+## Reinstall Public Beta 1
+
+Open **Settings → Library → About → Version**. The current Public Beta 1 reads `1.0.0 · build 58f6785d`. If you see that build, you’re up to date. An earlier download also reported 1.0.0, so a version check alone may miss the replacement.
+
+Finish your edits, let sync complete and back up the vault, including its configuration folder. Keep `data.json` and your hotkeys in place.
+
+- **BRAT** — In **Settings → BRAT → Beta plugin list**, choose **Change version and update settings** beside `TomBunting1243/library`. If you track **Latest version**, select **1.0.0 (Prerelease)**, then return to **Latest version** before pressing **Change version** once. To stay pinned to 1.0.0, do the reverse.
+- **Manual installation** — Disable **Library**. Download all three files from [Public Beta 1](https://github.com/TomBunting1243/library/releases/tag/1.0.0) and replace only `main.js`, `manifest.json` and `styles.css` in `.obsidian/plugins/jack-library/`. Restart Obsidian and enable **Library**.
+
+Check the build again after sync finishes on each device. If BRAT still shows the earlier build, use the manual steps above.
+
 ## Update an existing installation
 
 Keep one installation in the `jack-library` folder so Library can reuse your settings and Obsidian can retain hotkeys for commands with the same IDs. Use only one updater for that folder. If you switch update methods, remove Library from the previous updater’s list first.

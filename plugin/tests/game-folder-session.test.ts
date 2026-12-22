@@ -1134,12 +1134,24 @@ describe.each([...modes, 'finish'] as const)('%s publication and exact recovery'
 
 describe('first Game completion date preference', () => {
     const release = '2026-11-26';
+    const preset = () => [...document.querySelectorAll<HTMLButtonElement>('.library-quick-date')].find(button => button.textContent === 'On release');
+    it('offers an eligible release independently of the default and saves the chosen day', async () => {
+        const f = fixture(), file = f.addFile(fresh());
+        const pending = openGameSheet(f.app, finishSheet, {}, file, 'complete', today,
+            {frontmatter: {'Original Release': release, release_date_precision: 'day'}});
+        expect(document.querySelector<HTMLInputElement>('input[type=date]')!.value).toBe(today);
+        preset()!.click();
+        primary().click();
+        expect(await pending).toMatchObject({mode: 'complete', date: release});
+    });
     it.each([
         {mode: 'complete', fields: {}, expected: release},
         {mode: 'finish', fields: {}, expected: release},
         {mode: 'finish', fields: {'Played On': ['2026-11-29', started], 'Last Session Date': started}, expected: today},
         {mode: 'finish', fields: {'Release Date': '2016-01-01'}, expected: today},
         {mode: 'complete', fields: {'Release Date': '2016'}, expected: today},
+        {mode: 'finish', fields: {'Original Release': '2026-11-27'}, expected: today},
+        {mode: 'finish', fields: {'Release Date': '2026-12-12'}, expected: today},
         {mode: 'complete', fields: {release_date_precision: 'year'}, expected: today},
         {mode: 'complete', fields: {'Date Completed': '2026-11-27'}, expected: today},
         {mode: 'finish', fields: {'In Progress Count': 2}, expected: today},
@@ -1151,11 +1163,26 @@ describe('first Game completion date preference', () => {
         const pending = openGameSheet(f.app, finishSheet, {}, file, mode, today,
             {started, frontmatter: {Title: 'Signal', 'Release Date': release, ...fields}});
         expect(document.querySelector<HTMLInputElement>('input[type=date]')!.value).toBe(expected);
+        expect(Boolean(preset())).toBe(expected === release);
         expect(f.writes).toEqual([]);
         type('input[type=date]', '2026-11-30');
         primary().click();
         expect(await pending).toMatchObject({mode, date: '2026-11-30'});
         expect(f.writes).toEqual([]);
+    });
+    it('refreshes the date when a finish default already has a preset', async () => {
+        const f = fixture(), file = f.addFile(fresh());
+        cleanups.push(bindFinishDateDefault(f.app, () => 'release'));
+        const yesterday = '2026-12-10';
+        const pending = openGameSheet(f.app, finishSheet, {}, file, 'session', today,
+            {started, finishFrom: started, frontmatter: {'Release Date': yesterday}});
+        await chooseFinish();
+        expect(preset()).toBeUndefined();
+        expect(document.querySelector('.library-quick-date-face time')!.getAttribute('datetime')).toBe(yesterday);
+        expect(document.querySelector('.library-quick-date.is-on')?.textContent).toBe('Yesterday');
+        expect(document.querySelector<HTMLButtonElement>('.is-week-later')!.disabled).toBe(false);
+        primary().click();
+        expect(await pending).toEqual({mode: 'finish', date: yesterday});
     });
     it('seeds only an explicit Finish in the scoped session and keeps an edited date', async () => {
         const f = fixture(), before = startedBytes(fresh().replace('Type: game', 'Type: game\r\nRelease Date: "' + release + '"'));
@@ -1164,11 +1191,18 @@ describe('first Game completion date preference', () => {
         const pending = f.bridge().playInFolder(file, f.scope(), 'session');
         await shown('Log session');
         const date = document.querySelector<HTMLInputElement>('input[type=date]')!;
-        expect(date.value).toBe(today);
+        const check = (value: string) => {
+            expect(date.value).toBe(value);
+            expect(document.querySelector('.library-quick-date-face time')!.getAttribute('datetime')).toBe(value);
+            expect(document.querySelector('.library-quick-date.is-on')?.textContent).toBe(value === today ? 'Today' : 'On release');
+            expect(document.querySelector<HTMLButtonElement>('.is-day-later')!.disabled).toBe(value === today);
+            expect(Boolean(preset())).toBe(value === release);
+        };
+        check(today);
         await chooseFinish();
-        expect(date.value).toBe(release);
+        check(release);
         type(actionSelector, 'session');
-        expect(date.value).toBe(today);
+        check(today);
         type('input[type=date]', '2026-11-29');
         type(actionSelector, 'finish');
         expect(date.value).toBe('2026-11-29');

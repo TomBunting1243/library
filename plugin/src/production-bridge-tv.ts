@@ -1,7 +1,7 @@
 import {writeTitleGrade} from './title-grade-write';
 import {TvLogFeedback} from './undo-feedback';
 import {checkGrade, titleGrade, type GradeSnapshot} from './title-grade';
-import {initialFinishDate} from './finish-date-default';
+import {tvFinishDates} from './tv-finish-dates';
 import {MARK_FINISHED, statusLine} from './display-format';
 import {validGrade} from './media-lens-schemas';
 import {preserveMediaFrontmatter, splitMediaFrontmatter} from './media-frontmatter';
@@ -340,18 +340,12 @@ export class TvProductionBridge implements ProductionBridge {
             if (dates(fields) !== offeredDates) throw new Error('Library: the TV note changed · reopen the action');
         };
         const today = tvToday(), initialGrade = validGrade(fm.Rating);
-        const {started, finished} = currentDates(kind, fm);
-        const release = resolveProperty(fm, kind === 'tv-show' ? 'First Aired' : 'Date Aired');
-        const saved = finished || resolveProperty(fm, 'Date Completed').present.some(key => fm[key] != null && fm[key] !== '');
-        const uncertain = release.present.some(key => fm[key] !== release.value)
-            || (fm.release_date_precision != null && fm.release_date_precision !== 'day');
-        const initialDate = saved || tvSeasonIsComplete(fm) || uncertain
-            ? today : initialFinishDate(app, today, release.value, started);
+        const {date: initialDate, releaseDate} = tvFinishDates(app, today, kind, fm);
         let show: (() => Promise<unknown>) | undefined;
         return new Promise(resolve => {
             new TvFinishModal(app, {
                 title: MARK_FINISHED, itemTitle: this.title(file).replace(/\s*\(\d{4}\)$/u, ''), subtitle: [stringValue(fm.Network ?? ''), fm['Total Seasons'] ? `${stringValue(fm['Total Seasons'])} ${Number(fm['Total Seasons']) === 1 ? 'season' : 'seasons'}` : ''].filter(Boolean).join(' · '), image: tvDateImage(app, file, null),
-                year: stringValue(fm['First Aired'] ?? '').slice(0, 4), required: false, withReview: true, date: initialDate, grade: initialGrade, primary: MARK_FINISHED,
+                year: stringValue(fm['First Aired'] ?? '').slice(0, 4), required: false, withReview: true, date: initialDate, release: releaseDate, grade: initialGrade, primary: MARK_FINISHED,
                 save: async ({grade, date, review}) => {
                     const patch: ProductionPatch = {...statusPatch(fm, 'Completed'), 'Date Completed': date, ...(grade ? {Rating: grade} : {})};
                     if (kind === 'tv-show') {show = () => this.completeShow(file, patch, review, grade, original, review !== '' || grade !== initialGrade || date !== initialDate); return;}

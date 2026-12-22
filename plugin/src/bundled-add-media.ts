@@ -1,3 +1,5 @@
+import {finishIdentity} from './finish-identity';
+import {attachQuickDates} from './quick-dates';
 import {tvFinishPatch} from './tv-writer-core';
 import {statusMirrors} from './status-change-core';
 import {scrollLibraryElement} from './motion-runtime';
@@ -23,6 +25,7 @@ const addSchemas = {
     ...schemas, comingDate, comingMonth, comingWindow,
     igdbComingFor, inComingWindow, sortComing, tmdbComingFor,
 };
+Object.assign(addMediaScripts.movieAddLens, {attachQuickDates, finishIdentity});
 Object.assign(addMediaScripts.mediaModalUIV2, {scrollLibraryElement});
 export const bundledAddScripts = Object.assign(addMediaScripts, {
     // The bundled pickers use Library's schema and autocomplete even before the API is published.

@@ -141,31 +141,9 @@
       & button.mod-cta { flex: 1 1 8em; padding-inline: var(--fv-space-2); }
     }
   }
-  & .library-quick-dates { --fd-target: 44px; --fd-control-h: 44px; }
-  & .library-quick-date-navigator { background: var(--background-secondary); border-radius: var(--folio-radius-s); }
-  & .library-quick-date-field .library-quick-date-face {
-    color: var(--text-normal);
-    border-radius: var(--folio-radius-s);
-    background: var(--background-primary);
-  }
-  & .library-quick-date-presets .fd-chip {
-    min-width: 0;
-    height: auto;
-    white-space: normal;
-    line-height: 1.25;
-    padding-inline: var(--fv-space-1);
-  }
-  /* When three presets wrap onto two rows, make the last row one target. */
-  @container (max-width: 17rem) {
-    & .library-quick-date-presets button:nth-child(3):last-child { grid-column: 1 / -1; }
-  }
   @container (max-width: 21em) {
     & .library-quick-date-face { padding-inline: var(--fv-space-1); }
     & .library-quick-date-face .fd-icon { display: none; }
-  }
-  @container (max-width: calc(176px + 8.5em)) {
-    & .library-quick-date-navigator { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    & .library-quick-date-field { grid-column: 1 / -1; }
   }
 
   /* Both lists keep the real text, reading order and width-sensitive columns. */
@@ -193,7 +171,7 @@
   & :is(.library-quick-date, .history-body button.fd-btn, select.dropdown, textarea, input) {
     color: var(--text-normal);
   }
-  & :is(.library-quick-date-presets button, .history-body button.fd-btn--secondary, .library-finish-actions button:not(.mod-cta), select.dropdown) {
+  & :is(.history-body button.fd-btn--secondary, .library-finish-actions button:not(.mod-cta), select.dropdown) {
     background-color: var(--personal-control);
     box-shadow: var(--personal-elevation);
     border-radius: var(--folio-radius-s);
@@ -206,7 +184,7 @@
     min-width: 44px;
   }
   & .history-body .history-nav button.fd-btn:enabled:is(:hover,:active) { background: var(--background-modifier-hover); }
-  & :is(.library-quick-date-presets button[aria-pressed="true"], .activity-filters select:has(option:checked:not([value=""]))) {
+  & .activity-filters select:has(option:checked:not([value=""])) {
     color: var(--text-normal);
     font-weight: var(--fv-weight-semibold);
     background-color: var(--personal-selection);
@@ -239,6 +217,60 @@
   @media (prefers-reduced-motion: reduce) {
     /* Also override the mobile Kit's 900ms entrance gate on the sheet itself. */
     &:is(.modal, .prompt), & * { animation: none !important; transition: none !important; }
+  }
+}
+
+/* Add and Log watch share a date control without sharing their modal chrome. */
+.modal.jp-modal.jp-sheet[data-folio-appearance] .library-add-watch .library-quick-dates {
+  --personal-control: var(--la-control);
+  --personal-elevation: var(--la-edge);
+  --personal-selection: color-mix(in srgb, var(--interactive-accent) 13%, var(--background-primary));
+  --personal-ring: color-mix(in srgb, var(--interactive-accent) 48%, var(--text-normal));
+}
+.library-ui:is(.prompt.library-search, .modal.library-finish-modal, .modal.library-title-history):is([data-folio-appearance="apple"], [data-folio-appearance="obsidian"]),
+.modal.jp-modal.jp-sheet[data-folio-appearance] .library-add-watch {
+  & .library-quick-dates { --fd-target: 44px; --fd-control-h: 44px; }
+  & .library-quick-date-navigator { background: var(--background-secondary); border-radius: var(--folio-radius-s); }
+  & .library-quick-date-field .library-quick-date-face {
+    color: var(--text-normal);
+    border-radius: var(--folio-radius-s);
+    background: var(--background-primary);
+  }
+  & .library-quick-date-presets .fd-chip {
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+    line-height: 1.25;
+    padding-inline: var(--fv-space-1);
+  }
+  & .library-quick-date { color: var(--text-normal); min-height: 44px; }
+  & .library-quick-date-presets button {
+    background-color: var(--personal-control);
+    box-shadow: var(--personal-elevation);
+    border-radius: var(--folio-radius-s);
+  }
+  & .library-quick-date-presets button[aria-pressed="true"] {
+    font-weight: var(--fv-weight-semibold);
+    background-color: var(--personal-selection);
+    box-shadow: inset 0 0 0 1px var(--personal-ring);
+  }
+  @container (max-width: 17rem) {
+    & .library-quick-date-presets button:nth-child(3):last-child { grid-column: 1 / -1; }
+  }
+}
+
+.modal.library-finish-modal:has(.library-movie-log-actions),
+.modal.jp-modal.jp-sheet[data-folio-appearance] .library-add-watch {
+  @container (max-width: 22rem) {
+    & .library-quick-date-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
+    & .library-quick-date-presets button:nth-child(3):last-child { grid-column: 1 / -1; }
+  }
+  /* Measure the actual date slot, excluding the arrows. Only the decorative
+     overlay changes, so the native editor keeps its full hit area. */
+  & .library-quick-date-field { container: watch-date / inline-size; }
+  @container watch-date (max-width: max(160px, 10em)) {
+    & .library-quick-date-face { padding-inline: var(--fv-space-1); }
+    & .library-quick-date-face > .fd-icon { display: none; }
   }
 }
 

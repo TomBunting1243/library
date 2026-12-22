@@ -71,12 +71,12 @@ Run **Library: Log or edit finish…** on a **Reading** or **Queue** book with n
 
 | Field | Behavior |
 | --- | --- |
-| **Finished** | Choose a day on or after the current start and no later than today. The first finish defaults to today. With **Default finish date** set to **Release date**, Library can use a complete publication date within that range. |
+| **Finished** | Choose a day on or after the current start and no later than today. The first finish starts on today or an eligible publication day, according to **Default finish date**. |
 | **Grade** | Choose A through D with plus or minus variants, or F. The first finish and edit forms show the current title grade if present. A reread starts at **Keep** followed by that grade, or **No grade**. Leaving it unchanged preserves the title grade. |
 | **Favourite** | Starts at the current heart setting. Saves `Favorite` for the book. |
 | **Review** | Starts blank. Text adds to **Review**. A reread adds a dated prefix. |
 
-Use **Today**, **Yesterday** or **Last week** to fill the date. Single arrows move one day and double arrows move seven. A finish opened from a specific month starts blank and must fall in that month.
+Use **Today**, **Yesterday** or **Last week** to fill the date. Single arrows move one day and double arrows move seven. For a first finish, **On release** appears when Library has an exact publication day through today, any recorded start is on or before it, and it differs from the other shortcuts. A finish opened from a specific month starts blank and must fall in that month.
 
 **Save** sets `Date Completed`, `Status: Completed` and `Progress: 100`. With a known total it also sets `Current Page` to the last page. **Rereads** lists **Date**, **Grade** and **Notes** with the newest finish first. Library keeps the previous finish, records an earlier start in the row’s notes when needed and updates `Rereads` and `TimesCompleted`. A backdated read can appear below the latest finish.
 

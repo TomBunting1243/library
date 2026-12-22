@@ -102,7 +102,9 @@ To reverse the season action, select **Undo** on the confirmation or open [Recen
 
 ## Finish a show or season
 
-Choosing **Finished** in the status menu opens **Mark finished** when the note lacks a completion date. A show with all episodes watched can also offer **Mark finished** in the header. Set **Finished**, choose an optional **Grade**, enter an optional **Review** and select **Mark finished**. The date starts on today or the eligible release date according to **Default finish date**. Completing a season this way sets its status and completion date. Use **Mark season watched…** to give all remaining aired episodes the same watch date. To record different dates, open **Review…** for each episode and set **Watched**.
+Choosing **Finished** in the status menu opens **Mark finished** when the note lacks a completion date. A show with all episodes watched can also offer **Mark finished** in the header. Set **Finished**, choose an optional **Grade**, enter an optional **Review** and select **Mark finished**. Use the calendar, the arrows for one or seven days, or **Today**, **Yesterday** and **Last week**. **On release** appears for an eligible first air date that differs from the other shortcuts. **Default finish date** sets the initial date to today or the eligible release day.
+
+Completing a season this way sets its status and completion date. Use **Mark season watched…** to give all remaining aired episodes the same watch date. To record different dates, open **Review…** for each episode and set **Watched**.
 
 Finishing a show also finishes eligible seasons without assigning them the show’s finish date. Abandoned seasons and seasons with a future premiere stay as they are. **Rate seasons** offers eligible ungraded seasons, including ones already finished.
 

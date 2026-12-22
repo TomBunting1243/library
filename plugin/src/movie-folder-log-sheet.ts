@@ -70,13 +70,12 @@ export async function openMovieFolderLogSheet(app: App, file: TFile, scope: Movi
                 this.screen = finishModal(this, {
                     quickDates: (setting, text) => {
                         text.inputEl.required = true;
-                        this.dates = attachQuickDates(setting, text, undefined, now);
+                        this.dates = attachQuickDates(setting, text, session.releaseDay, now);
                     },
                 }, {
                     heading, labelFields: true, title, icon: 'film',
                     groups: [[
                         {key: 'date', name: 'Watched', type: 'date', value: draft.date, max: today, onChange: change('date')},
-                        {key: 'grade', name: 'Grade', type: 'dropdown', options: grades, value: '', onChange: change('rating')},
                         {key: 'mode', name: 'Watched on', type: 'dropdown', value: this.mode,
                             options: [['', 'Not recorded'], ...WATCH_MODES.map(mode => [mode, mode] as const)],
                             onChange: (value: string) => {
@@ -95,6 +94,7 @@ export async function openMovieFolderLogSheet(app: App, file: TFile, scope: Movi
                             this.screen?.setError('');
                             this.screen?.setPrimary('Save', this.valid());
                         }},
+                        {key: 'grade', name: 'Grade', type: 'dropdown', options: grades, value: '', onChange: change('rating')},
                     ]],
                     review: {key: 'notes', name: 'Viewing notes', rows: 2, value: '', onChange: change('viewingNotes')},
                     primaryText: 'Save', onPrimary: () => {void this.submit(beginSaveFocus);},

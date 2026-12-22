@@ -220,17 +220,17 @@ export class TemplaterCompat {
                 if (readTvFolderRevision) {
                     const active = () => !this.addDisposed;
                     const tvImport = bundledAddScripts.tvAddShowByStatus;
-                    const {currentDates} = await import('./tv-season-review');
-                    const {resolveProperty} = await import('./props');
+                    const {tvFinishDates} = await import('./tv-finish-dates');
                     if (this.addDisposed) throw new Error('Library: Add Media closed');
                     Object.assign(user, {
                         tvFinishDates: (today: string, aired: unknown, fm?: Record<string, unknown>) => {
-                            const {started, finished} = currentDates('tv-show', fm ?? {});
-                            const exact = fm?.release_date_precision == null || fm.release_date_precision === 'day';
-                            const release = exact ? (fm ? resolveProperty(fm, 'First Aired').value : aired) : undefined;
-                            const date = validReleaseDay(finished, today) ? finished : finished || fm?.Status === 'Completed'
-                                ? today : initialFinishDate(this.app, today, release, started);
-                            return {date, releaseDate: validReleaseDay(release, today) ? release : undefined};
+                            const {date, releaseDate, finished} = tvFinishDates(this.app, today, 'tv-show', fm, aired);
+                            return {date: validReleaseDay(finished, today) ? finished : date, releaseDate};
+                        },
+                        openTvFinish: async (...args: import('./tv-sheets').TvAddFinishArgs) => {
+                            const {openTvFinish} = await import('./tv-sheets');
+                            if (!active()) throw new Error('Library: Add Media closed');
+                            return openTvFinish(this.app, this.theaterLifetime.signal, ...args);
                         },
                     });
                     user.tvAddLens = (input: unknown, options: unknown) => {

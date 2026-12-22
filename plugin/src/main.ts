@@ -409,7 +409,7 @@ export default class LibraryPlugin extends Plugin {
             autoHeader,
             autoHeaderExtension
         });
-        const instance: LibraryGlobal = {version: '1.0.0', api: {v1: bridge.published}};
+        const instance: LibraryGlobal = {version: this.manifest.version, api: {v1: bridge.published}};
         this.thumbnails.warm();
         this.register(() => {
             this.disposed = true;

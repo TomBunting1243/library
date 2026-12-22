@@ -33,14 +33,6 @@ function formatYamlListProperty(name, values) {
 
 const scopedCompletions = new WeakMap();
 
-function askForCompletion(DatePickerModal, app, tp, showName, defaultDate, releaseDate) {
-    const picker = new DatePickerModal(app, `Rate & Date - ${showName}`, defaultDate || tp.date.now("YYYY-MM-DD"), { releaseDate });
-    return new Promise((resolve) => {
-        picker.onClose = () => resolve(picker.result || null);
-        picker.open();
-    });
-}
-
 function validScopedCompletion({ rating, date }) {
     if (typeof rating !== "string" || !/^(?:[ABC][+-]?|D|F)$/u.test(rating)
         || typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/u.test(date)) return false;
@@ -603,29 +595,12 @@ ${crew || "No production data available."}
     }
 };
 
-tvAddShowByStatus.confirmScopedCompletion = async function confirmScopedCompletion(tp, show, bindTvCompletion, dates) {
+tvAddShowByStatus.confirmScopedCompletion = async function confirmScopedCompletion(tp, show, bindTvCompletion, dates, parent) {
     const { app } = tp;
-    const MovieUtils = tp.user.MovieUtils();
-    const { DatePickerModal } = tp.user.MovieGeneratorClasses(app, tp, MovieUtils);
-    let release;
-    class ScopedDatePicker extends DatePickerModal {
-        onOpen() {
-            super.onOpen();
-            release = bindTvCompletion?.(this.modalEl);
-        }
-        submit() {
-            if (!this.selectedRating) {
-                new tp.obsidian.Notice("Please select a rating");
-                return;
-            }
-            super.submit();
-        }
-    }
-    let selected;
-    try { selected = await askForCompletion(ScopedDatePicker, app, tp, show.name, dates?.date, dates?.releaseDate); }
-    finally { release?.(); }
+    const { parseNaturalDate } = tp.user.MovieGeneratorClasses(app, tp);
+    const selected = await tp.user.openTvFinish(show, dates, bindTvCompletion, parseNaturalDate, parent);
     if (!selected) return null;
-    if (!validScopedCompletion(selected)) throw new Error("Library: a rating and completion date are required");
+    if (!validScopedCompletion(selected) || selected.date > tp.date.now("YYYY-MM-DD")) throw new Error("Library: a rating and completion date are required");
     const confirmed = Object.freeze({ ...show });
     scopedCompletions.set(confirmed, { app, metadata: { rating: selected.rating, date: selected.date } });
     return confirmed;

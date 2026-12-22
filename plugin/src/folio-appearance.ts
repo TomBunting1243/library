@@ -113,7 +113,7 @@ export function connectFolioAppearance(
     let shared = registry.hosts.get(host);
     if (!shared) {
         shared = {
-            value: 'apple', explicit: false, connections: 0,
+            value: 'obsidian', explicit: false, connections: 0,
             roots: new Set(), listeners: new Set(), pending: [], publishing: false,
         };
         registry.hosts.set(host, shared);
@@ -123,6 +123,9 @@ export function connectFolioAppearance(
     if (!state.explicit && initial !== undefined) {
         state.explicit = true;
         publish(registry, state, initial);
+    } else if (!state.explicit && participant === 'jack-library' && initial === undefined && state.value === 'apple') {
+        // Older FolioViews versions can create the shared registry first with an implicit Apple theme.
+        publish(registry, state, 'obsidian');
     }
 
     const releases = new Set<Release>();

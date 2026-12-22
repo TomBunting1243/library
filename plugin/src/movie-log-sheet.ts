@@ -163,7 +163,7 @@ export function openMovieLogSheet(app: App, S: FinishSheet, M: SheetHelpers, fil
         return copy;
     };
     const grades: Array<[string, string]> = [['', 'No grade'], ...GRADES.map(g => [g, g.replace('-', '−')] as [string, string])];
-    const quickDates:typeof attachQuickDates=context?(setting,text,release)=>{
+    const quickDates=context?(setting: obsidian.Setting, text: obsidian.TextComponent, release?: unknown)=>{
         text.inputEl.required=true;
         const now=new Date(today+'T12:00:00'),quick=attachQuickDates(setting,text,release,now);
         const row=setting.settingEl.querySelector('.library-quick-dates')!,choices=quickDateChoices(now,release);
@@ -172,7 +172,7 @@ export function openMovieLogSheet(app: App, S: FinishSheet, M: SheetHelpers, fil
             const steps=row.querySelectorAll<HTMLButtonElement>('.library-quick-step');for(const [i,button] of [...steps].entries()){const candidate=stepDate(text.inputEl.value,[-7,-1,1,7][i],now);button.disabled||=!candidate||candidate===text.inputEl.value||!allowed(candidate);}};
         row.addEventListener('click',event=>{if((event.target as Element).closest<HTMLButtonElement>('button')?.disabled){event.preventDefault();event.stopImmediatePropagation();}},true);
         row.addEventListener('click',mark);text.inputEl.addEventListener('input',mark);text.inputEl.addEventListener('change',mark);mark();
-        return {setDisabled(on){quick.setDisabled(on);mark();},refresh:mark};
+        return {setDisabled(on: boolean){quick.setDisabled(on);mark();},refresh:mark};
     }:attachQuickDates;
     const api = {...obsidian, quickDates}, theaters = theaterLabels([...choices.values()]);
     const validate=()=>{const scoped=context?completionMonthDate(context,draft.date,today):null;return scoped&&!scoped.valid&&scoped.reason!=='future'?scoped.message:validateDraft(draft,today,options?.shortViewingNote);};

@@ -14,6 +14,42 @@ vi.mock('../src/mobile-sheet', () => ({MobileModal: class {
 }}));
 installObsidianDom();
 afterEach(() => {document.body.replaceChildren(); vi.useRealTimers();});
+it('changes only the release preset when metadata or the session action changes', () => {
+    const setting = new Setting(document.body), text = new TextComponent(setting.controlEl);
+    text.inputEl.type = 'date';
+    const pick = vi.fn();
+    const controller = attachQuickDates(setting, text, undefined, new Date(2026, 10, 9, 12), {pick});
+    const presets = () => [...setting.settingEl.querySelectorAll<HTMLButtonElement>('.library-quick-date-presets button')];
+    const initial = presets();
+    expect(initial).toHaveLength(3);
+    controller.setRelease('2026-01-15');
+    const first = presets()[3];
+    expect(first.textContent).toBe('On release');
+    expect(text.inputEl.value).toBe('');
+    first.click();
+    expect(first.getAttribute('aria-pressed')).toBe('true');
+    controller.setDisabled(true);
+    controller.setRelease('2026-04-15');
+    expect(presets()[3].disabled).toBe(true);
+    expect(presets()[3].getAttribute('aria-pressed')).toBe('false');
+    expect(text.inputEl.value).toBe('2026-01-15');
+    controller.setDisabled(false);
+    presets()[3].click();
+    expect(text.inputEl.value).toBe('2026-04-15');
+    controller.setRelease(undefined);
+    expect(presets()).toHaveLength(3);
+    first.click();
+    expect(text.inputEl.value).toBe('2026-04-15');
+    expect(pick).toHaveBeenCalledTimes(2);
+    controller.setRelease('2026-04-15');
+    expect(presets()[3].getAttribute('aria-pressed')).toBe('true');
+    for (const day of ['2026-11-09', '2026-11-08', '2026-11-02', '2026-11-10', '2026-02-30']) {
+        controller.setRelease(day);
+        expect(presets()).toHaveLength(3);
+    }
+    initial.forEach((button, index) => expect(presets()[index]).toBe(button));
+});
+
 describe('completion-month quick-date compatibility', () => {
     async function mounted(kind: 'movie' | 'book', month = '2026-09') {
         vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 10, 9, 12));

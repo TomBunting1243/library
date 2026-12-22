@@ -20,18 +20,24 @@ vi.mock('obsidian', async load => {
         open() {document.body.append(this.containerEl); this.onOpen();}
         close() {this.onClose(); this.containerEl.remove();}
     }
-    return {...api, Modal};
+    class Text extends api.TextComponent {
+        onChanged() {this.inputEl.dispatchEvent(new Event('input', {bubbles: true}));}
+    }
+    return {...api, Modal, TextComponent: Text};
 });
 class Fields {
     constructor(private parent: HTMLElement) {}
     addSetting(build: (field: unknown) => void) {
-        const el = this.parent.createDiv();
+        const settingEl = this.parent.createDiv('setting-item');
+        const controlEl = settingEl.createDiv('setting-item-control');
         build({
-            setName() {return this;}, setClass() {return this;},
-            addText(make: (input: obsidian.TextComponent) => void) {make(new obsidian.TextComponent(el)); return this;},
-            addTextArea(make: (input: obsidian.TextAreaComponent) => void) {make(new obsidian.TextAreaComponent(el)); return this;},
-            addToggle(make: (input: obsidian.ToggleComponent) => void) {make(new obsidian.ToggleComponent(el)); return this;},
-            addDropdown(make: (input: obsidian.DropdownComponent) => void) {make(new obsidian.DropdownComponent(el)); return this;},
+            settingEl, controlEl,
+            setName() {return this;},
+            setClass(className: string) {settingEl.addClass(className); return this;},
+            addText(make: (input: obsidian.TextComponent) => void) {make(new obsidian.TextComponent(controlEl)); return this;},
+            addTextArea(make: (input: obsidian.TextAreaComponent) => void) {make(new obsidian.TextAreaComponent(controlEl)); return this;},
+            addToggle(make: (input: obsidian.ToggleComponent) => void) {make(new obsidian.ToggleComponent(controlEl)); return this;},
+            addDropdown(make: (input: obsidian.DropdownComponent) => void) {make(new obsidian.DropdownComponent(controlEl)); return this;},
         });
     }
 }
@@ -207,8 +213,13 @@ it('debounces mouse movement, follows keyboard focus and keeps the checked film 
     expect(header()).not.toContain('Private draft');
 });
 
-it('shares the same facts in the compact preview only when explicitly opened', async () => {
-    const calls = await open('movie', true);
+it.each([
+    ['movie', 'TMDB 7.6/10', 'Search Wikipedia'],
+    ['tv', 'Robin Day', 'Search Wikipedia'],
+    ['book', 'Nora Reed', 'Search Goodreads'],
+    ['game', 'Windmill Games', 'Search IGDB'],
+] as const)('shares %s desktop facts and source links only after opening compact Preview', async (medium, fact, source) => {
+    const calls = await open(medium, true);
     const before = calls();
     options()[0].click();
     expect(document.querySelector('.jp-peek-head')).toBeNull();
@@ -216,13 +227,17 @@ it('shares the same facts in the compact preview only when explicitly opened', a
     document.querySelector<HTMLButtonElement>('.jp-show-detail')!.click();
     await settle();
     const dialog = document.querySelector('.jp-peek[role=dialog]')!;
-    expect(dialog.querySelector('.jp-peek-head')?.textContent).toContain('TMDB 7.6/10');
-    expect(dialog.querySelector('.jp-source-group')).toBeNull();
-    expect(dialog.textContent).not.toContain('Search Wikipedia');
-    const more = dialog.querySelector<HTMLButtonElement>('.jp-plot-toggle')!;
-    more.click();
-    expect(more.getAttribute('aria-expanded')).toBe('true');
-    expect(dialog.querySelector('.jp-peek-overview')?.textContent).toBe('A paper lantern.');
+    expect(dialog.querySelector('.jp-peek-card.has-key-facts')).not.toBeNull();
+    expect(dialog.textContent).toContain(fact);
+    const link = dialog.querySelector<HTMLAnchorElement>(`.jp-source-group a[aria-label="${source}"]`);
+    expect(link?.protocol).toBe('https:');
+    expect(dialog.querySelector('input,textarea,select')).toBeNull();
+    if (medium === 'movie') {
+        const more = dialog.querySelector<HTMLButtonElement>('.jp-plot-toggle')!;
+        more.click();
+        expect(more.getAttribute('aria-expanded')).toBe('true');
+        expect(dialog.querySelector('.jp-peek-overview')?.textContent).toBe('A paper lantern.');
+    }
 });
 
 it('keeps the regional date first, omits placeholder scores and retains the earlier release in details', () => {
@@ -292,13 +307,30 @@ it('reflows the same checked movie and draft across tall, short and Watched layo
     expect(document.activeElement).toBe(draft);
     expect([draft.value, draft.selectionStart, draft.selectionEnd]).toEqual(['A private draft', 2, 6]);
     size(true);
-    document.querySelector<HTMLButtonElement>('.jp-foot button[data-value="Completed"]')!.click();
+    const choose = (value: string) => document.querySelector<HTMLButtonElement>(`.jp-foot button[data-value="${value}"]`)!.click();
+    choose('Completed');
     expect(header()).toContain('With Kit Walsh');
     expect(aside.classList.contains('has-key-facts')).toBe(false);
     expect(aside.querySelector('details .jp-peek-links a[aria-label="Search Wikipedia"]')?.textContent).toBe('Wikipedia');
-    document.querySelector<HTMLButtonElement>('.jp-foot button[data-value="Queue"]')!.click();
+    const watchDate = () => aside.querySelector<HTMLInputElement>('input[aria-label="Watched"]');
+    const viewingNotes = () => aside.querySelector<HTMLTextAreaElement>('textarea[aria-label="Viewing notes"]');
+    expect(watchDate()?.value).toBe('2026-12-12');
+    const release = [...aside.querySelectorAll<HTMLButtonElement>('.library-quick-date-presets button')]
+        .find(button => button.textContent === 'On release')!;
+    expect(release.disabled).toBe(false);
+    release.click();
+    expect(watchDate()?.value).toBe(movie.release_date);
+    viewingNotes()!.value = 'Watched at home';
+    viewingNotes()!.dispatchEvent(new Event('input', {bubbles: true}));
+
+    choose('Queue');
     expect(aside.classList.contains('has-key-facts')).toBe(true);
     expect(aside.querySelector('textarea')?.value).toBe('A private draft');
+    expect(watchDate()).toBeNull();
+    choose('Completed');
+    expect(watchDate()?.value).toBe(movie.release_date);
+    expect(viewingNotes()?.value).toBe('Watched at home');
+    expect(options()[0]?.getAttribute('aria-selected')).toBe('true');
     expect(calls()).toEqual(before);
 });
 

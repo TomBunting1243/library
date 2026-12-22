@@ -179,12 +179,12 @@ async function open(root: string, options: {generated?: boolean; lowercase?: boo
     await vi.waitFor(() => expect(row()).toBeDefined());
     row()!.click();
     if (options.pane) {
-        await vi.waitFor(() => expect(dropdown('Viewing grade')).not.toBeNull());
+        await vi.waitFor(() => expect(dropdown('Grade')).not.toBeNull());
     } else {
         document.querySelector<HTMLButtonElement>('.jp-actions .mod-cta')!.click();
-        await vi.waitFor(() => expect(document.querySelector('.jp-step h2')?.textContent).toBe('Rate and log'));
+        await vi.waitFor(() => expect(document.querySelector('.jp-step h2')?.textContent).toBe('Log watch'));
     }
-    choose('Viewing grade', 'A-');
+    choose('Grade', 'A-');
     choose('Watched on', 'Theater');
     expect(m.writes).toEqual([]);
     const paths = () => m.writes.map(write => write.path);
@@ -341,7 +341,7 @@ describe('theater choice ownership', () => {
         window.dispatchEvent(new Event('resize'));
         document.querySelector<HTMLButtonElement>('.jp-actions .mod-cta')!.click();
         await vi.advanceTimersByTimeAsync(200);
-        expect(document.querySelector('.jp-step h2')?.textContent).toBe('Rate and log');
+        expect(document.querySelector('.jp-step h2')?.textContent).toBe('Log watch');
         const preview = document.querySelector<HTMLSelectElement>('.jp[hidden] .jp-aside [data-field="' + name + '"] select')!;
         expect(preview === original).toBe(true);
         if (name === 'Watched on') {

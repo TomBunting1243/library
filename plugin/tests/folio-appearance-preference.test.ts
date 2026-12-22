@@ -31,6 +31,7 @@ it.each(['jack-library', 'folio-views'] as const)('shares a persisted choice wit
     const two = keep(other.connectFolioAppearancePreference(app, second));
     const root = document.createElement('section');
     two.bind(root);
+    expect(root.getAttribute('data-folio-appearance')).toBe('obsidian');
     expect(app.saveLocalStorage).not.toHaveBeenCalled();
     expect(one.choose('apple')).toEqual({persisted: true});
     expect(two.choose('obsidian')).toEqual({persisted: true});
@@ -45,7 +46,7 @@ it.each(['jack-library', 'folio-views'] as const)('shares a persisted choice wit
 });
 
 it('persists a choice made by a subscriber after the choice that notified it', () => {
-    const app = storage();
+    const app = storage('apple');
     const one = keep(connectFolioAppearancePreference(app, 'jack-library'));
     const two = keep(connectFolioAppearancePreference(app, 'folio-views'));
     const observed: string[] = [];
@@ -64,11 +65,11 @@ it('rejects invalid choices and refuses saves through disposed controls', () => 
     const app = storage('corrupt');
     const one = keep(connectFolioAppearancePreference(app, 'jack-library'));
     const two = keep(connectFolioAppearancePreference(app, 'folio-views'));
-    expect(one.current()).toBe('apple');
+    expect(one.current()).toBe('obsidian');
     expect(() => one.choose('corrupt' as 'apple')).toThrow(TypeError);
     one.dispose();
-    expect(one.choose('obsidian')).toEqual({persisted: false});
-    expect(two.current()).toBe('apple');
+    expect(one.choose('apple')).toEqual({persisted: false});
+    expect(two.current()).toBe('obsidian');
     expect(app.data.get(key)).toBe('corrupt');
     expect(app.saveLocalStorage).not.toHaveBeenCalled();
 });
@@ -117,4 +118,33 @@ it('cannot confirm storage without a reader', () => {
     expect(preference.choose('obsidian')).toEqual({persisted: false});
     expect(preference.unsaved).toBe('obsidian');
     expect(preference.current()).toBe('obsidian');
+});
+
+it('updates an older implicit FolioViews root without saving or blocking a later stored choice', () => {
+    const app = storage();
+    const peer = keep(connectFolioAppearancePreference(app, 'folio-views'));
+    const registry = Reflect.get(window.globalThis, Symbol.for(key)) as {hosts: WeakMap<object, {value: string}>};
+    registry.hosts.get(app)!.value = 'apple';
+    const root = document.createElement('section');
+    peer.bind(root);
+    expect(root.getAttribute('data-folio-appearance')).toBe('apple');
+    const changed = vi.fn();
+    peer.subscribe(changed);
+    const library = keep(connectFolioAppearancePreference(app, 'jack-library'));
+    expect(changed).toHaveBeenCalledWith('obsidian');
+    expect(root.getAttribute('data-folio-appearance')).toBe('obsidian');
+    app.data.set(key, 'apple');
+    keep(connectFolioAppearancePreference(app, 'folio-views'));
+    expect(library.current()).toBe('apple');
+    expect(app.saveLocalStorage).not.toHaveBeenCalled();
+});
+
+it('preserves an unsaved Apple selection when Library joins FolioViews', () => {
+    const app = storage();
+    app.saveLocalStorage.mockImplementationOnce(() => { throw new Error('device full'); });
+    const peer = keep(connectFolioAppearancePreference(app, 'folio-views'));
+    expect(peer.choose('apple')).toEqual({persisted: false});
+    expect(keep(connectFolioAppearancePreference(app, 'jack-library')).current()).toBe('apple');
+    expect(peer.unsaved).toBe('apple');
+    expect(app.saveLocalStorage).toHaveBeenCalledTimes(1);
 });

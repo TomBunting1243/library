@@ -22,7 +22,7 @@ Library requires **Obsidian 1.11.4** or later. Check your version under **Settin
 2. Create `.obsidian/plugins/jack-library/` inside your vault. Put the three files directly in that folder and restart Obsidian.
 3. In **Settings → Community plugins**, select **Turn on community plugins** if prompted, then enable **Library**.
 
-If Library is already installed, follow the [update instructions](setup/install.md#update-an-existing-installation).
+If Library is already installed, check **Settings → Library → About → Version**. Public Beta 1 is `1.0.0 · build 58f6785d`. If 1.0.0 shows another build, [reinstall Public Beta 1](setup/install.md#reinstall-public-beta-1). For later releases, follow the [update instructions](setup/install.md#update-an-existing-installation).
 
 ## 2. Choose a media folder
 
@@ -75,7 +75,7 @@ To check for new TV episodes automatically, link TMDB and turn on **Settings →
 ## 5. Find and save a title
 
 1. Run **Library: Add movie**. Keep **TMDB** selected and enter `Little Women`.
-2. Select the **2019** film. Check the director, **Greta Gerwig**, and the release year in the preview. On a narrow screen, open **Details…** if the preview is hidden.
+2. Select the **2019** film. Check the director, **Greta Gerwig**, and the release year in the preview. On a phone, open **Details…** to see the credits, synopsis and Quick note field.
 3. Leave **Queue** selected. Add a **Quick note** if you want a short comment at the top of the note. Select **Add to queue**.
 
 ![TMDB results for Little Women with the 2019 film selected, the preview on the right and Add to queue at the bottom](images/setup-movie.png)

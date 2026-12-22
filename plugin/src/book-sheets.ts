@@ -1,4 +1,4 @@
-import {initialFinishDate} from './finish-date-default';
+import {initialFinishDate, validReleaseDay} from './finish-date-default';
 import {canLogFirstBookFinish, finishedValue} from './book-signals-core';
 import {resolveProperty} from './props';
 import {bookPagePercent, bookPages} from './book-progress-model';
@@ -114,17 +114,21 @@ export function openBookFinishSheet(app: App, S: FinishSheet, M: SheetHelpers, f
     if (supplied && (!month || month.medium !== 'book' || !limits)) return Promise.reject(new Error('Book logging is unavailable'));
     const reread = options.mode === 'reread';
     const recorded = finishedValue(fm);
+    // Queue eligibility checks prior history even for a reviewed finish from Wishlist.
+    const firstRelease = () => {
+        if (reread || options.mode === 'edit' || fm.Status === 'Completed' || !canLogFirstBookFinish('Queue', fm)) return undefined;
+        const published = fm['Release Date'];
+        if ((fm.release_date_precision != null && fm.release_date_precision !== 'day') || !validReleaseDay(published, today)) return undefined;
+        if (month && !completionMonthDate(month, published, today).valid) return undefined;
+        const starts = resolveProperty(fm, 'Date Started').present.map(key => fm[key]);
+        return starts.every(start => start == null || start === '' || validReleaseDay(start, published)) ? published : undefined;
+    };
+    const release = firstRelease();
     const initialDate = () => {
         if (limits) return '';
         if (reread) return today;
         if (recorded) return validDate(recorded) ? recorded : today;
-        // A reviewed status change can also finish a held book, including one on Wishlist.
-        // Use the Queue eligibility check for prior history independently of that route.
-        if (options.mode === 'edit' || fm.Status === 'Completed' || !canLogFirstBookFinish('Queue', fm)) return today;
-        const start = resolveProperty(fm, 'Date Started').value;
-        if (start != null && typeof start !== 'string') return today;
-        const published = !fm.release_date_precision || fm.release_date_precision === 'day' ? fm['Release Date'] : undefined;
-        return initialFinishDate(app, today, published, start ?? undefined);
+        return initialFinishDate(app, today, release);
     };
     const draft: BookFinishDraft = {date: initialDate(), grade: reread ? '' : rating, favorite: fm.Favorite === true};
     const grades: Array<[string, string]> = [['', (reread || options.confirm) && rating ? `Keep ${displayGrade(rating)}` : 'No grade'], ...GRADES.map(g => [g, g.replace('-', '−')] as [string, string])];
@@ -133,17 +137,18 @@ export function openBookFinishSheet(app: App, S: FinishSheet, M: SheetHelpers, f
         let gradeChanged = false;
         const dateError = () => {if (!month) return validDate(draft.date) && draft.date <= today ? null : 'Choose a date no later than today.';const result = completionMonthDate(month, draft.date, tvToday());return result.valid ? null : result.message;};
         const valid = () => !saving && dateError() === null;
+        const now = new Date(today + 'T12:00:00');
         const quickDates = month ? (setting: obsidian.Setting, text: obsidian.TextComponent, release?: unknown) => {
-            const now = new Date(), quick = attachQuickDates(setting, text, release, now); text.inputEl.required = true;
+            const quick = attachQuickDates(setting, text, release, now); text.inputEl.required = true;
             const row = setting.settingEl.querySelector('.library-quick-dates')!, choices = quickDateChoices(now, release);
             const mark = () => {quick.refresh(); const value = text.inputEl.value;for (const [i, button] of [...row.querySelectorAll<HTMLButtonElement>('.library-quick-date:not(.library-quick-step)')].entries()) button.disabled ||= !completionMonthDate(month, choices[i].value, tvToday()).valid;
                 for (const [i, button] of [...row.querySelectorAll<HTMLButtonElement>('.library-quick-step')].entries()) {const candidate = stepDate(value, [-7, -1, 1, 7][i], now); button.disabled ||= !candidate || candidate === value || !completionMonthDate(month, candidate, tvToday()).valid;}};
             text.inputEl.addEventListener('input', mark); text.inputEl.addEventListener('change', mark); setting.settingEl.addEventListener('click', mark); mark();
             return {setDisabled(on: boolean) {quick.setDisabled(on); mark();}, refresh: mark};
-        } : attachQuickDates;
+        } : (setting: obsidian.Setting, text: obsidian.TextComponent, day?: unknown) => attachQuickDates(setting, text, day, now);
         const screen = S.finishModal(modal, {...obsidian, quickDates}, {heading: reread ? 'Read again' : options.mode === 'edit' ? 'Edit finish' : 'Log finished', ...identity(M, file, fm),
             groups: [[
-                {key: 'date', name: 'Finished' + (month ? ' · ' + month.label : ''), type: 'date', value: draft.date, ...(limits ? {min: limits.min, max: limits.max} : {}), onChange: (v: string) => {draft.date = v; screen.setPrimary('', valid());}},
+                {key: 'date', name: 'Finished' + (month ? ' · ' + month.label : ''), type: 'date', value: draft.date, release, ...(limits ? {min: limits.min, max: limits.max} : {}), onChange: (v: string) => {draft.date = v; screen.setPrimary('', valid());}},
                 {key: 'grade', name: 'Grade', type: 'dropdown', options: grades, value: draft.grade, onChange: (v: string) => {draft.grade = v; gradeChanged = true;}},
                 {key: 'favorite', name: 'Favourite', type: 'toggle', value: draft.favorite, onChange: (v: boolean) => {draft.favorite = v;}},
             ]],

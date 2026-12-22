@@ -3,7 +3,7 @@ import type {FolioAppearance} from './folio-appearance';
 import type {FolioAppearancePreference} from './folio-appearance-preference';
 
 const name = 'Folio appearance';
-const description = 'Apple groups related controls. Obsidian follows your theme. This choice applies to Folio and Library in this vault on this device.';
+const description = 'Obsidian follows your theme. Apple groups related controls. This choice applies to Folio and Library in this vault on this device.';
 const failure = 'Applied for this session. Couldn’t confirm it was saved on this device.';
 
 export function mountFolioAppearanceSetting(parent: HTMLElement, preference: FolioAppearancePreference): () => void {
@@ -26,7 +26,7 @@ export function mountFolioAppearanceSetting(parent: HTMLElement, preference: Fol
 
     const releaseEvents: Array<() => void> = [];
     row.addDropdown(dropdown => {
-        dropdown.addOption('apple', 'Apple').addOption('obsidian', 'Obsidian');
+        dropdown.addOption('obsidian', 'Obsidian').addOption('apple', 'Apple');
         const select = dropdown.selectEl;
         focusSelector = () => select.focus({preventScroll: true});
         select.setAttribute('aria-label', name);

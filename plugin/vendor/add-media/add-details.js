@@ -255,7 +255,7 @@ function readingIdentity(row, item, kind, details, facts, take, state, renderVal
     }
 }
 
-function identity(titles, item, kind, details, renderValue, wide = false) {
+function identity(titles, item, kind, details, renderValue, wide = false, compactPreview = false) {
     const facts = new Map((details?.facts || []).filter(pair => pair && present(pair[1])));
     const take = label => {
         const value = facts.get(label);
@@ -290,13 +290,14 @@ function identity(titles, item, kind, details, renderValue, wide = false) {
         const credit = row("jp-credit", kind === "movie" ? "Directed by " : kind === "book" ? "By " : kind === "tv" ? "Created by " : "");
         renderValue(credit, lead);
     }
-    let line;
+    let line, filmFacts;
     if (film) {
         const genres = take("Genres")?.split(", ") || film.genres;
         if (genres.length > 2) facts.set("Also", genres.slice(2).join(", "));
         const released = take("Released");
         if (film.coming && released && released !== film.coming) facts.set("Released", released);
-        line = joined([film.coming || released || calendarDate(film.released, item.year), take("Runtime") || film.runtime, genres.slice(0, 2).join(", ")]);
+        filmFacts = [film.coming || released || calendarDate(film.released, item.year), take("Runtime") || film.runtime, genres.slice(0, 2).join(", ")];
+        line = joined(filmFacts);
     } else if (kind === "book") {
         const pages = take("Pages"), first = take("First published");
         line = joined([first ? "First published " + first : calendarDate(take("Published")) || item.year, pages && pages + (Number(pages) === 1 ? " page" : " pages"), take("Publisher"), take("Progress")]);
@@ -309,7 +310,19 @@ function identity(titles, item, kind, details, renderValue, wide = false) {
     const reception = score ? score + "/10" : details?.reception;
     // A short billing line leaves the complete linked cast in the disclosure.
     const cast = !wide && (film || kind === "tv") && details?.people?.slice(0, 2);
-    if (cast?.length) {
+    if (compactPreview && filmFacts) {
+        const [date, runtime, genres] = filmFacts;
+        // Each pair can wrap between units. CSS supplies the separator only
+        // when both units fit on the same line.
+        for (const pair of [[date, runtime], [genres, reception]]) {
+            if (!pair.some(present)) continue;
+            const group = row("jp-peek-sub jp-movie-meta", "");
+            for (const text of pair.filter(present)) {
+                if (group.childElementCount) group.append(" ");
+                group.createSpan({cls: text === reception ? "jp-fact-unit jp-score" : "jp-fact-unit", text});
+            }
+        }
+    } else if (cast?.length) {
         if (line) row("jp-peek-sub", line);
         renderValue(row("jp-peek-sub", joined([reception, "With "])), cast);
     } else if (line || reception) row("jp-peek-sub", joined([line, reception]));

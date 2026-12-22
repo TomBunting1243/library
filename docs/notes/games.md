@@ -61,7 +61,7 @@ Library adds the time to the current row and `Time Played`, sets `Last Session D
 
 For eligible games in a configured folder, **Action** offers **Log session** and **Finish this playthrough** when Library can verify the run against its sessions. Save the session first or clear **Hours** and **Notes** before switching. An edited date carries over.
 
-Select **Finish this playthrough**, set **Finished** on or after the latest session and press **Finish playthrough**. This closes the run with the date alone. It adds no session, hours, grade or review.
+Select **Finish this playthrough**, set **Finished** on or after the latest session and press **Finish playthrough**. The same [first-finish date choices](#finish-playthrough-and-log-finished) apply. This closes the run with the date alone. It adds no session, hours, grade or review.
 
 ## Playthroughs and session journal
 
@@ -79,11 +79,13 @@ Choose **More** → **Finish playthrough…** or **Set status…** → **Finishe
 
 | Field | What changes |
 | --- | --- |
-| **Finished** | Sets the end of the run. Include the start and every recorded session in the date range. The first finish defaults to today, or the original release day when **Default finish date** is **Release date** and that day is complete, valid and within range. Later runs default to today. |
+| **Finished** | Sets the end of the run. Include the start and every recorded session in the date range. The first finish starts on today or an eligible release day, according to **Default finish date**. Later runs start on today. |
 | **Platform** | On **Log finished**, selects the primary platform if choices exist. For an active run, change it from the game header. |
 | **Grade** | Starts at the current title grade or **No grade**. A through D each have plus and minus variants. F is also available. Choosing a grade writes it to the row and `Rating`. **No grade** leaves this row ungraded and preserves an existing title rating. |
 | **Review** | Blank initially. Adds text to the game’s **Review** section. |
 | **Notes** | Blank initially. Adds a dated **Completed** entry for this playthrough. |
+
+For a first finish, **On release** appears when there is an exact release day through today that differs from the other shortcuts and is on or after the recorded start and sessions.
 
 **Save** records `Status: Completed`, `Date Completed` and `Completion Percentage: 100`. A direct **Log finished** creates a completed row with unknown start, elapsed days and hours. To include time from the last session of an active run, save it before finishing.
 

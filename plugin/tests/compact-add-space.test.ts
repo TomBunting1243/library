@@ -8,7 +8,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function picker(mediaKind: string, locked = false) {
+function picker(mediaKind: string, locked = false, genres = false) {
     installObsidianDom();
     const storage = {getItem: vi.fn(() => null), setItem: vi.fn()};
     vi.stubGlobal('localStorage', storage);
@@ -29,12 +29,15 @@ function picker(mediaKind: string, locked = false) {
     let destination = 'Queue', details = false;
     const change = vi.fn((value: string) => { destination = value; });
     const manual = vi.fn(), openDetails = vi.fn(), save = vi.fn(), source = vi.fn();
-    const rows = [{title: 'Paper Kite'}, {title: 'Paper Moons'}];
+    const rows = [
+        {title: 'Paper Kite', ...(genres && {genre: ['Comedy']})},
+        {title: 'Paper Moons', ...(genres && {genre: ['Drama']})},
+    ];
     const api = JackPicker().mount(document.body, {
-        obsidian: {Menu, setIcon}, Lens: JackLens, schema: defineSchema({text: ['title'], fields: {genre: {type: 'multi'}}}),
+        obsidian: {Menu, setIcon}, Lens: JackLens, schema: defineSchema({text: ['title'], fields: {genre: {type: 'multi', label: 'Genre'}}}),
         id: mediaKind + '-add:test', mediaKind, title: 'Add ' + mediaKind, compact: true,
         scopes: [{key: 'search', label: 'Search'}, {key: 'local', label: 'Library'}],
-        scope: 'search', onScope: source, rows, item: (row: typeof rows[number]) => row,
+        scope: 'search', onScope: source, facets: ['genre'], rows, item: (row: typeof rows[number]) => row,
         lens: {text: 'Paper'}, placeholder: () => 'Search 2 titles', isSelected: () => false,
         footer: {
             destinations: ['Queue', 'Backlog', 'Index', 'Watching', 'Completed'], lockDestination: locked,
@@ -53,10 +56,14 @@ it.each(['movie', 'tv', 'book', 'game'])('keeps one destination and one secondar
     const choice = f.root.querySelector<HTMLSelectElement>('.jp-foot select.jp-destination')!;
     expect(document.getElementById(choice.getAttribute('aria-labelledby')!)?.textContent).toBe('Add to');
     expect(choice.value).toBe('Queue');
-    expect(f.root.querySelector('.jp-head .jp-filters')).toBeTruthy();
+    expect(f.root.querySelector('.jp-filters')).toBeNull();
     expect(f.root.querySelector('.jp-source-line .jp-match-count')?.textContent).toBe('2 matches');
     const manual = f.button('.jp-head .jp-secondary');
-    expect(manual.textContent).toBe('Add without lookup');
+    expect(manual.textContent).toBe('Manual');
+    expect(manual.getAttribute('aria-label')).toBe('Add without lookup');
+    expect(manual.querySelector('.jp-manual-icon[data-icon=pen-line][aria-hidden=true]'))
+        .not.toBeNull();
+    expect(f.root.querySelector('.jp-actions .mod-cta')?.textContent).toBe('Add');
     manual.click();
     expect(f.manual).toHaveBeenCalledOnce();
     choice.value = 'Completed';
@@ -73,7 +80,9 @@ it.each(['movie', 'tv', 'book', 'game'])('keeps one destination and one secondar
     expect(f.change).toHaveBeenCalledExactlyOnceWith('Completed');
     expect(f.button('.jp-actions [aria-pressed=true]').dataset.value).toBe('Completed');
     f.showDetails();
-    expect(f.button('.jp-actions .jp-secondary')).toBe(manual);
+    expect(f.button('.jp-foot .jp-actions .jp-secondary')).toBe(manual);
+    expect(manual.textContent).toBe('Details…');
+    expect(manual.hasAttribute('aria-label')).toBe(false);
     manual.click();
     expect(f.openDetails).toHaveBeenCalledOnce();
     f.api.changeLayout(false);
@@ -94,6 +103,8 @@ it.each(['movie', 'tv', 'book', 'game'])('keeps one destination and one secondar
     expect(f.root.querySelectorAll('.jp-match-count')).toHaveLength(1);
     expect(f.api.input.value).toBe('Paper');
     expect(f.save).not.toHaveBeenCalled();
+    f.button('.jp-foot .jp-actions .mod-cta').click();
+    expect(f.save).toHaveBeenCalledOnce();
     expect(f.storage.setItem).not.toHaveBeenCalled();
     f.api.destroy();
 });
@@ -103,8 +114,12 @@ it.each(['movie', 'tv', 'book', 'game'])('keeps the %s search hint short beside 
     const {input} = f.api;
     const filter = {key: 'genre', op: 'is', values: ['Comedy'], negate: false};
     expect(input.placeholder).toBe('Search 2 titles');
+    expect(f.root.querySelector('.jp-filters')).toBeNull();
     f.api.setLens({text: '', tokens: [filter]});
     expect(f.root.querySelector('.jp-token')?.textContent).toContain('Comedy');
+    const filters = f.button('.jp-bar > .jp-facets > .jp-filters');
+    expect(filters?.textContent).toBe('Filters · 1');
+    expect(f.root.querySelector('.jp-head .jp-filters')).toBeNull();
     expect(input.placeholder).toBe('Search');
     expect(document.getElementById(input.getAttribute('aria-labelledby')!)?.textContent).toBe('Search and filter');
     input.focus();
@@ -119,8 +134,27 @@ it.each(['movie', 'tv', 'book', 'game'])('keeps the %s search hint short beside 
     f.button('.jp-token button').click();
     expect(input.placeholder).toBe('Search 2 titles');
     expect(input.value).toBe('Paper');
+    expect(f.root.querySelector('.jp-filters')).toBeNull();
     expect(f.storage.setItem).not.toHaveBeenCalled();
     expect(f.save).not.toHaveBeenCalled();
+    f.api.destroy();
+});
+
+it.each(['movie', 'tv', 'book', 'game'])('keeps %s available filter choices in the search row on a locked destination', kind => {
+    const f = picker(kind, true, true);
+    expect(f.root.querySelector('select.jp-destination, .jp-foot button[data-value]')).toBeNull();
+    const filters = f.button('.jp-bar > .jp-facets > .jp-filters');
+    expect(filters?.textContent).toBe('Filters');
+    filters.click();
+    expect([...f.entries.keys()]).toContain('Genre');
+    f.button('.jp-head .jp-secondary').click();
+    expect(f.manual).toHaveBeenCalledOnce();
+    f.showDetails();
+    f.button('.jp-foot .jp-secondary').click();
+    expect(f.openDetails).toHaveBeenCalledOnce();
+    f.button('.jp-foot .mod-cta').click();
+    expect(f.save).toHaveBeenCalledOnce();
+    expect(f.change).not.toHaveBeenCalled();
     f.api.destroy();
 });
 

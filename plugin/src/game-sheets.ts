@@ -24,25 +24,28 @@ export interface GameSheetContext {
     sessionError?: (draft: LibraryGameDraft) => string;
 }
 
-function firstFinish(app: App, fm: Record<string, unknown>, context: GameSheetContext, today: string): string {
+function firstFinishRelease(fm: Record<string, unknown>, context: GameSheetContext, today: string): string | undefined {
     const present = (value: unknown) => value != null && value !== '';
     if (context.previousRun || (context.playthrough ?? 1) > 1 || Number(fm['In Progress Count']) > 1
         || fm.Status === 'Completed' || resolveProperty(fm, 'Date Completed').present.some(key => present(fm[key]))
-        || (fm.release_date_precision != null && fm.release_date_precision !== 'day')) return today;
+        || (fm.release_date_precision != null && fm.release_date_precision !== 'day')) return undefined;
     const release = fm['Original Release'] ?? fm['Original release'] ?? fm['Release Date'];
+    if (!validReleaseDay(release, today) || [fm['Original Release'], fm['Original release'], fm['Release Date']]
+        .some(value => present(value) && value !== release)) return undefined;
     const played = fm['Played On'];
     const sessions: unknown[] = Array.isArray(played) ? played : [played];
     const dates = [context.started, context.finishFrom, ...resolveProperty(fm, 'Date Started').present.map(key => fm[key]),
         fm['Last Session Date'], ...sessions].filter(present);
-    if (!dates.every(date => validReleaseDay(date, today))) return today;
-    return initialFinishDate(app, today, release, dates.sort().at(-1));
+    return dates.every(date => validReleaseDay(date, release)) ? release : undefined;
 }
 
 export function openGameSheet(app: App, S: FinishSheet, M: SheetHelpers, file: TFile, mode: LibraryGameMode, today: string, context: GameSheetContext = {}): Promise<LibraryGameDraft | null> {
     const fm = context.frontmatter ?? app.metadataCache.getFileCache(file)?.frontmatter ?? {};
     const moveTo = mode === 'abandon' && context.moveTo && DISCARD_STATUSES.includes(context.moveTo) ? context.moveTo : undefined;
+    const completion = mode === 'complete' || mode === 'finish';
+    const release = completion || mode === 'session' ? firstFinishRelease(fm, context, today) : undefined;
     const initial = mode === 'dates' && context.started && validDate(context.started) ? context.started
-        : mode === 'complete' || mode === 'finish' ? firstFinish(app, fm, context, today) : today;
+        : completion ? initialFinishDate(app, today, release) : today;
     const draft: LibraryGameDraft = {mode, date: initial, notes: '', hours: '', grade: typeof fm.Rating === 'string' && GRADES.includes(fm.Rating) ? fm.Rating : '', nextStatus: mode === 'discard' ? 'Backlog' : undefined};
     // The game's own platforms (links or names); availability alone never establishes what was played.
     const listed = (Array.isArray(fm.Platforms) ? fm.Platforms : [fm.Platforms]).filter((p): p is string => typeof p === 'string' && p.trim() !== '');
@@ -60,7 +63,7 @@ export function openGameSheet(app: App, S: FinishSheet, M: SheetHelpers, file: T
         && context.finishFrom >= sessionStart && context.finishFrom <= today ? context.finishFrom : undefined;
     let finishing = false, dateEdited = false;
     // Only an untouched date may take the finish default. A user edit remains shared across switches.
-    const finishDefault = finishFrom ? firstFinish(app, fm, context, today) : today;
+    const finishDefault = finishFrom ? initialFinishDate(app, today, release) : today;
     const dateError = () => {
         if (mode === 'discard') return '';
         if (!validDate(draft.date) || draft.date > today) return 'Choose a date no later than today.';
@@ -75,6 +78,11 @@ export function openGameSheet(app: App, S: FinishSheet, M: SheetHelpers, file: T
             private screen?: ReturnType<FinishSheet['finishModal']>;
             private result: LibraryGameDraft | null = null;
             onOpen(): void {this.modalEl.addClass('library-ui');
+                let dates: ReturnType<typeof attachQuickDates> | undefined;
+                const quickDates = (setting: obsidian.Setting, text: obsidian.TextComponent, day?: unknown) => {
+                    dates = attachQuickDates(setting, text, day, new Date(today + 'T12:00:00'));
+                    return dates;
+                };
                 const rows: Array<Record<string, unknown>> = [];
                 const keepDraft = 'Save this session first or clear Hours and Notes before finishing.';
                 const hasDraft = () => {
@@ -110,6 +118,8 @@ export function openGameSheet(app: App, S: FinishSheet, M: SheetHelpers, file: T
                             }
                             date.min = finishing ? finishFrom : sessionStart;
                             date.setAttribute('aria-label', name);
+                            dates?.setRelease(finishing ? release : undefined);
+                            dates?.refresh();
                         }
                         this.screen.show('hours', !finishing);
                         const notesGroup = this.contentEl.querySelector<HTMLElement>('.library-finish-group.is-review');
@@ -117,7 +127,7 @@ export function openGameSheet(app: App, S: FinishSheet, M: SheetHelpers, file: T
                         sync(finishing ? 'Finish playthrough' : PRIMARY.session);
                     },
                 });
-                if (mode !== 'discard') rows.push({key: 'date', name: dateName, type: 'date', min: moveFrom ?? sessionStart, value: draft.date, onChange: (v: string) => {dateEdited = true; draft.date = v; sync();}});
+                if (mode !== 'discard') rows.push({key: 'date', name: dateName, type: 'date', release: completion ? release : undefined, min: moveFrom ?? sessionStart, value: draft.date, onChange: (v: string) => {dateEdited = true; draft.date = v; sync();}});
                 if (platforms.length && (mode === 'start' || mode === 'complete')) rows.push({key: 'platform', name: 'Platform', type: 'dropdown', options: [...(draft.platform ? [] : [['', 'Not set'] as [string, string]]), ...platforms], value: draft.platform, onChange: (v: string) => {draft.platform = v;}});
                 if (mode === 'session') rows.push({key: 'hours', name: 'Hours', type: 'number', min: 0, step: 0.25, placeholder: '1.5', value: '', onChange: (v: string) => {draft.hours = v; sync();}});
                 if (mode === 'finish' || mode === 'complete') rows.push({key: 'grade', name: 'Grade', type: 'dropdown', options: grades, value: draft.grade, onChange: (v: string) => {draft.grade = v;}});
@@ -129,7 +139,7 @@ export function openGameSheet(app: App, S: FinishSheet, M: SheetHelpers, file: T
                     : [platformName(fm.Developer), mode === 'start' || mode === 'complete' ? '' : platformName(fm['Primary Platform'])].filter(Boolean).join(' · ');
 
                 const again = mode === 'start' && fm.Status === 'Completed';
-                this.screen = S.finishModal(this, {...obsidian, quickDates: attachQuickDates}, {
+                this.screen = S.finishModal(this, {...obsidian, quickDates}, {
                     heading: moveTo ? `Move to ${moveTo}?` : again ? 'Play again' : HEADINGS[mode], title: typeof fm.Title === 'string' ? fm.Title : file.basename, year: M.year?.(fm['Release Year'] ?? fm['Release Date']) || '',
                     meta, image: M.coverOf?.(file) || '', icon: 'gamepad-2',
                     groups: rows.length ? [rows] : [],

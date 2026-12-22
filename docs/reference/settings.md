@@ -72,7 +72,7 @@ Try a catalog search to check whether the service accepts the key.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| **Folio appearance** | **Apple** unless already set | **Apple** groups related controls. **Obsidian** follows your theme. Folio and Library share this choice in this vault on this device. |
+| **Folio appearance** | **Obsidian** unless already set | **Obsidian** follows your theme. **Apple** groups related controls. Folio and Library share this choice in this vault on this device. |
 | **No animations** | Off | Turn it on to skip movement and fades in Library. With the switch off, the system’s reduced motion preference still applies. |
 
 If appearance or motion reports **Applied for this session**, select **Try again** to save the preference on this device.

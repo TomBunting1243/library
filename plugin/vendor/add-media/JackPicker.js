@@ -163,12 +163,19 @@ function JackPicker() {
         field.addEventListener("pointerdown", (event) => { if (event.target === field || event.target === tokensEl) { event.preventDefault(); input.focus(); } });
 
         const sortButton = bar.createEl("button", { cls: "jp-tool", attr: { type: "button" } });
-        icon(sortButton, config.bookSearch ? "ellipsis" : "arrow-up-down");
-        sortButton.createSpan({ cls: "library-visually-hidden", text: config.bookSearch ? "View and saved searches" : "Sort and group" });
-        if (detail) {
-            sortButton.setAttribute("aria-haspopup", "menu");
-            if (!config.bookSearch) sortButton.createSpan({ cls: "library-visually-hidden jp-with-view", text: " and view" });
-        }
+        const renderTool = () => {
+            const compactMedia = detail && config.compact;
+            icon(sortButton, config.bookSearch || compactMedia ? "ellipsis" : "arrow-up-down");
+            sortButton.createSpan({ cls: "library-visually-hidden", text: config.bookSearch ? "View and saved searches" : "Sort and group" });
+            if (detail) {
+                sortButton.setAttribute("aria-haspopup", "menu");
+                if (!config.bookSearch) {
+                    sortButton.createSpan({ cls: "library-visually-hidden jp-with-view", text: " and view" });
+                    if (compactMedia && config.saved) sortButton.createSpan({ cls: "library-visually-hidden", text: ", saved searches" });
+                }
+            }
+        };
+        renderTool();
         const viewSeg = bar.createDiv({ cls: "jp-seg jp-view", attr: { role: "group" } });
         const viewName = viewSeg.createSpan({ cls: "library-visually-hidden", text: "View", attr: { id: `jp-view-${Math.random().toString(36).slice(2, 8)}` } });
         viewSeg.setAttribute("aria-labelledby", viewName.id);
@@ -407,28 +414,31 @@ function JackPicker() {
             if (config.compact) {
                 const keys = [...(config.facets || []), ...(config.flags || [])];
                 const active = live.tokens.filter(token => keys.includes(token.key)).length;
-                const button = !config.bookSearch && facetsEl.createEl("button", { cls: "jp-filters", text: `Filters${active ? ` · ${active}` : ""}`, attr: { type: "button", "aria-haspopup": "menu" } });
+                const facets = (config.facets || []).filter(key => schema.fields[key] &&
+                    (state.allFacets?.[key]?.length >= 2 || live.tokens.some(token => token.key === key)));
+                const flags = (config.flags || []).filter(key => schema.fields[key]);
+                const hasMenu = !detail || facets.length || flags.length || live.tokens.length;
+                const button = !config.bookSearch && hasMenu && facetsEl.createEl("button", { cls: "jp-filters", text: `Filters${active ? ` · ${active}` : ""}`, attr: { type: "button", "aria-haspopup": "menu" } });
                 if (button) button.addEventListener("click", () => {
                     const menu = new Menu();
-                    (config.facets || []).forEach(key => {
-                        const field = schema.fields[key], entries = state.allFacets?.[key] || [];
-                        if (!field || entries.length < 2 && !live.tokens.some(token => token.key === key)) return;
+                    facets.forEach(key => {
+                        const field = schema.fields[key];
                         menu.addItem(item => item.setTitle(field.label).setChecked(live.tokens.some(token => token.key === key)).onClick(() => win.requestAnimationFrame(() => openFacetMenu(key, button))));
                     });
-                    (config.flags || []).forEach(key => {
-                        const field = schema.fields[key]; if (!field) return;
+                    flags.forEach(key => {
+                        const field = schema.fields[key];
                         menu.addItem(item => item.setTitle(field.label).setChecked(live.tokens.some(token => token.key === key)).onClick(() => { state.lens = Lens.toggleFlag(state.lens, key); update(); }));
                     });
                     if (live.tokens.length) { menu.addSeparator(); menu.addItem(item => item.setTitle("Clear filters").setIcon("x").onClick(() => { state.lens = { ...state.lens, tokens: [] }; input.value = Lens.parse(input.value, schema).text; update(); })); }
                     const rect = button.getBoundingClientRect(); menu.showAtPosition({ x: rect.left, y: rect.bottom + 4 }, doc);
                 });
                 if (detail) {
-                    if (facetsEl.parentElement !== head) head.append(facetsEl);
+                    if (facetsEl.parentElement !== bar) bar.insertBefore(facetsEl, sortButton);
                     if (sourceLine && sources.parentElement !== sourceLine) {
                         sourceLine.prepend(sources);
                         bar.prepend(sourceLine);
                     }
-                    facetsEl.hidden = false;
+                    facetsEl.hidden = !button;
                     return;
                 }
                 // Other compact pickers keep their controls below search.
@@ -655,10 +665,12 @@ function JackPicker() {
 
         const optionId = index => `${inputName.id}-result-${index}`;
         const itemSignature = (item, swipe) => [state.view, config.compact, swipe, item.title, item.year, item.meta, item.metaShort, item.film?.coming, item.badge, item.cover].join("|");
+        const resultMeta = text => config.compact && config.mediaKind === "tv"
+            ? text.replace(/★ (?=\d)/gu, "★\u00a0") : text;
         const gridCaption = (el, item) => {
             const meta = [item.film?.coming || item.year, item.metaShort ?? item.meta].filter(Boolean).join(" · ");
             if (meta) {
-                const caption = el.createDiv({ cls: "jp-meta", text: meta });
+                const caption = el.createDiv({ cls: "jp-meta", text: resultMeta(meta) });
                 // A film's complete list caption already includes the short
                 // fact. Show only the remaining facts below it on desktop.
                 if (detail && item.film && item.metaShort && item.meta?.startsWith(item.metaShort)) {
@@ -711,7 +723,7 @@ function JackPicker() {
                 if (item.meta || badgeInline) {
                     const meta = copy.createDiv({ cls: "jp-meta" });
                     if (badgeInline) meta.createSpan({ cls: `jp-badge is-inline${item.badgeTone ? ` is-${item.badgeTone}` : ""}`, text: item.badge });
-                    if (item.meta) meta.appendText(item.meta);
+                    if (item.meta) meta.appendText(resultMeta(item.meta));
                 }
                 const trail = el.createDiv({ cls: "jp-trail", attr: { "aria-hidden": "true" } });
                 if (item.badge && !badgeInline) trail.removeAttribute("aria-hidden");
@@ -816,7 +828,7 @@ function JackPicker() {
                 if (total) {
                     const line = config.compact && sourceLine ? sourceLine : facetsEl;
                     line.createSpan({ cls: "jp-match-count", text: total });
-                    facetsEl.hidden = false;
+                    line.hidden = false;
                 }
             }
             if (!items.length) {
@@ -950,8 +962,14 @@ function JackPicker() {
                 show.setAttribute("aria-label", "Preview " + text.replace("\n", " · "));
             } else summary.querySelector(":scope > span:not(.jp-hint)")?.setText(text);
         };
-        const renderPreviewInto = async (box, row, { actions = [] } = {}) => {
-            if (destroyed || !root.contains(box)) return;
+        const renderPreviewInto = async (box, row, { actions = [], stepBody } = {}) => {
+            // Details is a sibling step above the hidden picker. Its controls stay
+            // mounted while only the read-only preview within it is hydrated.
+            const owned = () => stepBody
+                ? box.isConnected && stepBody.contains(box) && root.parentElement?.contains(stepBody)
+                : root.contains(box);
+            if (destroyed || !owned()) return;
+            const compactPreview = Boolean(detail && box !== aside && config.compact);
             retirePreview(box);
             const token = {};
             previewTokens.set(box, token);
@@ -961,11 +979,11 @@ function JackPicker() {
             const head = box.createDiv({ cls: "jp-peek-head" });
             if (!detail || item.cover) coverEl(head.createDiv({ cls: "jp-peek-cover" }), item);
             const titles = head.createDiv({ cls: "jp-peek-titles" });
-            const keyFacts = () => box === aside && !(config.mediaKind === "movie" && config.footer?.destination?.() === "Completed")
+            const keyFacts = () => compactPreview || box === aside && !(config.mediaKind === "movie" && config.footer?.destination?.() === "Completed")
                 && win.getComputedStyle(box).getPropertyValue("--detail-key-facts").trim() === "1";
             if (detail) {
                 box.toggleClass("has-key-facts", keyFacts());
-                detail.identity(titles, item, config.mediaKind, null, renderValue);
+                detail.identity(titles, item, config.mediaKind, null, renderValue, false, compactPreview);
             }
             else {
                 titles.createDiv({ cls: "jp-peek-title", text: item.title });
@@ -993,9 +1011,10 @@ function JackPicker() {
                 });
             }
             let details = null;
-            const live = () => !destroyed && previewTokens.get(box) === token && root.contains(box);
+            const live = () => !destroyed && previewTokens.get(box) === token && owned();
             const movieSearch = config.id === "movie-add:tmdb";
-            try { details = movieSearch ? await config.preview(row, live) : await config.preview(row); } catch (error) { details = null; }
+            const guardMovie = movieSearch || (compactPreview && config.mediaKind === "movie");
+            try { details = guardMovie ? await config.preview(row, live) : await config.preview(row); } catch (error) { details = null; }
             // Reading virtualizes a still-owned picker subtree. Hydrate it while
             // detached so reconnecting the same row cannot retain completed bones.
             // Disposal, replacement within this box and removed peek targets still cancel.
@@ -1012,18 +1031,25 @@ function JackPicker() {
                 let wide, desktop;
                 token.layout = () => {
                     const next = keyFacts();
-                    const split = box === aside && win.getComputedStyle(box).getPropertyValue("--detail-sources").trim() === "1";
+                    const split = compactPreview || box === aside && win.getComputedStyle(box).getPropertyValue("--detail-sources").trim() === "1";
                     if (!live() || (wide === next && desktop === split)) return;
-                    const field = box.contains(doc.activeElement) && doc.activeElement.closest(".jp-peek-controls") ? doc.activeElement : null;
-                    const before = field?.getBoundingClientRect().top;
+                    const scroller = stepBody || box;
+                    const active = doc.activeElement;
+                    const editing = stepBody ? !box.contains(active) : active?.closest(".jp-peek-controls");
+                    const field = editing && scroller.contains(active) ? active : null;
+                    const anchor = field || (stepBody?.scrollTop ? box.nextElementSibling : null);
+                    const before = anchor?.getBoundingClientRect().top;
                     box.toggleClass("has-key-facts", next);
-                    const rest = detail.identity(titles, item, config.mediaKind, details, renderValue, next);
+                    const rest = detail.identity(titles, item, config.mediaKind, details, renderValue, next, compactPreview);
                     const presentation = split ? {...details, desktopLinks: true, links: detail.previewLinks(config.mediaKind, row, item, details)} : details;
                     if (wide === undefined) token.release = detail.describe(content, presentation, item, config.mediaKind, rest, renderValue, win);
                     else detail.showFacts(content, presentation, config.mediaKind, rest, renderValue);
+                    if (compactPreview && !details && !item.film && item.meta) {
+                        content.prepend(content.createDiv({ cls: "jp-peek-empty", text: item.meta }));
+                    }
                     wide = next;
                     desktop = split;
-                    if (field && field === doc.activeElement) box.scrollTop += field.getBoundingClientRect().top - before;
+                    if (anchor && (!field || field === doc.activeElement)) scroller.scrollTop += anchor.getBoundingClientRect().top - before;
                 };
                 token.layout();
                 return;
@@ -1140,7 +1166,7 @@ function JackPicker() {
             summary.empty();
             const text = footer.summary?.() || "";
             const checked = config.checkedPreview?.();
-            if (text && checked && detail && config.preview && !aside?.offsetWidth) {
+            if (text && checked && detail && config.preview && !aside?.offsetWidth && !(config.compact && footer.isBatch?.())) {
                 const show = summary.createEl("button", {cls: "jp-show-detail", attr: {type: "button", "aria-label": "Preview " + text.replace("\n", " · ")}});
                 show.createSpan({text});
                 icon(show.createSpan({attr: {"aria-hidden":"true"}}), "chevron-right");
@@ -1231,7 +1257,7 @@ function JackPicker() {
                         secondary.empty();
                         secondary.setAttribute("aria-label", secondarySpec.text);
                         icon(secondary.createSpan({ cls: "jp-manual-icon", attr: { "aria-hidden": "true" } }), "pen-line");
-                        secondary.createSpan({ cls: "jp-manual-label", text: secondarySpec.text });
+                        secondary.createSpan({ cls: "jp-manual-label" });
                         manualActions = head.createDiv({ cls: "jp-actions jp-manual-actions" });
                         manualActions.append(secondary);
                     } else if (!manual) {
@@ -1241,6 +1267,7 @@ function JackPicker() {
                         secondary.removeAttribute("aria-label");
                         secondary.textContent = secondarySpec.text;
                     }
+                    if (manual) secondary.querySelector(".jp-manual-label").textContent = config.compact ? "Manual" : secondarySpec.text;
                     secondary.disabled = secondarySpec.enabled === false;
                 }
             }
@@ -1489,6 +1516,7 @@ function JackPicker() {
         // without a new search. Reuse the mounted source, selection and drafts.
         const changeLayout = compact => {
             config.compact = compact;
+            if (detail) renderTool();
             root.toggleClass("is-compact", compact);
             renderHint();
             if (!compact && config.preview && !aside) {
@@ -1572,6 +1600,11 @@ function JackPicker() {
                 compute();
             },
             peek,
+            mountStepPreview(body, row) {
+                const box = body.createDiv({ cls: "jp-step-preview" });
+                renderPreviewInto(box, row, { stepBody: body });
+                return () => retirePreview(box);
+            },
             askName,
             dismissPreview() { if (!closePeek) return false; closePeek(); return true; },
             get rows() { return state.rows; },
@@ -1646,7 +1679,7 @@ function JackPicker() {
         const api = {
             root, body, primary,
             setPrimary(text, enabled = true) { if (text) primary.textContent = text; primary.disabled = !enabled; },
-            close() { root.remove(); }
+            close() { api.releasePreview?.(); root.remove(); }
         };
         spec.render?.(body, api);
         return api;
@@ -1976,7 +2009,8 @@ function JackPicker() {
                         lockDestination: spec.lockDestination,
                         destination: () => this.destination,
                         onDestination: (value) => { if (value === this.destination) return; this.destination = value; this.picker?.refreshPreview?.(); },
-                        summary: () => this.summary(this.compact && mediaKind ? "\n" : " · "),
+                        summary: () => this.summary(this.compact && mediaKind ? " " : " · "),
+                        isBatch: () => this.selected.size > 1,
                         postSaveIdle: () => {
                             // The queue records successful writes in added. Undo can remove
                             // the last receipt without starting a fresh picker session.

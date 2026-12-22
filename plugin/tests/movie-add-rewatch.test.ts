@@ -207,12 +207,12 @@ async function submitViewing(root: string, {completed, date, where, review}: Jou
     row()!.click();
     document.querySelector<HTMLButtonElement>('.jp-actions .mod-cta')!.click();
     await vi.waitFor(() => expect(document.querySelector('.jp-step h2')?.textContent)
-        .toBe(completed ? 'Log rewatch' : 'Rate and log'));
+        .toBe(completed ? 'Log rewatch' : 'Log watch'));
     const fields = () => Array.from(document.querySelectorAll<HTMLElement>('.jp-step [data-field]'), el => el.dataset.field);
-    const names = ['Viewing grade', completed ? 'Rewatched' : 'Watched', 'Watched on'];
-    const prose = ['Viewing notes', 'Movie review', 'Review later', 'Favourite'];
+    const names = ['Watched', 'Watched on'];
+    const prose = ['Grade', 'Favourite', 'Review', 'Viewing notes', 'Review later'];
     expect(fields()).toEqual([...names, ...prose]);
-    choose('Viewing grade', 'B+');
+    choose('Grade', 'B+');
     fill('.jp-step input[type=date]', date);
     expect(submit().disabled).toBe(false);
     expect(f.writes).toEqual([]);
@@ -221,7 +221,7 @@ async function submitViewing(root: string, {completed, date, where, review}: Jou
     expect(fields()).toEqual([...names, ...extra, ...prose]);
     if (where === 'Theater') choose('Theater', link);
     if (where !== 'Theater') fill('.jp-step [data-field=Name] input', where === 'Plex' ? 'Plex' : 'Hulu');
-    if (review) fill('.jp-step [data-field="Movie review"] textarea', review);
+    if (review) fill('.jp-step [data-field="Review"] textarea', review);
     fill('.jp-step [data-field="Viewing notes"] textarea', newNote);
     expect(submit().textContent).toBe(completed ? 'Log rewatch' : 'Log watch');
     expect(submit().disabled).toBe(false);
@@ -244,7 +244,7 @@ async function submitViewing(root: string, {completed, date, where, review}: Jou
     expect(f.texts).toEqual(f.before);
     expect(f.files.get(path)).toBe(f.file);
     expect(receipt).toContain(f.file.basename);
-    expect(receipt).toContain(completed ? 'Rewatch logged' : 'Completed');
+    expect(receipt).toContain(completed ? 'Rewatch logged' : 'Watched');
     expect(f.forbidden).not.toHaveBeenCalled();
     expect([f.providerConfig.mock.calls.length, f.getSecret.mock.calls.length]).toEqual([0, 0]);
     expect(f.opened).toEqual([]);
@@ -290,7 +290,7 @@ describe.each([standard, chosen])('registered Add movie → Library → Complete
         if (scenario.where !== 'Theater') expect(rows?.[0].theater).toBe(place);
     });
 
-    it('Rate and log records a first watch for a queued Movie and restores it exactly', async () => {
+    it('Log watch records a first watch for a queued Movie and restores it exactly', async () => {
         const saved = await submitViewing(root, {completed: false, where: 'Service or format', date: later, review: ''});
         const {fm} = checkAuthored(saved, '');
         expect(fm).not.toHaveProperty('Queue Position');
@@ -324,7 +324,7 @@ describe('Watch dates in registered Movie Add', () => {
             const watch = () => document.querySelector<HTMLInputElement>(sheet + ' input[type=date]')!;
             await vi.waitFor(() => expect(watch()).toBeTruthy());
             const input = watch(), where = document.querySelector<HTMLSelectElement>(sheet + ' [data-field="Watched on"] select')!;
-            select('Viewing grade', 'B+');
+            select('Grade', 'B+');
             select('Watched on', '');
             fill(sheet + ' input[type=date]', date);
             expect(primary().disabled).toBe(!valid);
@@ -405,27 +405,26 @@ describe.each(['wide', 'step'] as const)('scoped Movie Add with a queued title i
         rows()[0].click();
         const label = rewatch ? 'Log rewatch' : 'Log watch';
         if (mode === 'step') {
-            expect.soft(primary().textContent).toBe(rewatch ? 'Log rewatch…' : 'Rate and log…');
+            expect.soft(primary().textContent).toBe(rewatch ? 'Log rewatch…' : 'Log watch…');
             primary().click();
         }
         const watch = () => document.querySelector<HTMLInputElement>(panel + ' input[type=date]');
         await vi.waitFor(() => expect(watch()).toBeTruthy());
         if (mode === 'step') expect.soft(document.querySelector('.jp-step h2')?.textContent)
-            .toBe(rewatch ? 'Log rewatch' : 'Rate and log');
-        const dateLabel = rewatch ? 'Rewatched' : 'Watched';
-        expect.soft(watch()!.closest<HTMLElement>('[data-field]')?.dataset.field).toBe(dateLabel);
-        expect.soft(watch()!.getAttribute('aria-label')).toBe(dateLabel);
+            .toBe(rewatch ? 'Log rewatch' : 'Log watch');
+        expect.soft(watch()!.closest<HTMLElement>('[data-field]')?.dataset.field).toBe('Watched');
+        expect.soft(watch()!.getAttribute('aria-label')).toBe('Watched');
         expect.soft(action().textContent).toBe(label);
         // A previous grade, date, venue or note is not a default for a new event.
         expect(watch()!.value).toBe('2026-05-07');
-        for (const name of ['Viewing grade', 'Watched on']) {
+        for (const name of ['Grade', 'Watched on']) {
             expect(document.querySelector<HTMLSelectElement>(field(name, 'select'))!.value).toBe('');
         }
-        for (const name of ['Viewing notes', 'Movie review']) {
+        for (const name of ['Viewing notes', 'Review']) {
             expect(document.querySelector<HTMLTextAreaElement>(field(name, 'textarea'))!.value).toBe('');
         }
         expect(action().disabled).toBe(false);
-        fill(field('Viewing grade', 'select'), 'B+');
+        fill(field('Grade', 'select'), 'B+');
         fill(panel + ' input[type=date]', later);
         expect(action().disabled).toBe(false);
         fill(field('Watched on', 'select'), 'Service or format');
@@ -493,7 +492,7 @@ describe.each(['wide', 'step'] as const)('scoped Movie Add with a queued title i
         const f = await begin({download_status: 'Downloaded', plex_in_library: true, plex_play_count: '0',
             ...(localZero ? {TimesCompleted: 0} : {})}, false);
         await vi.waitFor(() => expect(undo()).toBeDefined(), {timeout: 4000});
-        expect(receipt()).toContain('Local alias → Completed');
+        expect(receipt()).toContain('Local alias → Watched');
         expect(document.querySelector('.jp-summary .jp-link')?.textContent).toBe('1 change');
         const saved = await f.raw.vault.read(f.file);
         undo()!.click();
@@ -528,8 +527,8 @@ describe.each([standard, chosen])('registered first watch with undated Movie pro
         expect(rows()).toHaveLength(1);
         rows()[0].click();
         document.querySelector<HTMLButtonElement>('.jp-actions .mod-cta')!.click();
-        await vi.waitFor(() => expect(document.querySelector('.jp-step h2')?.textContent).toBe('Rate and log'));
-        choose('Viewing grade', 'B+');
+        await vi.waitFor(() => expect(document.querySelector('.jp-step h2')?.textContent).toBe('Log watch'));
+        choose('Grade', 'B+');
         fill('.jp-step input[type=date]', first);
         choose('Watched on', 'Service or format');
         fill('.jp-step [data-field=Name] input', 'Plex');
@@ -565,7 +564,7 @@ describe.each([standard, chosen])('registered first watch with undated Movie pro
         const f = await log({...personal, ...(counters ? empty : {})}, note);
         const path = f.file.path, before = f.before.get(path)!;
         await vi.waitFor(() => expect(undo()).toBeDefined(), {timeout: 4000});
-        expect(receipt()).toContain('Local alias → Completed');
+        expect(receipt()).toContain('Local alias → Watched');
         const saved = await f.raw.vault.read(f.file);
         expect(f.texts).toEqual(new Map(f.before).set(path, saved));
         undo()!.click();
@@ -628,7 +627,7 @@ describe.each([standard, chosen])('registered first watch with undated Movie pro
         const initial = splitMediaFrontmatter(before);
         expect(initial.fm).not.toHaveProperty('Rewatches');
         await vi.waitFor(() => expect(undo()).toBeDefined(), {timeout: 4000});
-        expect(receipt()).toContain('Local alias → Completed');
+        expect(receipt()).toContain('Local alias → Watched');
         const saved = await f.raw.vault.read(f.file);
         expect(f.texts).toEqual(new Map(f.before).set(path, saved));
         undo()!.click();

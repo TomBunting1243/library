@@ -29,7 +29,7 @@ export function stepDate(value: string, days: number, today = new Date()): strin
 }
 
 /** Adds the choices under a date Setting whose text component is `text`; a tap sets the date and runs its onChange. */
-export function attachQuickDates(setting: Setting, text: TextComponent, release?: unknown, today = new Date(), options?: {pick?: (value: string) => void}): {setDisabled(on: boolean): void; refresh(): void} {
+export function attachQuickDates(setting: Setting, text: TextComponent, release?: unknown, today = new Date(), options?: {pick?: (value: string) => void}): {setDisabled(on: boolean): void; refresh(): void; setRelease(day: unknown): void} {
     const choices = quickDateChoices(today, release);
     let disabled = false;
     setting.settingEl.addClass('has-quick-dates');
@@ -54,11 +54,12 @@ export function attachQuickDates(setting: Setting, text: TextComponent, release?
     icon(face, 'calendar-days');
     const later = step(1, 'chevron-right', 'A day later', 'is-day-later');
     const weekLater = step(7, 'chevrons-right', 'A week later', 'is-week-later');
-    const buttons = choices.map(choice => {
+    const preset = (choice: QuickDate) => {
         const button = chip(presets, {label: choice.label, onClick: () => set(choice.value)}) as HTMLButtonElement;
         button.addClass('library-quick-date');
         return {button, value: choice.value};
-    });
+    };
+    const buttons = choices.map(preset);
     const mark = (): void => {
         const label = displayDate(input.value);
         dateLabel.setText(label);
@@ -72,5 +73,21 @@ export function attachQuickDates(setting: Setting, text: TextComponent, release?
     text.inputEl.addEventListener('input', mark);
     text.inputEl.addEventListener('change', mark);
     mark();
-    return {setDisabled(on) {disabled = on; mark();}, refresh: mark};
+    return {
+        setDisabled(on) {disabled = on; mark();},
+        refresh: mark,
+        // Preview metadata and session choices can change while a native date
+        // is partly entered. Only replace the optional fourth preset.
+        setRelease(day) {
+            const next = quickDateChoices(today, day)[3], prior = buttons[3];
+            if (prior?.value === next?.value) return;
+            if (prior) {
+                prior.button.disabled = true;
+                prior.button.remove();
+                buttons.pop();
+            }
+            if (next) buttons.push(preset(next));
+            mark();
+        },
+    };
 }

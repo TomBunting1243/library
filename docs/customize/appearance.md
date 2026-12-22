@@ -8,7 +8,7 @@ Open **Settings → Library → Appearance** to choose the layout and reduce mot
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| **Folio appearance** | **Apple** | **Apple** groups related settings. **Obsidian** follows your theme. Folio shares this choice if installed. |
+| **Folio appearance** | **Obsidian** | **Obsidian** follows your theme. **Apple** groups related settings. Folio shares this choice if installed. |
 | **No animations** | Off | Skips animations and fades in Library. With the switch off, Library still respects the system’s reduced motion setting. |
 
 ## Hide controls or save Markdown only

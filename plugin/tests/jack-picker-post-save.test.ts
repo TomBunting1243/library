@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 const saved = {files: [{basename: 'Paper Kite'}]};
-function setup(commit: () => Promise<unknown>, compact = true, id = 'movie-add') {
+function setup(commit: () => Promise<unknown>, compact = true, id = 'movie-add', multi = false) {
     installObsidianDom();
     vi.stubGlobal('localStorage', {getItem: () => null, setItem: vi.fn()});
     class Modal {
@@ -23,11 +23,12 @@ function setup(commit: () => Promise<unknown>, compact = true, id = 'movie-add')
     }
     const rows = [{title: 'Paper Kite'}, {title: 'Paper Moon'}];
     type Row = typeof rows[number];
+    const preview = vi.fn(async (row: Row) => ({facts: [['Title', row.title]]}));
     const sheet = JackPicker().openSheet({}, {
         id, compact, title: 'Add', Lens: JackLens, obsidian: {Modal, Notice, setIcon},
-        destinations: ['Queue', 'Index'], multi: false, keyOf: (row: Row) => row.title,
+        destinations: ['Queue', 'Index'], multi, keyOf: (row: Row) => row.title,
         sources: {local: {label: 'Coming soon', rows: () => rows, schema: defineSchema({text: ['title']}),
-            item: (row: Row) => row}}, commit,
+            item: (row: Row) => row, ...(multi && {preview})}}, commit,
     });
     close = () => sheet.close();
     const root: HTMLElement = sheet.picker.root;
@@ -37,7 +38,7 @@ function setup(commit: () => Promise<unknown>, compact = true, id = 'movie-add')
     const pick = (index: number) => button(`.jp-card[data-index="${index}"]`).click();
     const save = () => button('.jp-foot .mod-cta').click();
     const idle = () => foot.classList.contains('is-post-save-idle');
-    return {sheet, root, foot, pick, save, idle, button};
+    return {sheet, root, foot, pick, save, idle, button, preview};
 }
 
 it.each(['movie-add', 'tv-add', 'book-add', 'game-add'])('collapses compact %s only after success and expands on the next pick', async id => {
@@ -91,6 +92,32 @@ it.each([0, 1])('keeps a newer pick at index %i when an earlier save settles', a
     expect(f.idle()).toBe(false);
     expect(f.button('.is-selected').dataset.index).toBe(String(index));
     expect(f.button('.jp-foot .mod-cta').disabled).toBe(false);
+});
+
+it('keeps compact batch Add available and restores Preview when one movie remains', async () => {
+    const commit = vi.fn(async () => ({files: [{basename: 'Paper Kite'}, {basename: 'Paper Moon'}]}));
+    const f = setup(commit, true, 'movie-add', true);
+    const preview = () => f.foot.querySelector<HTMLButtonElement>('.jp-show-detail');
+    const selected = () => [...f.root.querySelectorAll('[role=option][aria-selected=true] .jp-name')]
+        .map(row => row.textContent);
+    f.pick(0);
+    expect(preview()?.getAttribute('aria-label')).toBe('Preview Paper Kite');
+    f.pick(1);
+    expect(selected()).toEqual(['Paper Kite', 'Paper Moon']);
+    expect(f.foot.querySelector('.jp-summary')?.textContent).toBe('2 items selected');
+    expect(preview()).toBeNull();
+    expect(f.button('.jp-foot .mod-cta').disabled).toBe(false);
+    expect(f.preview).not.toHaveBeenCalled();
+
+    f.pick(0);
+    expect(selected()).toEqual(['Paper Moon']);
+    expect(preview()?.getAttribute('aria-label')).toBe('Preview Paper Moon');
+    f.pick(0);
+    expect(preview()).toBeNull();
+    f.save();
+    await vi.waitFor(() => expect(f.foot.querySelector('.jp-link')?.textContent).toBe('2 added'));
+    expect(commit).toHaveBeenCalledExactlyOnceWith([{title: 'Paper Moon'}, {title: 'Paper Kite'}], 'Queue', f.sheet);
+    expect(selected()).toEqual([]);
 });
 
 it('does not treat queue submission as success', async () => {

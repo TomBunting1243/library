@@ -1,19 +1,23 @@
 import {guardDraft, type DraftGuard} from './draft-guard';
 import type {TvReviewRecoveryError} from './tv-log-write';
 import {artGlow} from './art-glow';
+import {finishArt} from './finish-identity';
 import {MetadataUpdateModal} from './metadata-update-modal';
 import {MobileModal} from './mobile-sheet';
 import {Notice,Setting,SettingGroup,type App,ButtonComponent} from 'obsidian';
 import {GRADES} from './media-lens-schemas';
-import {displayGrade} from './display-format';
+import {displayGrade,MARK_FINISHED} from './display-format';
 import {attachQuickDates} from './quick-dates';
 import {tvToday,validateTvDate,type TvWritePlan} from './tv-writer';
 import {TvGuideOwnershipError} from './tv-guide-plan';
+type DateParser = (text:string)=>Date|null;
+const addGrades = GRADES.filter(grade=>grade!=='D+'&&grade!=='D-');
 export interface TvFinishValue {grade:string;date:string;review:string;favorite?:boolean;}
 export interface TvFinishOptions {
  title:string;itemTitle:string;subtitle:string;year?:string;image?:string;episode?:boolean;
 
  withReview?:boolean;
+ scopedAdd?:{parseNaturalDate:DateParser;opened?:(root:HTMLElement)=>void};
  grade?:string;date?:string;review?:string;favorite?:boolean;required:boolean;primary:string;
  /** The day it aired, for the date's On release choice. */
  release?:string;
@@ -25,6 +29,7 @@ export interface TvFinishOptions {
 /** Shared native controls, hosted either in the picker step or a standalone command modal. */
 export class TvFinishForm {
  private primary?:ButtonComponent;private error!:HTMLElement;private meta?:HTMLElement;private value:TvFinishValue;private busy=false;
+ private phrase?:HTMLInputElement;
  private reviewInput?:HTMLTextAreaElement;
  private recovering=false;
  get recovery():boolean{return this.recovering;}
@@ -44,23 +49,74 @@ export class TvFinishForm {
  const root=this.contentEl;root.empty();root.addClass('library-finish');
  const item=root.createDiv({cls:'library-finish-item'+(this.options.episode?' is-episode':'')});
  const art=item.createDiv({cls:'library-finish-art'});
- if(this.options.image&&/^(?:https:\/\/image\.tmdb\.org\/t\/p\/|app:\/\/|data:image\/|blob:)/u.test(this.options.image)){art.createEl('img',{attr:{src:this.options.image,alt:''}});artGlow(root.closest<HTMLElement>('.modal'),this.options.image);}else art.addClass('is-empty');
+ const image=this.options.image&&/^(?:https:\/\/image\.tmdb\.org\/t\/p\/|app:\/\/|data:image\/|blob:)/u.test(this.options.image)?this.options.image:undefined;
+ const modal=root.closest<HTMLElement>('.modal');
+ if(image)artGlow(modal,image);
+ finishArt(art,image,'tv',()=>{if(modal?.contains(art))artGlow(modal,null);});
  const identity=item.createDiv({cls:'library-finish-identity'}),title=identity.createEl('h3',{text:this.options.itemTitle});
  if(this.options.year)title.createSpan({cls:'library-finish-year',text:' '+this.options.year});
  this.meta=identity.createDiv({cls:'library-finish-meta',text:this.options.subtitle});
 
- const group=new SettingGroup(root.createDiv({cls:'library-finish-group'})).addSetting(setting=>{setting.setName(this.options.episode?'Watched':'Finished').addText(text=>{text.inputEl.type='date';text.setValue(this.value.date).onChange(value=>{this.value.date=value;this.validate();});attachQuickDates(setting,text,this.options.release);});}).addSetting(setting=>{setting.setName('Grade').addDropdown(dropdown=>{
- dropdown.addOption('',this.options.required?'Choose…':'No grade');for(const grade of GRADES)dropdown.addOption(grade,displayGrade(grade));dropdown.setValue(this.value.grade).onChange(value=>{this.value.grade=value;this.validate();});
+ const add=this.options.scopedAdd;
+ let applyDate:(day:string)=>void;
+ let clearPhrase:()=>void;
+ const group=new SettingGroup(root.createDiv({cls:'library-finish-group'})).addSetting(setting=>{
+  const label=this.options.episode?'Watched':'Finished';
+  setting.setName(label).addText(text=>{
+   text.inputEl.type='date';
+   text.inputEl.setAttribute('aria-label',label);
+   if(add)text.inputEl.max=tvToday();
+   const pick=(value:string)=>{this.value.date=value;clearPhrase?.();this.validate();};
+   text.setValue(this.value.date).onChange(pick);
+   const quick=attachQuickDates(setting,text,this.options.release,new Date(),{pick});
+   applyDate=day=>{text.setValue(day);pick(day);quick.refresh();};
+  });
+ }).addSetting(setting=>{setting.setName('Grade').addDropdown(dropdown=>{
+  dropdown.selectEl.setAttribute('aria-label','Grade');
+  dropdown.addOption('',this.options.required?'Choose…':'No grade');
+  for(const grade of add?addGrades:GRADES)dropdown.addOption(grade,displayGrade(grade));
+  dropdown.setValue(this.value.grade).onChange(value=>{this.value.grade=value;this.validate();});
  });});
+ if(add)group.addSetting(setting=>{
+  setting.setName('Date phrase').setClass('library-tv-date-phrase').addText(text=>{
+   const field=this.phrase=text.inputEl;
+   field.setAttribute('aria-label','Date phrase');
+   text.setPlaceholder('e.g. last Friday');
+   const preview=setting.controlEl.createSpan({attr:{role:'status'}});
+   let day='';
+   clearPhrase=()=>{text.setValue('');preview.empty();day='';};
+   const use=()=>{if(day){applyDate(day);field.focus();}};
+   text.onChange(value=>{
+    preview.empty();day='';
+    this.validate();
+    if(!value.trim())return;
+    const parsed=add.parseNaturalDate(value);
+    if(!parsed||!Number.isFinite(parsed.getTime())){preview.setText('Not recognized');return;}
+    const iso=tvToday(parsed);
+    if(iso>tvToday()){preview.setText('Choose today or earlier');return;}
+    try{validateTvDate(iso);}catch{preview.setText('Not recognized');return;}
+    day=iso;
+    new ButtonComponent(preview).setButtonText('Use '+parsed.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})).onClick(use);
+   });
+   field.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'||event.isComposing)return;
+    event.preventDefault();event.stopPropagation();use();
+   });
+  });
+ });
  if(this.value.favorite!==undefined)group.addSetting(setting=>{setting.setName('Favourite').addToggle(toggle=>{toggle.setValue(this.value.favorite===true).onChange(value=>{this.value.favorite=value;});});});
  if(this.options.episode||this.options.withReview)new SettingGroup(root.createDiv({cls:'library-finish-group is-review'})).addSetting(setting=>{setting.setName('Review').setClass('library-tv-review').addTextArea(area=>{this.reviewInput=area.inputEl;area.inputEl.rows=4;area.inputEl.setAttribute('aria-label', 'Review');area.setValue(this.value.review).onChange(value=>{this.value.review=value;});});});
  this.error=root.createDiv({cls:'library-finish-error',attr:{role:'status'}});
- const actions=root.createDiv({cls:'modal-button-container library-finish-actions'});this.primary=new ButtonComponent(actions).setButtonText(this.options.primary).setCta().onClick(()=>{void this.submit();});
+ const actions=root.createDiv({cls:'modal-button-container library-finish-actions'});
+ if(add)new ButtonComponent(actions).setButtonText('Cancel').onClick(()=>this.close());
+ this.primary=new ButtonComponent(actions).setButtonText(this.options.primary).setCta().onClick(()=>{void this.submit();});
  this.validate();
  }
  /** Facts that arrive after the step opens (network, seasons) fill the meta line in place. */
  setMeta(text:string):void{if(this.meta&&text)this.meta.textContent=text;}
- private validate():void {let valid=!this.options.required||GRADES.includes(this.value.grade);try{validateTvDate(this.value.date);}catch{valid=false;}this.primary?.setDisabled(!valid||this.busy);}
+ private validate():void {let valid=this.options.scopedAdd
+  ? addGrades.includes(this.value.grade)&&this.value.date<=tvToday()&&!this.phrase?.value.trim()
+  : !this.options.required||GRADES.includes(this.value.grade);try{validateTvDate(this.value.date);}catch{valid=false;}this.primary?.setDisabled(!valid||this.busy);}
  private guardDraft(guard:boolean):void {
   this.guarded=guard;
   if(guard)this.sheet?.setAttribute('data-sheet-swipe-ignore','');
@@ -182,11 +238,12 @@ export class TvFinishModal extends MobileModal {
  private form?:TvFinishForm;private saved=false;
  constructor(app:App,private options:TvFinishOptions){super(app);}
  onOpen():void{this.setTitle(this.options.title);this.modalEl.addClass('library-tv-native','library-finish-modal','library-ui');this.form=new TvFinishForm(this.contentEl,{...this.options,save:async value=>{await this.options.save(value);this.saved=true;}},()=>this.close(),this.modalEl,()=>Boolean(this.draft?.confirming));this.form.mount();
- this.draft=guardDraft(this,this.options.episode||this.options.withReview?'review':'activity',()=>Boolean(this.form?.dirty));
+ if(this.options.scopedAdd)this.options.scopedAdd.opened?.(this.modalEl);
+ else this.draft=guardDraft(this,this.options.episode||this.options.withReview?'review':'activity',()=>Boolean(this.form?.dirty));
  this.scope.register(['Mod'],'Enter',()=>{void this.form?.submit();return false;});
  this.scope.register([],'Enter',event=>{
   const tag=(event.target as HTMLElement|null)?.tagName;
-  if(tag==='TEXTAREA'||tag==='BUTTON')return;
+  if(tag==='TEXTAREA'||tag==='BUTTON'||(event.target as HTMLElement|null)?.closest('.library-tv-date-phrase'))return;
   void this.form?.submit();return false;
  });}
  close():void{
@@ -198,6 +255,41 @@ export class TvFinishModal extends MobileModal {
  }
  dispose():void{this.draft?.dispose();this.form?.retire();super.dispose();}
  onClose():void{this.draft?.dispose();this.form?.retire();if(!this.saved)this.options.cancel?.();this.contentEl.empty();if(this.saved)this.options.saved?.();}
+}
+export type TvAddFinishArgs = [
+ show:{name:string;year?:string;poster?:string;network?:string},
+ dates:{date:string;releaseDate?:string},
+ bind:((root:HTMLElement)=>(()=>void)|undefined)|undefined,
+ parseNaturalDate:DateParser,
+ parent:HTMLElement,
+];
+type TvSelection={rating:string;date:string};
+
+/** Return only a selection. The scoped picker still confirms each identity and owns the import. */
+export async function openTvFinish(app:App,signal:AbortSignal,...[show,dates,bind,parseNaturalDate,parent]:TvAddFinishArgs):Promise<TvSelection|null>{
+ if(signal.aborted||!parent.isConnected)return null;
+ let release:(()=>void)|undefined,observer:MutationObserver|undefined,abort:(()=>void)|undefined;
+ try{
+  return await new Promise<TvSelection|null>(resolve=>{
+   let selection:TvSelection|null=null;
+   const modal=new TvFinishModal(app,{
+    title:MARK_FINISHED,itemTitle:show.name,year:show.year,subtitle:show.network||'Series',image:show.poster,
+    date:dates.date,release:dates.releaseDate,required:true,primary:'Select',
+    scopedAdd:{parseNaturalDate,opened:root=>{release=bind?.(root);}},
+    save:async({grade,date})=>{selection={rating:grade,date};},
+    saved:()=>resolve(parent.isConnected&&!signal.aborted?selection:null),cancel:()=>resolve(null),
+   });
+   abort=()=>{modal.dispose();resolve(null);};
+   signal.addEventListener('abort',abort,{once:true});
+   observer=new MutationObserver(()=>{if(!parent.isConnected)abort?.();});
+   observer.observe(parent.ownerDocument.body,{childList:true,subtree:true});
+   modal.open();
+  });
+ }finally{
+  observer?.disconnect();
+  if(abort)signal.removeEventListener('abort',abort);
+  release?.();
+ }
 }
 export interface EpisodeReviewForm {code:string;title:string;show:string;still?:string;grade:string;date:string;review:string;favorite?:boolean;}
 export class TvReviewSheet extends TvFinishModal {

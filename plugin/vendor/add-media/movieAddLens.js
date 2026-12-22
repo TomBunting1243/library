@@ -16,8 +16,7 @@ const { searchProblem, addProblem } = require("./JackMediaServices");
  */
 
 const { catalogImageUrl } = require("../../src/catalog-image.ts");
-const { displayStatus } = require("../../src/display-format.ts");
-const GRADES = ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D", "F"];
+const { displayStatus, statusLine } = require("../../src/display-format.ts");
 
 const DESTINATIONS = ["Queue", "Backlog", "Index", "Completed"];
 
@@ -98,7 +97,9 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
                 if (prior.release.date !== release.date || prior.release.year !== release.year) throw new Error("Movie release changed. Reopen Add to review the date.");
                 return prior.release;
             }
-            releases.set(movie, {release, title, imdb});
+            const crew = data.credits?.crew;
+            const director = Array.isArray(crew) ? word(crew.find(person => person?.job === "Director")?.name) : "";
+            releases.set(movie, {release, title, imdb, director, runtime: hm(data.runtime)});
             return release;
         };
         // The pane can start its preview and first-watch controls together. Share the
@@ -502,7 +503,9 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
                 title,
                 destination: status,
                 changeKind: existing && (rewatch ? "rewatch" : "edit"),
-                success: rewatch ? files => files[0].basename + " · Rewatch logged" : undefined,
+                success: rewatch ? files => files[0].basename + " · Rewatch logged"
+                    : status === "Completed" ? files => statusLine(files.length === 1 ? files[0].basename : `${files.length} items`, status, "movie")
+                    : undefined,
                 ownedWrites: true,
                 run: () => scoped ? writeScopedMovie(chosen, status, completion, snapshotDetails, existing, scopedTarget)
                     : previewWriter ? writePreview(movie, status, completion, snapshotDetails)
@@ -571,6 +574,7 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
 
 
 
+        const { attachQuickDates, finishIdentity } = movieAddLens;
         const { Setting, DropdownComponent, ToggleComponent, TextAreaComponent } = obsidian;
         const SettingGroup = obsidian.SettingGroup;
         const todayIso = () => window.moment().format("YYYY-MM-DD");
@@ -643,31 +647,51 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
         const renderFields = (container, movie, d, mode, changed, step) => {
             container.empty();
             container.addClass("library-finish");
+            const completed = mode === "completed";
+            container.toggleClass("library-add-watch", completed);
+            container.toggleClass("library-add-movie-details", Boolean(!completed && movie && step));
+            const existing = existingOf(movie), fm = existing?.frontmatter;
+            const localDay = !fm?.release_date_precision || fm.release_date_precision === "day" ? fm?.["Release Date"] : undefined;
+            const reviewed = releases.get(movie);
+            let showMeta;
+            if (movie && step && !completed && sheet?.compact && sheet.picker?.mountStepPreview) {
+                step.root.addClass("has-movie-details");
+                step.releasePreview = sheet.picker.mountStepPreview(container, movie);
+            } else if (movie && step) {
+                const {title, year, cover, icon, film, meta: resultMeta} = item(movie, Boolean(movie.file));
+                const meta = finishIdentity(container, {title, year, image: cover, icon});
+                showMeta = details => meta.setText([film.directors[0] || details?.director,
+                    film.runtime || details?.runtime].filter(Boolean).join(" · ") || resultMeta);
+                showMeta(reviewed);
+            }
             // Details can open before the preview establishes a catalog release. Seed once
             // at the first editable watch field. An explicitly cleared date stays blank.
-            if (mode === "completed" && d.date === undefined) {
-                const today = todayIso(), existing = existingOf(movie), fm = existing?.frontmatter;
-                const reviewed = releases.get(movie)?.release;
+            if (completed && d.date === undefined) {
+                const today = todayIso();
                 if (!scoped || watched(existing) || !tp.user.prefersReleaseDate?.()) d.date = today;
                 else if (existing || reviewed) {
-                    const localDay = !fm?.release_date_precision || fm.release_date_precision === "day" ? fm?.["Release Date"] : undefined;
-                    d.date = tp.user.initialFinishDate(today, existing ? localDay : reviewed.date);
+                    d.date = tp.user.initialFinishDate(today, existing ? localDay : reviewed.release.date);
                 } else {
                     const pending = container.createDiv({ text: "Checking release date…", attr: { role: "status" } });
                     pending.createSpan({ cls: "jp-busy" });
                     step?.setPrimary(null, false);
-                    const live = () => currentViewingControl(pending) && !sheet?.retired && drafts.get(keyOf(movie)) === d;
+                    const live = el => !closed && !sheet?.retired && currentViewingControl(el) && drafts.get(keyOf(movie)) === d;
                     void (async () => {
                         let date;
                         try {
                             const data = await releaseDetails(movie);
-                            if (!live()) return;
+                            if (!live(pending)) return;
                             scoped.check();
                             date = selectRelease(movie, data).date;
                         } catch { /* No verified day. Leave the first watch editable with Today. */ }
-                        if (!live()) return;
+                        if (!live(pending)) return;
                         d.date ??= tp.user.initialFinishDate(today, date);
                         renderFields(container, movie, d, mode, changed, step);
+                        if (!live(container)) return;
+                        // A seeded date can enable Save without an edit. The pane's
+                        // edit callback also picks the previewed row, so refresh only.
+                        if (step) changed();
+                        else sheet.picker.refreshFooter();
                     })();
                     return;
                 }
@@ -683,10 +707,9 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
                 step?.setPrimary(null, false);
                 return;
             }
-            if (mode === "completed") {
+            if (completed) {
                 const add = group(container);
-                dropdown(add, "Viewing grade", GRADES.map((g) => ({ value: g, label: displayGrade(g) })), d.rating, "No grade", (v) => { d.rating = v; changed(); });
-                const dateLabel = watched(existingOf(movie)) ? "Rewatched" : "Watched";
+                const dateLabel = "Watched";
                 add((setting) => setting.setName(dateLabel).addText((t) => {
                     t.inputEl.type = "date";
                     t.inputEl.max = todayIso();
@@ -698,19 +721,44 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
                         t.inputEl.setCustomValidity?.(message);
                         setting.setDesc?.(message);
                     };
+                    const live = () => !closed && !sheet?.retired && currentViewingControl(t.inputEl)
+                        && (!movie || drafts.get(keyOf(movie)) === d);
                     t.setValue(d.date).onChange((v) => {
-                        if (scoped && !currentViewingControl(t.inputEl)) return;
+                        if (!live()) return;
                         d.date = v;
                         validate();
                         changed();
                     });
                     validate();
+                    // A hidden pane can stay mounted behind the compact step. Stop
+                    // stale clicks before the picker changes even its input value.
+                    setting.settingEl.addEventListener("click", event => {
+                        if (!live()) event.stopImmediatePropagation();
+                    }, true);
+                    const release = existing ? localDay : reviewed?.release.date;
+                    const quick = attachQuickDates(setting, t, release, new Date(todayIso() + "T12:00:00"));
+                    // The Today default does not wait on preview. Only verified details
+                    // can add a release preset, never the search row's suggested date.
+                    if (scoped && movie?.id && !existing && !reviewed) {
+                        void (async () => {
+                            let verified;
+                            try {
+                                const data = await releaseDetails(movie);
+                                if (!live()) return;
+                                scoped.check();
+                                verified = selectRelease(movie, data);
+                            } catch { return; } // Keep the editable date without a release preset.
+                            quick.setRelease(verified.date);
+                            showMeta?.(releases.get(movie));
+                        })();
+                    }
                 }));
                 // Recreate only the conditional row. Replacing the date input loses
                 // partly entered native dates and disconnects the focused Watched on field.
-                let placeRow, unbind;
+                let placeRow, gradeRow, unbind;
                 const addPlace = build => add(setting => {
                     placeRow = setting.settingEl;
+                    gradeRow?.before(placeRow);
                     build(setting);
                 });
                 const syncPlace = () => {
@@ -807,21 +855,25 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
                     changed();
                 });
                 syncPlace();
+                const addGrade = build => add(setting => {
+                    gradeRow = setting.settingEl;
+                    build(setting);
+                });
+                dropdown(addGrade, "Grade", Schemas.GRADES.map((g) => ({ value: g, label: displayGrade(g) })), d.rating, "No grade", (v) => { d.rating = v; changed(); });
+                const flag = (host, name, value, onChange) => host((setting) => setting.setName(name).addToggle((t) => {
+                    t.toggleEl.setAttribute("aria-label", name);
+                    t.setValue(value).onChange(liveChange(t.toggleEl, onChange));
+                }));
+                flag(add, "Favourite", d.favorite, (v) => { d.favorite = v; changed(); });
                 const words = group(container, "is-review");
                 const textArea = (name, build) => words((setting) => setting.setName(name).setClass("library-tv-review").addTextArea((t) => {
                     t.inputEl.setAttribute("aria-label", name);
                     build(t);
                 }));
+                textArea("Review", (t) => { t.setValue(d.reviewText).onChange(liveChange(t.inputEl, v => { d.reviewText = v; changed(); })); t.inputEl.rows = 3; });
                 textArea("Viewing notes", (t) => { t.setPlaceholder("Format, crowd, seat…").setValue(d.viewingNotes).onChange(liveChange(t.inputEl, v => { d.viewingNotes = v; changed(); })); t.inputEl.rows = 2; t.inputEl.addClass("is-short"); });
-                textArea("Movie review", (t) => { t.setPlaceholder("Review").setValue(d.reviewText).onChange(liveChange(t.inputEl, v => { d.reviewText = v; changed(); })); t.inputEl.rows = 3; });
-                const flags = group(container);
-                const flag = (name, value, onChange) => flags((setting) => setting.setName(name).addToggle((t) => {
-                    t.toggleEl.setAttribute("aria-label", name);
-                    t.setValue(value).onChange(liveChange(t.toggleEl, onChange));
-                }));
                 // The title-only creator has no Review later field.
-                if (movie) flag("Review later", d.reviewLater, (v) => { d.reviewLater = v; changed(); });
-                flag("Favourite", d.favorite, (v) => { d.favorite = v; changed(); });
+                if (movie) flag(group(container), "Review later", d.reviewLater, (v) => { d.reviewLater = v; changed(); });
             } else {
                 const words = group(container, "is-review");
                 const quickNoteLabel = "Quick note";
@@ -862,10 +914,10 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
             const existing = existingOf(movie);
             if (existing) {
                 if (preserveExistingStatus && playlistNames.length) return "Add to playlist";
-                if (destination === "Completed") return watched(existing) ? "Log rewatch…" : "Rate and log…";
+                if (destination === "Completed") return watched(existing) ? "Log rewatch…" : "Log watch…";
                 return statusOf(existing) === destination ? "Update" : `Move to ${displayStatus(destination, "movie").toLowerCase()}`;
             }
-            return destination === "Completed" ? "Rate and log…" : `Add to ${destination.toLowerCase()}`;
+            return destination === "Completed" ? "Log watch…" : `Add to ${destination.toLowerCase()}`;
         };
 
         const openDetails = (current, movie) => {
@@ -873,7 +925,6 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
             const completed = current.destination === "Completed";
             const step = current.showStep({
                 title: "Details",
-                subtitle: cleanTitle(movie.title),
                 primaryText: completed ? "Continue" : primaryForMovie(movie, current.destination),
                 render: (body, step) => { renderFields(body, movie, draft, "details", () => {}, step); },
                 onPrimary: () => {
@@ -893,8 +944,7 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
             let step = null;
             const sync = () => step?.setPrimary(rewatch ? "Log rewatch" : "Log watch", !needsReopen && validCompletion(draft));
             step = current.showStep({
-                title: rewatch ? "Log rewatch" : "Rate and log",
-                subtitle: cleanTitle(movie.title),
+                title: rewatch ? "Log rewatch" : "Log watch",
                 primaryText: "Log watch",
                 render: (body, api) => { renderFields(body, movie, draft, "completed", sync, api); },
                 onPrimary: () => {
@@ -966,7 +1016,7 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
                     sync();
                 };
                 step = current.showStep({
-                    title: rating ? "Rate and log" : "Add without lookup",
+                    title: rating ? "Log watch" : "Add without lookup",
                     subtitle: rating ? draft.title.trim() : "",
                     backText: rating ? "Back to title" : "Back to search", backHidden: true,
                     onBack() {

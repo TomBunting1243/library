@@ -1,4 +1,5 @@
-import {ButtonComponent, SettingGroup, setIcon, type Modal, type Setting, type TextComponent} from 'obsidian';
+import {ButtonComponent, SettingGroup, type Modal, type Setting, type TextComponent} from 'obsidian';
+import {finishIdentity} from './finish-identity';
 import type {FinishSheet} from './movie-log-sheet';
 
 
@@ -36,13 +37,7 @@ export function finishModal(owner: Modal, api: FinishApi, spec: FinishSpec): Fin
     owner.modalEl.addClass('library-tv-native', 'library-finish-modal');
     owner.setTitle(spec.heading ?? '');
     if (!spec.heading) owner.modalEl.addClass('library-finish-untitled');
-    const item = root.createDiv({cls: 'library-finish-item' + (spec.wide ? ' is-episode' : '')}), art = item.createDiv({cls: 'library-finish-art'});
-    if (spec.image) art.createEl('img', {attr: {src: spec.image, alt: ''}});
-    else {art.addClass('is-empty'); setIcon(art, spec.icon ?? 'film');}
-    const identity = item.createDiv({cls: 'library-finish-identity'});
-    const title = identity.createEl('h3', {text: String(spec.title ?? '').replace(/\s*\((?:19|20)\d{2}\)\s*$/u, '')});
-    if (spec.year) title.createSpan({cls: 'library-finish-year', text: ' ' + spec.year});
-    const meta = identity.createDiv({cls: 'library-finish-meta', text: spec.meta ?? ''});
+    const meta = finishIdentity(root, spec);
     const settings: Record<string, Setting> = {};
     const group = (rows: FinishRow[], cls?: string): void => {
         const host = root.createDiv({cls: 'library-finish-group' + (cls ? ' ' + cls : '')});

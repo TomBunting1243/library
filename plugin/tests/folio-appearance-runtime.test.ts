@@ -190,7 +190,8 @@ it('binds two real Homes and Settings without redrawing, writing notes or changi
 it('keeps the setting after closing the separately mounted folder chooser and restores it after reload', async () => {
     const h = fixture(), plugin = h.makePlugin();
     const panel = h.panelFor(plugin), selector = panel.select();
-    expect(selector?.value).toBe('apple');
+    expect(selector?.value).toBe('obsidian');
+    expect(Array.from(selector.options, option => option.value)).toEqual(['obsidian', 'apple']);
     panel.containerEl.querySelector<HTMLButtonElement>('[data-library-action=choose-media-folders]')!.click();
     const dialog = await vi.waitFor(() => {
         const el = document.querySelector('dialog[open]');
@@ -210,9 +211,9 @@ it('keeps the setting after closing the separately mounted folder chooser and re
     input.value = 'For my books';
     input.dispatchEvent(new Event('input'));
     input.setSelectionRange(2, 6);
-    peer.choose('obsidian');
-    expect(host.getAttribute(attribute)).toBe('obsidian');
-    expect(selector.value).toBe('obsidian');
+    peer.choose('apple');
+    expect(host.getAttribute(attribute)).toBe('apple');
+    expect(selector.value).toBe('apple');
     expect(document.activeElement).toBe(input);
     expect([input.value, input.selectionStart, input.selectionEnd]).toEqual(['For my books', 2, 6]);
     [...dialog.querySelectorAll('button')].find(el => el.textContent === 'Cancel')!.click();
@@ -226,8 +227,8 @@ it('keeps the setting after closing the separately mounted folder chooser and re
     peer.dispose();
     const again = h.makePlugin(), reopened = h.open(again);
     await reopened.mount;
-    expect(reopened.root.getAttribute(attribute)).toBe('obsidian');
-    expect(h.panelFor(again).select().value).toBe('obsidian');
+    expect(reopened.root.getAttribute(attribute)).toBe('apple');
+    expect(h.panelFor(again).select().value).toBe('apple');
     expect(h.save.mock.calls.filter(([k]) => k === key)).toHaveLength(1);
     expect(h.mock.writes).toEqual([]);
 });
@@ -265,16 +266,16 @@ it('retries a failed save in place while preserving the open Home pane and retur
     const selector = panel.select();
     const retry = [...panel.containerEl.querySelectorAll('button')].find(b => b.textContent === 'Try again')!;
     h.save.mockImplementationOnce(() => {throw new Error('no persistent storage');});
-    change(selector, 'obsidian');
+    change(selector, 'apple');
     expect(h.storage.has(key)).toBe(false);
-    expect(pane.root.getAttribute(attribute)).toBe('obsidian');
+    expect(pane.root.getAttribute(attribute)).toBe('apple');
     expect(retry.hidden).toBe(false);
     expect(panel.containerEl.querySelector('[role=status]')?.textContent).toContain('session');
     retry.focus();
     retry.click();
     expect(selector).toBe(document.activeElement);
     expect(retry.hidden).toBe(true);
-    expect(h.storage.get(key)).toBe('obsidian');
+    expect(h.storage.get(key)).toBe('apple');
     expect(pane.root.firstElementChild).toBe(root);
     expect(h.mock.writes).toEqual([]);
 });
@@ -284,23 +285,23 @@ it.each(['refresh', 'reopen'])('keeps a failed appearance choice retryable after
     const retry = () => [...containerEl.querySelectorAll('button')].find(button => button.textContent === 'Try again')!;
     const first = retry();
     h.save.mockImplementationOnce(() => {throw new Error('device full');});
-    change(select(), 'obsidian');
+    change(select(), 'apple');
     expect(first.hidden).toBe(false);
     if (mode === 'reopen') panel.hide();
     panel.display();
-    expect(select().value).toBe('obsidian');
+    expect(select().value).toBe('apple');
     expect(retry()).not.toBe(first);
     expect(retry().hidden).toBe(false);
     expect(containerEl.querySelector('[role=status]')?.textContent).toContain('session');
     first.click();
     const choices = () => h.save.mock.calls.filter(([name]) => name === key);
-    expect(choices()).toEqual([[key, 'obsidian']]);
+    expect(choices()).toEqual([[key, 'apple']]);
     retry().click();
-    expect(h.storage.get(key)).toBe('obsidian');
+    expect(h.storage.get(key)).toBe('apple');
     panel.display();
     expect(retry().hidden).toBe(true);
     expect(containerEl.querySelector('[role=status]')?.textContent).toBe('');
-    expect(choices()).toEqual([[key, 'obsidian'], [key, 'obsidian']]);
+    expect(choices()).toEqual([[key, 'apple'], [key, 'apple']]);
 });
 
 it('forgets a failed appearance when a later choice replaces it while Settings is closed', () => {
@@ -308,12 +309,12 @@ it('forgets a failed appearance when a later choice replaces it while Settings i
     const peer = connectFolioAppearancePreference(h.app, 'folio-views');
     releases.push(peer.dispose);
     h.save.mockImplementationOnce(() => {throw new Error('device full');});
-    change(select(), 'obsidian');
+    change(select(), 'apple');
     panel.hide();
-    peer.choose('apple');
     peer.choose('obsidian');
+    peer.choose('apple');
     panel.display();
-    expect(select().value).toBe('obsidian');
+    expect(select().value).toBe('apple');
     expect(containerEl.querySelector('[role=status]')?.textContent).toBe('');
     expect([...containerEl.querySelectorAll('button')].find(button => button.textContent === 'Try again')?.hidden).toBe(true);
 });

@@ -170,12 +170,12 @@ async function open(root: string, pane: boolean) {
     await vi.waitFor(() => expect(row()).toBeDefined());
     row()!.click();
     if (pane) {
-        await vi.waitFor(() => expect(dropdown('Viewing grade')).not.toBeNull());
+        await vi.waitFor(() => expect(dropdown('Grade')).not.toBeNull());
     } else {
         document.querySelector<HTMLButtonElement>('.jp-actions .mod-cta')!.click();
-        await vi.waitFor(() => expect(document.querySelector('.jp-step h2')?.textContent).toBe('Rate and log'));
+        await vi.waitFor(() => expect(document.querySelector('.jp-step h2')?.textContent).toBe('Log watch'));
     }
-    choose('Viewing grade', 'A-');
+    choose('Grade', 'A-');
     choose('Watched on', 'Theater');
     expect(m.writes).toEqual([]);
     const paths = () => m.writes.map(write => write.path);
