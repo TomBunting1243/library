@@ -1,0 +1,258 @@
+/* Log and title activity share only the explicit, owned modal root. The host still
+   owns the scrollport, mobile grabber, safe areas, focus restoration and footer. */
+.library-ui:is(.prompt.library-search, .modal.library-finish-modal, .modal.library-title-history):is([data-folio-appearance="apple"], [data-folio-appearance="obsidian"]) {
+  --personal-muted: color-mix(in srgb, var(--text-muted) 68%, var(--text-normal));
+  --personal-ring: color-mix(in srgb, var(--interactive-accent) 48%, var(--text-normal));
+  --personal-selection: color-mix(in srgb, var(--interactive-accent) 13%, var(--background-primary));
+  --personal-ink: var(--color-base-100);
+  .theme-dark & { --personal-ink: var(--color-base-00); }
+
+  /* Unlayered vault surfaces are the default. Both kits use the same measurements. */
+  --personal-panel: transparent;
+  --folio-radius-l: 0px;
+  --personal-control: var(--interactive-normal);
+  --folio-radius-s: var(--button-radius);
+  --personal-elevation: var(--input-shadow);
+  --personal-edge: var(--background-modifier-border);
+  color: var(--text-normal);
+  background-image: none;
+
+  &[data-folio-appearance="apple"] {
+    background-color: color-mix(in srgb, var(--background-secondary) 64%, var(--background-primary));
+    --personal-panel: var(--background-primary);
+    --folio-radius-l: min(16px, var(--fv-radius-l));
+    --personal-control: var(--background-secondary);
+    --folio-radius-s: min(10px, var(--fv-radius-control));
+    --personal-elevation: none;
+    --personal-edge: var(--fv-separator);
+    &:not(.library-mobile-sheet) {
+      border-radius: var(--fv-radius-l);
+      corner-shape: var(--fv-corner-shape);
+      box-shadow: var(--shadow-l);
+    }
+  }
+  & :is(.library-finish-art, .library-qs-art, .library-editor-suggest-cover) {
+    box-shadow: none;
+    background: transparent;
+    color: var(--personal-muted);
+  }
+  & .activity-entry > .fd-icon { color: var(--personal-muted); }
+  &[data-folio-appearance="obsidian"] {
+    background-color: var(--background-primary);
+    &:not(.library-mobile-sheet) {
+      border-radius: var(--modal-radius, var(--radius-m));
+      corner-shape: round;
+      box-shadow: var(--shadow-l);
+    }
+    & :is(.library-editor-suggest-row, .library-quick-date-navigator, .library-quick-date-face) { border-radius: var(--fv-radius-xs, 6px); }
+    & :is(.library-finish-art, .library-qs-art, .library-editor-suggest-cover) { border-radius: var(--radius-s); }
+  }
+
+  &.library-lens-builder-modal {
+    & .library-lens-save button { min-height: 44px; }
+    & :is(.library-lens-save, .library-lens-details, .library-lens-mechanics) { color: var(--personal-muted); }
+    & .library-lens-builder-warning { font-weight: var(--fv-weight-semibold); }
+    & .library-lens-confirm { overflow-wrap: anywhere; }
+    & .library-finish-actions button { height: auto; white-space: normal; }
+  }
+
+  /* Leave the host's raised close target clear even at larger text sizes. */
+  &.library-mobile-sheet > .modal-header {
+    height: auto;
+    padding-inline: calc(var(--page-side-padding, 16px) + 44px + var(--fv-space-1));
+    & .modal-title { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  }
+
+  /* Native chooser, including the history picker's exact path and the Log status. */
+  & .library-editor-suggest-row {
+    height: auto;
+    min-height: 44px;
+    padding: var(--fv-space-2) var(--fv-space-3);
+    line-height: 1.4;
+    color: var(--text-normal);
+    border-radius: var(--folio-radius-s);
+  }
+  & .library-editor-suggest-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-weight: var(--fv-weight-semibold);
+    color: var(--text-normal);
+  }
+  & :is(.library-editor-suggest-meta, .library-editor-suggest-year, .library-editor-suggest-status,
+       .history-result-path, .suggestion-empty, .prompt-instruction, .library-finish-meta,
+       .library-finish-year, .setting-item-description) { color: var(--personal-muted); }
+  & :is(input, textarea)::placeholder { color: var(--personal-muted); opacity: 1; }
+  & .library-editor-suggest-row.is-selected {
+    background-color: var(--personal-selection);
+    box-shadow: inset 3px 0 var(--personal-ring);
+  }
+  & .library-editor-suggest-row:not(.is-selected) { box-shadow: none; }
+  @media (forced-colors: active) {
+    & .library-editor-suggest-row.is-selected { outline: 2px solid Highlight; outline-offset: -2px; }
+  }
+
+  /* The next-episode sheet has an identity but no art node. */
+  & .library-finish-identity:only-child { grid-column: 1 / -1; }
+  & .library-finish-identity :is(h3, .library-finish-meta) { overflow-wrap: anywhere; line-height: 1.3; }
+  & .library-finish-art.is-empty svg { width: var(--fv-space-6); height: var(--fv-space-6); }
+  & .library-finish-group :is(.setting-group, .setting-items) {
+    background: transparent;
+    border-radius: inherit;
+  }
+  & :is(.library-finish-group, .history-events, .activity-list) {
+    background: var(--personal-panel);
+    box-shadow: none;
+    border-radius: var(--folio-radius-l);
+  }
+  &[data-folio-appearance="apple"] :is(.library-finish-group, .history-events, .activity-list) {
+    box-shadow: inset 0 0 0 1px var(--personal-edge);
+  }
+  &[data-folio-appearance="obsidian"] .library-finish-group {
+    box-shadow: inset 0 1px var(--personal-edge), inset 0 -1px var(--personal-edge);
+  }
+  & .library-finish-group :is(.setting-item-info, .setting-item-control) { min-width: 0; max-width: 100%; }
+  & .library-finish-group .setting-item-control:has(.library-quick-dates) { width: 100%; }
+  /* Obsidian places the native calendar glyph at the inline start. */
+  & .library-finish-group input[type="date"] {
+    padding-inline: calc(1.25em + var(--fv-space-2)) var(--fv-space-1);
+    --input-date-separator: var(--personal-muted);
+  }
+  /* Leave room for the value as well as the phone field's padding. */
+  & .library-finish-group .setting-item:has(input[type="number"]) {
+    & .setting-item-info { flex: 1 1 auto; min-width: 0; }
+    & .setting-item-control { flex: 0 0 min(45%, 7em); }
+    & input[type="number"] { width: 100%; max-width: 100%; min-width: 0; }
+  }
+  /* A host-fitted select can retain the measurement from before a text zoom. */
+  & .library-finish-group select:has(option[value="session"]) { width: max-content; }
+  @media (max-width: 440px) {
+    & .library-finish-group .setting-item:has(select option[value="session"]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--fv-space-2);
+    }
+    & .library-finish-group select:has(option[value="session"]) { width: 100%; max-width: none; }
+  }
+  @media (max-height: 500px) {
+    &.library-mobile-sheet > .library-finish-actions:where(:not(.library-movie-log-actions)):has(button:nth-child(2):last-child),
+    &.library-mobile-sheet > .library-movie-log-actions:has(> button + button) {
+      flex-flow: row wrap;
+      & button { width: auto; min-width: 0; }
+      & button.mod-cta { flex: 1 1 8em; padding-inline: var(--fv-space-2); }
+    }
+  }
+  & .library-quick-dates { --fd-target: 44px; --fd-control-h: 44px; }
+  & .library-quick-date-navigator { background: var(--background-secondary); border-radius: var(--folio-radius-s); }
+  & .library-quick-date-field .library-quick-date-face {
+    color: var(--text-normal);
+    border-radius: var(--folio-radius-s);
+    background: var(--background-primary);
+  }
+  & .library-quick-date-presets .fd-chip {
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+    line-height: 1.25;
+    padding-inline: var(--fv-space-1);
+  }
+  /* When three presets wrap onto two rows, make the last row one target. */
+  @container (max-width: 17rem) {
+    & .library-quick-date-presets button:nth-child(3):last-child { grid-column: 1 / -1; }
+  }
+  @container (max-width: 21em) {
+    & .library-quick-date-face { padding-inline: var(--fv-space-1); }
+    & .library-quick-date-face .fd-icon { display: none; }
+  }
+  @container (max-width: calc(176px + 8.5em)) {
+    & .library-quick-date-navigator { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .library-quick-date-field { grid-column: 1 / -1; }
+  }
+
+  /* Both lists keep the real text, reading order and width-sensitive columns. */
+  & .history-body { --history-muted: var(--personal-muted); }
+  & :is(.history-events li, .activity-list button.activity-entry) {
+    border-block-start-color: var(--personal-edge);
+    padding-inline: var(--fv-space-3);
+  }
+  & .activity-entry :is(.activity-title, .activity-detail) { overflow-wrap: anywhere; }
+  & :is(.activity-list li:first-child button, .history-events li:first-child) {
+    border-start-start-radius: var(--folio-radius-l);
+    border-start-end-radius: var(--folio-radius-l);
+  }
+  & .activity-list li:last-child button {
+    border-end-start-radius: var(--folio-radius-l);
+    border-end-end-radius: var(--folio-radius-l);
+  }
+  & .history-note { color: var(--text-normal); line-height: 1.45; }
+  & .activity-filters select { min-width: 0; }
+
+  & :is(.library-finish-group, .library-finish-actions, .activity-filters, .history-body) :is(button, input, select) {
+    min-height: 44px;
+  }
+  & .library-finish-actions button { min-height: max(44px, var(--fv-control-h)); }
+  & :is(.library-quick-date, .history-body button.fd-btn, select.dropdown, textarea, input) {
+    color: var(--text-normal);
+  }
+  & :is(.library-quick-date-presets button, .history-body button.fd-btn--secondary, .library-finish-actions button:not(.mod-cta), select.dropdown) {
+    background-color: var(--personal-control);
+    box-shadow: var(--personal-elevation);
+    border-radius: var(--folio-radius-s);
+  }
+  & .history-body .history-nav button.fd-btn {
+    color: var(--text-normal);
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    min-width: 44px;
+  }
+  & .history-body .history-nav button.fd-btn:enabled:is(:hover,:active) { background: var(--background-modifier-hover); }
+  & :is(.library-quick-date-presets button[aria-pressed="true"], .activity-filters select:has(option:checked:not([value=""]))) {
+    color: var(--text-normal);
+    font-weight: var(--fv-weight-semibold);
+    background-color: var(--personal-selection);
+    box-shadow: inset 0 0 0 1px var(--personal-ring);
+  }
+  & :is(.library-finish-actions, .library-lens-save) button.mod-cta {
+    background-image: none;
+    color: var(--text-on-accent);
+    background-color: color-mix(in srgb, var(--interactive-accent) 68%, var(--personal-ink));
+    background-color: oklch(from var(--interactive-accent) min(l, .51) c h);
+    border-radius: var(--folio-radius-s);
+    box-shadow: none;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  @media (hover: hover) {
+    & :is(.library-finish-actions, .library-lens-save) button.mod-cta:not(:disabled):hover { background-color: oklch(from var(--interactive-accent-hover) min(l, .47) c h); }
+    & :is(.library-quick-date, .history-body .fd-btn, .activity-entry, .library-editor-suggest-row):not(:disabled,.is-selected,[aria-pressed="true"]):hover {
+      background-color: var(--background-modifier-hover);
+    }
+  }
+  & :is(button, select, input, textarea, summary):is(:focus-visible, .library-keyboard :focus) {
+    outline: 2px solid var(--personal-ring);
+    outline-offset: 1px;
+  }
+  & textarea:is(:focus-visible, .library-keyboard :focus) { outline-offset: 3px; }
+  & :is(.activity-entry, .prompt-input, .library-quick-date, .library-segment, .library-quick-note-input, .saved-row):is(:focus-visible, .library-keyboard :focus) {
+    outline-offset: -2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* Also override the mobile Kit's 900ms entrance gate on the sheet itself. */
+    &:is(.modal, .prompt), & * { animation: none !important; transition: none !important; }
+  }
+}
+
+/* The inline picker owns its controls even when it sits beside authored Markdown. */
+[data-folio-appearance] .fp-lens-picker .jp.is-inline {
+  & .jp-field:focus-within { outline: 2px solid var(--text-normal); outline-offset: 1px; box-shadow: none; }
+  & .jp-field:focus-within > input.jp-input:focus { outline: none; box-shadow: none; }
+  @media (forced-colors: active) {
+    & .jp-field:focus-within { outline-color: Highlight; }
+  }
+  & .jp-suggest button.is-active { background: var(--background-modifier-hover); box-shadow: inset 3px 0 var(--text-normal); }
+  & .jp-head .fp-lens-build-toggle { box-shadow: none; border-radius: var(--button-radius); color: var(--text-normal); }
+  & .jp-head .fp-lens-build-toggle:is(:hover,[aria-expanded="true"]) { background: var(--background-modifier-hover); }
+  & .jp-head .fp-lens-build-toggle:focus-visible { outline: 2px solid var(--text-normal); outline-offset: 1px; }
+  & .jp-results:focus-visible :is(.jp-row,.jp-card).is-active { outline: 2px solid var(--text-normal); outline-offset: -2px; }
+}
+[data-folio-appearance="apple"] .fp-lens-picker .jp.is-inline .jp-head .fp-lens-build-toggle { border-radius: 10px; }

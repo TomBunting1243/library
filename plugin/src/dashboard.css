@@ -1,0 +1,447 @@
+
+.library-dashboard-error{color:var(--text-muted);font-size:var(--folio-type-13)}
+
+
+body.show-inline-title :is(.markdown-preview-view,.markdown-source-view.is-live-preview).folio-hub .fp-hub-title{display:none}
+/* Stock indexes can be frontmatter-free. Leave the generated heading in
+   place for navigation and reveal the editable line when the cursor reaches it. */
+body.show-inline-title :is(.markdown-preview-view,.markdown-source-view.is-live-preview) .library-index-title:not(.markdown-embed *){display:none}
+.markdown-preview-view:has(.library-index-title:not(.markdown-embed *)) .library-index-heading:not(.markdown-embed *),
+.markdown-source-view.is-live-preview:has(.library-index-title:not(.markdown-embed *)) .cm-line.library-index-heading:not(.cm-active:has(.cm-formatting-header)){height:0!important;min-height:0!important;overflow:hidden;margin-block:0!important;padding-block:0!important}
+/* Genre annuals preserve their frontmatter; the header names the filtered year in both modes. */
+.markdown-preview-view.library-genre-year .inline-title:not(.markdown-embed .inline-title),
+.markdown-source-view.library-genre-year .inline-title:not(.markdown-embed .inline-title),
+.library-genre-year .metadata-container{display:none!important}
+body.show-inline-title :is(.markdown-preview-view,.markdown-source-view.is-live-preview).library-genre-year .fp-hub-title{display:block}
+.markdown-preview-view.folio-hub.max{padding-inline:20px}
+
+
+.markdown-preview-view.folio-hub.max .markdown-preview-sizer>div.el-h2{max-width:100%;width:auto;margin-inline:0}
+.is-mobile .markdown-preview-view.folio-hub.max{padding-inline:16px}
+/* Design 1 fix 2 (9 Nov): a hub is full width in Live Preview as in Reading. Minimal's max class reaches Reading's sizer
+   (--line-width 100%) but the editor keeps 88%, so the lens showed 3 cards, the Bases toolbar wrapped and chips clipped. */
+.markdown-source-view.is-live-preview.folio-hub.max{--line-width:100%;--max-width:100%;--file-line-width:100%;--content-margin:0;--container-table-max-width:100%;--container-table-width:100%}
+.markdown-source-view.is-live-preview.folio-hub.max .cm-sizer{padding-inline:20px;box-sizing:border-box}
+.is-mobile .markdown-source-view.is-live-preview.folio-hub.max .cm-sizer{padding-inline:16px}
+.markdown-source-view.is-live-preview.folio-hub .cm-embed-block:has(.bases-view){--bases-header-padding-start:0;--bases-embed-padding:0}
+
+:is(.markdown-preview-view,.markdown-source-view.is-live-preview).folio-hub .metadata-container:not(.mod-error){display:none}
+
+
+
+
+
+.folio-hub .bases-cards-property:has(>.bases-cards-line:empty),
+.folio-hub .bases-cards-property:has(a[href^="obsidian://quickadd"]),
+.folio-hub .bases-cards-property:has(a[href^="obsidian://jack-library"]),
+.folio-hub .bases-cards-property:not(.mod-title):has(input[type="checkbox"]){display:none}
+.folio-hub .bases-cards-item{padding-bottom:10px;border:none;box-shadow:none;background:none}
+.folio-hub .bases-cards-property{padding-inline:0}
+.folio-hub .bases-cards-property:not(.mod-title)>.bases-cards-label{display:none}
+.folio-hub .bases-cards-property.mod-title .bases-cards-line{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--folio-type-14);font-weight:var(--font-semibold,600);line-height:1.3;letter-spacing:-.01em}
+.folio-hub .bases-cards-property:not(.mod-title){padding-block:0;min-height:0}
+.folio-hub .bases-cards-property:not(.mod-title) .bases-cards-line{font-size:var(--folio-type-12);line-height:1.45;color:var(--text-muted);min-height:0}
+.folio-hub .bases-cards-property:not(.mod-title) :is(.internal-link,.external-link){color:var(--text-muted);text-decoration:none}
+.folio-hub .bases-cards-property:not(.mod-title) .value-list-container{gap:0 6px}
+.folio-hub .bases-cards-property:not(.mod-title) .value-list-element{background:none;padding:0;border:none}
+
+.folio-hub .bases-cards-cover{position:relative;border-radius:var(--folio-radius-m);overflow:hidden}
+.folio-hub .bases-cards-cover::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);pointer-events:none}
+.theme-dark .folio-hub .bases-cards-cover::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
+
+
+
+@container (max-width: 479px){.fp-hub .fp-flow{grid-auto-columns:calc((100cqi - 24px) / 3);gap:12px;scroll-padding-inline:18px}}
+@container (max-width: 299px){.fp-hub .fp-flow{grid-auto-columns:calc((100cqi - 12px) / 2)}}
+.fp-hub .fp-flow.is-at-end{-webkit-mask-image:none;mask-image:none}
+
+/* A narrow pane still needs room for the full Add label and its icon. */
+@container (max-width: 560px) {
+  .fp-host[data-folio-appearance] > .fp-hub-host .fp-actions.fp-hub-actions {
+    min-width: 0;
+    & > button.fd-btn {
+      min-height: 44px;
+      height: auto;
+      padding: 8px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      justify-content: center;
+    }
+    & > button.fd-btn .fd-btn__label { white-space: normal; }
+  }
+}
+@container (max-width: 360px) {
+  .fp-host[data-folio-appearance] > .fp-hub-host .fp-actions.fp-hub-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    & > button.mod-cta, & > button:nth-child(2):last-child { grid-column: 1 / -1; }
+  }
+}
+
+/* Zero counts are disabled destinations, but their values are still useful. */
+.fp-host[data-folio-appearance] > .fp-hub-host .fp-hub-segment {
+  height: auto;
+  & .fp-hub-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+    min-width: 0;
+  }
+  &:not(.is-quiet) .fp-hub-count {
+    color: var(--text-normal);
+    font-size: var(--folio-type-22, 1.375rem);
+    line-height: 1.25;
+  }
+  &.is-zero:disabled {
+    & :is(.fp-hub-count,.fp-hub-label) { color: var(--lib-quiet); }
+  }
+}
+
+/* Search stays outside the status grid's row calculations. */
+.fp-host[data-folio-appearance] > .fp-hub-host .fp-hub {
+  &:has(> .fp-hub-segments[data-section-count]) { container: hub-counts / inline-size; }
+  & .fp-hub-segments[role="navigation"][data-section-count] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    &[data-section-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    &[data-section-count="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    &[data-section-count="6"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    & > button.fp-hub-segment {
+      background: transparent;
+      border-radius: 0;
+      box-shadow: none;
+      &:enabled:is(:hover,:active) { background: var(--background-modifier-hover); }
+      &:focus-visible { outline-offset: -2px; }
+      &:not(.is-quiet) {
+        align-content: center;
+        min-height: 82px;
+        padding: 12px 8px;
+        row-gap: 3px;
+        &:not(:first-child) { border-inline-start: 1px solid var(--lib-line); }
+        & .fp-hub-label { white-space: nowrap; font-size: 14px; font-weight: var(--font-medium); }
+        & .fp-hub-count {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          font-size: 26px;
+          font-variant-numeric: tabular-nums;
+          white-space: nowrap;
+          line-height: 1.1;
+        }
+        &:enabled .fp-hub-count::after {
+          content: "";
+          width: 6px;
+          height: 6px;
+          border-block-start: 1.5px solid var(--lib-quiet);
+          border-inline-end: 1.5px solid var(--lib-quiet);
+          transform: rotate(45deg);
+        }
+        &:dir(rtl) .fp-hub-count::after { transform: rotate(-45deg); }
+      }
+      &.is-quiet {
+        grid-column: 1 / -1;
+        margin-block-start: 8px;
+        border-top: 1px solid var(--lib-line);
+        padding-inline: 0;
+        min-height: 44px;
+      }
+    }
+    @container hub-counts (400px <= width < 528px) {
+      &[data-section-count="4"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        & > button.fp-hub-segment:not(.is-quiet):nth-child(n+3) {
+          border-top: 1px solid var(--lib-line);
+          &:nth-child(3) { border-inline-start: 0; }
+        }
+      }
+    }
+    @container hub-counts (400px <= width < 792px) {
+      &[data-section-count="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      &[data-section-count="6"] > button.fp-hub-segment:not(.is-quiet):nth-child(n+4) {
+        border-top: 1px solid var(--lib-line);
+        &:nth-child(4) { border-inline-start: 0; }
+      }
+    }
+    @container hub-counts (400px <= width < 660px) {
+      &[data-section-count="5"] {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        & > button.fp-hub-segment:not(.is-quiet) {
+          grid-column: span 2;
+          &:nth-child(n+4) { grid-column: span 3; border-top: 1px solid var(--lib-line); }
+          &:nth-child(4) { border-inline-start: 0; }
+        }
+      }
+    }
+    @container hub-counts (width < 400px) {
+      &[data-section-count] { grid-template-columns: minmax(0, 1fr); }
+      & > button.fp-hub-segment:not(.is-quiet) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 44px;
+        padding: 6px 0;
+        &:not(:first-child) { border-inline-start: 0; border-top: 1px solid var(--lib-line); }
+        & .fp-hub-label { order: -1; }
+        & .fp-hub-count { font-size: 16px; font-weight: 600; }
+      }
+      & > button.fp-hub-segment.is-quiet { margin-block-start: 0; }
+    }
+  }
+  & .library-attention {
+    margin-top: 0;
+    border-top: 1px solid var(--lib-line);
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+    & > button.library-attention-row { padding-inline: 0; }
+    & > button.library-attention-row:focus-visible { outline-offset: -2px; }
+  }
+}
+
+/* A short stock status section uses the same thumb and title scale as
+   the current shelf. Saved searches and authored lenses keep their layout. */
+.media-lens.jui[data-folio-appearance] > .jui-card.library-hub-status-list > .media-lens-list {
+  border-top: 0;
+  & > .media-lens-item {
+    min-height: 72px;
+    gap: 12px;
+    padding: 8px 0;
+    &:hover { background: var(--background-modifier-hover); }
+    &:focus-visible { outline: 2px solid var(--lib-ring); outline-offset: -2px; }
+    & .media-lens-cover {
+      width: 40px;
+      height: 56px;
+      color: var(--lib-quiet);
+      box-shadow: none;
+      transform: none;
+    }
+    & .media-lens-text { gap: 3px; overflow-wrap: anywhere; }
+    & .media-lens-title { font-size: var(--folio-type-15); font-weight: var(--font-semibold, 600); white-space: normal; }
+    & .media-lens-meta { font-size: var(--folio-type-13); color: var(--lib-quiet); }
+    & .library-cover-grade { font-weight: var(--font-semibold, 600); color: var(--text-normal); }
+  }
+}
+
+/* Keep clipping and the scroll fade inside the actual group inset. Split
+   sections and flush groups have no horizontal padding to recover. */
+.fp-host[data-folio-appearance] > .fp-hub-host .fp-hub > .fp-flow:not(.is-compact-rows) {
+  margin-inline: 0;
+  padding-inline: 0;
+  scroll-padding-inline: 0;
+}
+.fp-host[data-folio-appearance=apple] > .fp-hub-host .fp-hub:not(.fp-hub-section) > .fp-flow:not(.is-compact-rows) {
+  --shelf-pad: clamp(12px, 3cqi, 20px);
+  margin-inline: calc(-1 * var(--shelf-pad));
+  padding-inline: var(--shelf-pad);
+  scroll-padding-inline: var(--shelf-pad);
+}
+
+/* Home and the current shelf in each index share the same item markup. */
+.fp-host[data-folio-appearance] > :is(.fp-hub-host,.library-home) .fp-flow {
+  & .fp-cover > .fp-cover-glyph { display: flex; color: var(--lib-quiet); }
+  & .fp-flow-item > .fp-season-title { overflow-wrap: anywhere; }
+  & a.fp-flow-item:is(:hover,:focus-visible,:active),
+  & a.fp-flow-item:is(:hover,:focus-visible,:active) > .fp-season-title {
+    color: var(--text-normal);
+    text-decoration-color: currentColor;
+  }
+  &.is-compact-rows {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    scroll-snap-type: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+    & > .fp-flow-item {
+      position: relative;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+      gap: 2px;
+      min-height: 72px;
+      padding: 8px 0;
+      padding-inline-start: 52px;
+      &:has(> .library-card-more) { padding-inline-end: 48px; }
+      & + .fp-flow-item { border-top: 1px solid var(--lib-line); }
+      &:focus-visible { outline: 2px solid var(--lib-ring); outline-offset: 1px; }
+      &:focus-visible:not(.is-selected) .fp-cover { outline: none; }
+      & > .fp-cover {
+        position: absolute;
+        inset-inline-start: 0;
+        top: 50%;
+        translate: 0 -50%;
+        width: 40px;
+        height: 56px;
+        border-radius: var(--radius-s, 6px);
+        box-shadow: none;
+      }
+      & .fp-cover-bar { inset: auto 4px 4px; }
+      & > .fp-season-title { margin: 0; font-size: var(--folio-type-15); line-height: 1.3; }
+      & > :is(.lhm-identity,.fp-season-meta) {
+        color: var(--lib-quiet);
+        font-size: var(--folio-type-13);
+        line-height: 1.3;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      & .lhm-meta-piece { white-space: normal; overflow-wrap: anywhere; }
+      & > .library-cover-signals { position: static; order: 1; flex-wrap: wrap; }
+      & .library-cover-glyphs { margin-inline-start: 0; }
+      & > button.library-card-more {
+        inset: auto;
+        inset-inline-end: 0;
+        top: 50%;
+        translate: 0 -50%;
+        width: 44px;
+        height: 44px;
+        background: transparent;
+        color: var(--text-normal);
+        border: 0;
+        box-shadow: none;
+        &:hover { background: var(--background-modifier-hover); }
+        &:focus-visible { outline-offset: -2px; }
+      }
+    }
+  }
+}
+
+/* Polish batch A: the pinned picker keeps its defaults; Folio owns these corrections. */
+.jp .jp-card{align-items:stretch;justify-content:flex-start;min-width:0;text-align:left}
+.jp .jp-card .jp-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jp.is-single .jp-row:not(.is-selected) .jp-check{display:none}
+.fp-lens-picker .jp.is-inline>.jp-bar{padding-top:12px}
+.library-lens-sheet .fp-lens-picker .jp.is-inline>.jp-bar{padding-right:60px}
+.fp-lens-picker .jp.is-inline>.jp-head{padding:4px 16px;gap:4px 8px;flex-wrap:wrap}
+.fp-lens-picker .jp.is-inline>.jp-head :is(.jp-title,.jp-count){font-size:var(--folio-type-13)}
+.fp-lens-picker .jp.is-inline>.jp-head .jp-title{min-width:0;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-lens-picker .jp-head .fp-lens-build-toggle{flex:none;white-space:nowrap}
+.fp-lens-picker .jp.is-compact .fp-lens-build-toggle{min-height:44px}
+.fp-lens-picker .jp-search-filters:not(:empty){display:flex;flex:none;gap:6px;overflow-x:auto;padding:4px 16px}
+.fp-lens-picker .jp-search-filters .jp-token{flex:none}
+.fp-lens-picker .jp-suggest{max-height:min(280px,38vh);overflow-y:auto;overscroll-behavior:contain}
+.fp-lens-picker .jp-suggest button{flex:none}
+.fp-lens-picker .jp-saved-heading{font-size:var(--folio-type-13);font-weight:var(--font-semibold);padding:6px 8px}
+.modal.library-lens-builder-modal .library-modal-context{margin:10px 0 0;color:var(--text-normal);font-size:var(--folio-type-13)}
+.library-lens-builder-modal .library-lens-mechanics{font-size:var(--folio-type-13);color:var(--text-muted);overflow-wrap:anywhere}
+.library-lens-builder-modal .library-lens-mechanics summary{padding-block:10px;cursor:pointer;color:var(--text-normal)}
+.is-mobile .library-lens-builder-modal .library-lens-mechanics summary{min-height:44px}
+.library-lens-builder-modal :is(.library-lens-save,.library-lens-details,.library-lens-builder-warning){font-size:var(--folio-type-13);color:var(--text-muted);margin-top:8px;overflow-wrap:anywhere}
+.library-lens-builder-modal .library-lens-builder-warning{font-weight:var(--font-medium);color:var(--text-normal)}
+.library-lens-save,.library-lens-confirm:not([hidden]){display:flex;align-items:center;gap:12px;min-height:44px}
+.library-lens-save{justify-content:space-between;flex-wrap:wrap}
+.library-lens-save span{flex:1 1 160px}
+.library-lens-builder-modal h3{font-size:var(--folio-type-15);margin:18px 0 8px}
+.is-mobile .library-lens-builder-modal .library-finish-actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}
+.is-mobile .library-lens-builder-modal .library-finish-actions button{flex:1 1 auto;white-space:normal}
+.is-mobile .modal.library-lens-builder-modal :is(button:not(.modal-close-button),select.dropdown,input[type="text"]){min-height:44px}
+
+/* Polish D: shared hub titles and native table rhythm. */
+.markdown-preview-view.folio-hub,.markdown-source-view.folio-hub{--inline-title-size:clamp(1.4rem,3vw,2rem)}
+.markdown-preview-view.folio-hub .inline-title,.markdown-source-view.folio-hub .inline-title{font-style:normal;overflow-wrap:anywhere}
+.markdown-source-view.is-live-preview.folio-hub .cm-embed-block .edit-block-button{display:none}
+.markdown-preview-view.folio-hub .markdown-preview-sizer>:is(.bases-embed,div):has(.bases-view),
+.markdown-preview-view.is-readable-line-width.folio-hub .markdown-preview-sizer>:is(.bases-embed,div):has(.bases-view){width:auto;max-width:none;margin-inline:0;--bases-header-padding-start:0;--bases-embed-padding:0}
+.folio-hub .bases-table .multi-select-pill{background:none;border:none;padding:0;color:var(--text-muted)}
+.folio-hub .bases-table .multi-select-pill-remove-button{display:none}
+.folio-hub .bases-table .bases-tr{background:none}
+.folio-hub .bases-table :is(th,td,.bases-td,.bases-th){border-inline:none;background:none}
+.folio-hub .bases-table :is(td,.bases-td){border-bottom:1px solid var(--background-modifier-border)}
+.folio-hub .bases-table :is(th,.bases-th){font-size:var(--folio-type-12);color:var(--text-muted);text-transform:none}
+.folio-hub .bases-table a[href^="obsidian://jack-library"]{color:var(--text-muted);text-decoration:none}
+.is-mobile .folio-hub .bases-table :is(td,.bases-td):has(a[href^="obsidian://jack-library"]){min-height:44px;min-width:44px}
+.is-mobile .folio-hub .bases-table a[href^="obsidian://jack-library"]{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
+.media-lens-posters.is-open{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,96px);overflow:visible}
+.media-lens :is(.media-lens-posters,.media-lens-list)>.media-lens-item[hidden]{display:none}
+
+/* The native inline title keeps its editing surface; the jump button is its sibling. */
+.inline-title.library-title-has-jump{display:inline-block;max-width:calc(100% - 48px);vertical-align:middle}
+/* The clear target begins at the title edge. Keep the icon inset fixed
+   as touch targets grow, without extending the button over editable text. */
+:is(.cm-sizer, .markdown-preview-sizer > .mod-header, .fp-hub-title.library-title-has-jump) > button.library-title-jump[aria-haspopup="menu"] {
+  appearance: none; display: inline-flex; position: relative; box-sizing: border-box;
+  align-items: center; justify-content: flex-start; vertical-align: middle;
+  width: 32px; height: 32px; min-width: 32px; min-height: 32px; margin: 0; padding: 0; padding-inline-start: 4px;
+  border: 0 !important; border-radius: 8px; background: transparent !important; box-shadow: none !important;
+  color: var(--text-muted); cursor: pointer;
+}
+button.library-title-jump[aria-haspopup="menu"] > svg {
+  position: relative; width: 18px; height: 18px; flex: none; stroke-width: 2;
+}
+button.library-title-jump[aria-haspopup="menu"]::before {
+  content: ""; position: absolute; pointer-events: none; inset-inline-start: 1px; top: 50%; translate: 0 -50%;
+  width: 24px; height: 24px; border-radius: 7px;
+}
+@media (hover: hover) {
+  button.library-title-jump[aria-haspopup="menu"]:hover::before { background: var(--background-modifier-hover); }
+}
+button.library-title-jump[aria-haspopup="menu"]:active::before { background: var(--background-modifier-active-hover, var(--background-modifier-hover)); }
+button.library-title-jump[aria-haspopup="menu"]:focus-visible { outline: 2px solid var(--interactive-accent) !important; outline-offset: -2px; }
+.is-mobile button.library-title-jump[aria-haspopup="menu"] { min-width: 44px !important; min-height: 44px !important; }
+@media (pointer: coarse) {
+  button.library-title-jump[aria-haspopup="menu"] { min-width: 44px !important; min-height: 44px !important; }
+}
+@media (forced-colors: active) {
+  button.library-title-jump[aria-haspopup="menu"]:focus-visible { outline-color: Highlight !important; }
+}
+/* Live Preview gives native titles a fixed reading width and end gutter; retain the approved inline title row. */
+body.show-inline-title .markdown-source-view.mod-cm6 .cm-sizer>.inline-title.library-title-has-jump{width:auto;max-width:calc(100% - 48px);margin-inline-end:0!important}
+
+/* The editor may interpose block elements between the editable title and
+   its jump. Keep the menu aligned with this pane's title in that case. */
+@supports (anchor-scope: --library-index-title) {
+  body.show-inline-title :is(.markdown-source-view.is-live-preview .cm-sizer,.markdown-preview-sizer > .mod-header):has(> .inline-title.library-title-has-jump) { anchor-scope: --library-index-title; }
+  body.show-inline-title :is(.markdown-source-view.is-live-preview .cm-sizer,.markdown-preview-sizer > .mod-header) > .inline-title.library-title-has-jump { anchor-name: --library-index-title; width: fit-content !important; }
+  body.show-inline-title :is(.markdown-source-view.is-live-preview .cm-sizer,.markdown-preview-sizer > .mod-header) > button.library-title-jump {
+    position: absolute; position-anchor: --library-index-title; left: anchor(right); top: anchor(center); translate: 0 -50%; z-index: 1;
+  }
+}
+
+/* Secondary sections of a media index, including individually arranged blocks. */
+.fp-host > .fp-hub-host .fp-hub.library-ui {
+  & .fp-hub-body[hidden] { display: none !important; }
+  & .fp-hub-lengths, & .fp-hub-disclosure + :is(.library-attention,.fp-hub-segments) {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  & .fp-hub-segments:has(> .fp-hub-body[hidden]) > button.is-quiet { margin-top: 0; }
+  & button.fp-hub-disclosure {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    margin: 0;
+    padding: 8px 0;
+    border: 0;
+    border-top: 1px solid var(--lib-line);
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    color: var(--text-normal);
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    &:hover { background: var(--background-modifier-hover); }
+    &:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+    & .fp-card-title { font: inherit; letter-spacing: normal; }
+    & :is(.fp-card-sub,.fp-hub-length-total) {
+      color: var(--lib-quiet);
+      font-size: 14px;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+    }
+    & .fp-hub-chevron { margin-inline-start: auto; flex: 0 0 16px; color: var(--lib-quiet); }
+    & .fp-hub-chevron, & .fp-hub-chevron svg { width: 16px; height: 16px; }
+    &[aria-expanded="true"] .fp-hub-chevron { transform: rotate(90deg); }
+    &[aria-expanded="false"]:dir(rtl) .fp-hub-chevron { transform: rotate(180deg); }
+  }
+}

@@ -1,0 +1,137 @@
+/* Folio Design v1 tokens. Named roles on top of Obsidian's own variables, so light and dark both work.
+   Every value is taken from a reference, never invented:
+   - type 11–20, radius 6/8/12/pill and motion: Library's Folio scale (jack-ui.js, interaction.css);
+   - control heights, card header, segmented track, chart sizes and the 34 px lead figure: the approved
+     workout designs of 1 and 9 November (workouts hub, steps page, stair stepping type page);
+   - the count colour (tone mixed 50 % into the text colour): Library's Movies hub.
+   Colours are theme variables only. No hex value appears below. Scoped to body with an fd- prefix so they
+   never collide with Library's --folio-* tokens and never depend on Library being installed. */
+body {
+  /* Type. 34 is the lead figure of the type page; the rest is Library's scale. */
+  --fd-type-11: 11px;
+  --fd-type-12: 12px;
+  --fd-type-13: 13px;
+  --fd-type-14: 14px;
+  --fd-type-15: 15px;
+  --fd-type-18: 18px;
+  --fd-type-20: 20px;
+  --fd-type-lead: 34px;
+  --fd-type-input: 14px;
+  --fd-weight-medium: 500;
+  --fd-weight-strong: var(--font-semibold, 600);
+  --fd-weight-heavy: var(--font-bold, 700);
+  --fd-tracking-title: -0.015em;
+  --fd-tracking-lead: -0.03em;
+
+  /* Space. One scale; nothing between the steps. */
+  --fd-space-0: 0;
+  --fd-space-half: 2px;
+  --fd-space-1: 4px;
+  --fd-space-2: 8px;
+  --fd-space-3: 12px;
+  --fd-space-4: 16px;
+  --fd-space-5: 20px;
+  --fd-space-6: 24px;
+  --fd-space-8: 32px;
+  --fd-card-pad: var(--fd-space-4);
+
+  /* Shape. */
+  --fd-radius-xs: 2px;
+  --fd-radius-s: 6px;
+  --fd-radius-m: 8px;
+  --fd-radius-l: 12px;
+  --fd-radius-pill: 999px;
+  --fd-hairline: 1px solid var(--background-modifier-border);
+
+  /* Sizes. The phone block below raises every target to 44. */
+  --fd-target: 36px;
+  --fd-control-h: 36px;
+  --fd-segment-h: 28px;
+  --fd-chip-h: 28px;
+  --fd-row-h: 56px;
+  --fd-card-head-h: 48px;
+  --fd-tile-icon: 36px;
+  --fd-icon: 16px;
+  --fd-icon-s: 14px;
+  --fd-chart-h: 160px;
+
+  /* Motion. */
+  --fd-motion-press: 80ms;
+  --fd-motion-fade: 120ms;
+  --fd-motion-move: 160ms;
+  --fd-motion-settle: 240ms;
+  --fd-ease: cubic-bezier(.2, .8, .2, 1);
+  --fd-press-scale: .97;
+
+  /* Neutral roles. */
+  --fd-surface: var(--background-primary);
+  --fd-surface-sunk: var(--background-secondary);
+  --fd-fill: var(--background-modifier-hover);
+  --fd-border: var(--background-modifier-border);
+  --fd-text: var(--text-normal);
+  --fd-text-muted: var(--text-muted);
+  --fd-text-faint: var(--text-faint);
+  --fd-thumb: var(--background-primary);
+  --fd-thumb-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 0 0 .5px rgba(0, 0, 0, .05);
+  --fd-focus: color-mix(in srgb, var(--interactive-accent) 70%, transparent);
+  --fd-skeleton: var(--background-modifier-hover);
+
+  /* The one main action. Accent is for that and for nothing else. */
+  --fd-accent: var(--interactive-accent);
+  --fd-accent-hover: var(--interactive-accent-hover);
+  --fd-on-accent: var(--text-on-accent);
+
+  /* Meaning. Green is a goal met; orange is a warning; red is failed or destructive. */
+  --fd-good: color-mix(in srgb, var(--color-green) 72%, var(--text-normal));
+  --fd-good-fill: color-mix(in srgb, var(--color-green) 55%, var(--background-primary));
+  --fd-warn: color-mix(in srgb, var(--color-orange) 80%, var(--text-normal));
+  --fd-bad: var(--color-red);
+
+  /* One family per workout type, three steps each: strong (text, selected), mid (bars), soft (tints).
+     Hues follow the approved type page: stairs orange, walking teal, lifting blue, anything else grey. */
+  --fd-stairs: var(--color-orange);
+  --fd-walk: var(--color-cyan);
+  --fd-lift: var(--color-blue);
+  --fd-steps: var(--fd-other); /* Steps have no family colour: bars are grey until a day meets its goal, as in the approved steps design. */
+  --fd-other: var(--text-muted);
+}
+
+body.theme-dark {
+  --fd-thumb: var(--background-secondary-alt, var(--background-primary));
+  --fd-thumb-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+  --fd-good: color-mix(in srgb, var(--color-green) 80%, var(--text-normal));
+  --fd-good-fill: color-mix(in srgb, var(--color-green) 60%, var(--background-primary));
+}
+
+/* Phone: every target is 44 points and every input is 16 px, so iOS never zooms. */
+body.is-phone {
+  --fd-target: 44px;
+  --fd-control-h: 44px;
+  --fd-segment-h: 44px;
+  --fd-chip-h: 44px;
+  --fd-type-input: 16px;
+}
+
+/* A tone is set on any element with .fd-tone-<family>; children read --fd-tone and its three steps. */
+.fd-tone-stairs { --fd-tone: var(--fd-stairs); }
+.fd-tone-walk { --fd-tone: var(--fd-walk); }
+.fd-tone-lift { --fd-tone: var(--fd-lift); }
+.fd-tone-steps { --fd-tone: var(--fd-steps); }
+.fd-tone-good { --fd-tone: var(--color-green); }
+.fd-tone-warn { --fd-tone: var(--color-orange); }
+.fd-tone-accent { --fd-tone: var(--interactive-accent); }
+.fd-tone-other { --fd-tone: var(--fd-other); }
+:where(.fd-tone-stairs, .fd-tone-walk, .fd-tone-lift, .fd-tone-steps, .fd-tone-good, .fd-tone-warn, .fd-tone-accent, .fd-tone-other, .fd) {
+  --fd-tone-strong: color-mix(in srgb, var(--fd-tone, var(--fd-other)) 62%, var(--text-normal));
+  --fd-tone-mid: color-mix(in srgb, var(--fd-tone, var(--fd-other)) 78%, var(--background-primary));
+  --fd-tone-soft: color-mix(in srgb, var(--fd-tone, var(--fd-other)) 30%, var(--background-primary));
+  --fd-tone-tint: color-mix(in srgb, var(--fd-tone, var(--fd-other)) 9%, var(--background-primary));
+
+  --fd-tone-bar: var(--fd-tone-soft);
+  --fd-tone-count: color-mix(in srgb, var(--fd-tone, var(--fd-other)) 50%, var(--text-normal));
+}
+
+/* Dark: bars below the goal sit higher above the dark card than the 30 % soft step, so they read as clearly as in light. */
+.theme-dark :where(.fd-tone-stairs, .fd-tone-walk, .fd-tone-lift, .fd-tone-steps, .fd-tone-good, .fd-tone-warn, .fd-tone-accent, .fd-tone-other, .fd) {
+  --fd-tone-bar: color-mix(in srgb, var(--fd-tone, var(--fd-other)) 58%, var(--background-primary));
+}

@@ -1,0 +1,42 @@
+{
+  "name": "jack-library",
+  "version": "1.0.0",
+  "private": true,
+  "author": "Tom Bunting",
+  "license": "MIT",
+  "description": "An Obsidian library for movies, TV shows, books and games stored as Markdown notes.",
+  "scripts": {
+    "raw:build": "tsc --noEmit && node esbuild.config.mjs production && node ../tools/standard-trio-compat.cjs",
+    "raw:lint": "eslint src --max-warnings 0",
+    "raw:test": "vitest run",
+    "dev": "node esbuild.config.mjs",
+    "raw:typecheck": "tsc --noEmit",
+    "build": "npm run raw:build",
+    "typecheck": "npm run raw:typecheck",
+    "lint": "npm run raw:lint",
+    "test": "npm run raw:test && node --test src/kit/kit.test.ts && node --test ../tools/standard-trio-compat.test.cjs"
+  },
+  "devDependencies": {
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "6.5.0",
+    "@codemirror/view": "6.38.6",
+    "@types/node": "^22.0.0",
+    "builtin-modules": "^4.0.0",
+    "esbuild": "0.28.2",
+    "eslint": "9.39.5",
+    "eslint-plugin-obsidianmd": "0.6.0",
+    "jsdom": "29.1.1",
+    "lucide-static": "1.60.0",
+    "obsidian": "1.13.1",
+    "tslib": "^2.6.0",
+    "typescript": "5.9.3",
+    "vitest": "4.1.11",
+    "yaml": "2.9.1"
+  },
+  "overrides": {
+    "moment": "2.31.0"
+  },
+  "engines": {
+    "node": "25.4.0"
+  }
+}

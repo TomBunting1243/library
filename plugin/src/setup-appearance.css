@@ -1,0 +1,291 @@
+/* Setup and Settings own their attributes. The folder dialog is a direct
+   child of its own, separately bound host, including when opened from setup. */
+:is(dialog.library-setup, .folio-settings:has([data-library-action=choose-media-folders])):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]),
+:is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) > dialog.library-media-folder-dialog {
+  --setup-muted: color-mix(in srgb, var(--text-muted) 72%, var(--text-normal));
+  --setup-ring: color-mix(in srgb, var(--interactive-accent) 52%, var(--text-normal));
+  --setup-rule: 1px solid var(--background-modifier-border);
+
+  /* An outer scroll offset can snap back between touchend and click. Keep
+     the header and footer still while the existing inner lists scroll. */
+  &:is(.library-setup, .library-media-folder-dialog) { overflow: clip; }
+
+  & :is(button, summary, textarea, input, select, .checkbox-container):is(:focus-visible, .library-keyboard :focus) {
+    outline: 2px solid var(--setup-ring);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+  & :is(.library-setup-head, .library-setup-choices, .library-setup-foot, .setup-head, .setup-scroll, .folio-layout-controls)
+    :is(button, summary, input, select):is(:focus-visible, .library-keyboard :focus) {
+    outline-offset: -2px;
+  }
+  & :is(.setup-foot, .library-setup-foot) .fd-btn:disabled {
+    background: var(--background-modifier-hover);
+    color: var(--setup-muted);
+    box-shadow: none;
+    opacity: 1;
+  }
+  & .fd-btn--primary:not(:disabled) {
+    background-color: var(--fd-accent);
+    background-color: oklch(from var(--interactive-accent) min(l, .51) c h);
+    color: var(--text-on-accent);
+  }
+  & .fd-btn--primary:not(:disabled):hover {
+    background-color: var(--fd-accent-hover);
+    background-color: oklch(from var(--interactive-accent-hover) min(l, .46) c h);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & :is(button, summary, input, select, textarea, .checkbox-container),
+    & .checkbox-container::after { transition: none; }
+  }
+}
+
+/* Both appearances darken the host accent, so its original foreground
+   may be too dark for the adjusted fill. */
+.modal.jp-modal.jp-sheet:is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) .jp-peek-actions > .mod-cta:enabled,
+.library-list-add .library-list-footer > .mod-cta:enabled,
+.library-hub-action .library-kit .fd-btn--primary:not(:disabled) {
+  background-color: color-mix(in srgb, var(--interactive-accent) 45%, black);
+  background-color: oklch(from var(--interactive-accent) min(l, .51) c h);
+  color: white;
+}
+.modal.jp-modal.jp-sheet:is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) .jp-peek-actions > .mod-cta:enabled:hover,
+.library-list-add .library-list-footer > .mod-cta:enabled:hover,
+.library-hub-action .library-kit .fd-btn--primary:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--interactive-accent-hover) 40%, black);
+  background-color: oklch(from var(--interactive-accent-hover) min(l, .46) c h);
+}
+
+.library-update .library-book-update-source > a {
+  color: color-mix(in srgb, var(--text-accent) 52%, var(--text-normal));
+  text-decoration: underline;
+}
+
+/* Keep native Settings rows, controls and scrolling. A live save error gets
+   room below the selector and its retry action, even in a narrow split. */
+.folio-settings:has([data-library-action=choose-media-folders]):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) {
+  container: library-settings / inline-size;
+  & .setting-item-info { min-width: 0; }
+  & :is(.library-settings-disclosure > summary, .library-key-picker [tabindex="0"], .library-key-picker [role=button]):is(:focus-visible, .library-keyboard :focus) {
+    outline: 2px solid var(--setup-ring);
+    outline-offset: -2px;
+  }
+  & .setting-item-control:has(input[type=range]) { flex-wrap: wrap; min-width: 0; }
+  & .setting-item-control input[type=range] { min-width: 0; max-width: 100%; }
+  & .library-cache-hours { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  @media (pointer: coarse) {
+    & .folio-layout-grip { display: none; }
+    & .folio-layout-row { grid-template-columns: minmax(0, 1fr) auto; }
+  }
+  & :is(.setting-item-name, .setting-item-description, .folio-layout-name, [role=status]) { overflow-wrap: anywhere; }
+  & :is(.setting-item-description, .folio-layout-row.is-off .folio-layout-name > span:first-child) {
+    color: var(--setup-muted);
+  }
+  & .setting-item-control :is(button, select:not(.is-measuring)) { min-height: 44px; max-width: 100%; }
+  & .setting-item-control button { height: auto; white-space: normal; overflow-wrap: anywhere; }
+  @container library-settings (width > 460px) {
+    & .setting-item-control:has(> button[data-fd-control=arrange-note-templates]) { flex: 0 0 auto; }
+    & .setting-item-control > button[data-fd-control=arrange-note-templates],
+    & .setting-item-control > button[data-fd-control=arrange-note-templates] > .fd-btn__label {
+      white-space: nowrap;
+      overflow-wrap: normal;
+    }
+  }
+  & .setting-item-control [role=status] + button[hidden] { display: none; }
+  & .setting-item-control [role=status]:empty { position: absolute; }
+  & .setting-item:has(> .setting-item-control > [role=status]:not(:empty)) {
+    flex-direction: column;
+    align-items: stretch;
+    & .setting-item-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; text-align: start; }
+    & select:not(.is-measuring) { width: 100%; }
+    & [role=status] { grid-area: 2 / 1 / auto / -1; font-size: var(--fv-type-subhead, 13px); line-height: 1.45; color: var(--text-normal); }
+  }
+  & .folio-layout-row {
+    background: transparent;
+    padding-block: var(--size-2-1);
+    gap: var(--size-4-2);
+  }
+  & .folio-layout-name { flex-wrap: wrap; row-gap: var(--size-2-1); }
+  & .folio-layout-controls button {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    color: var(--text-normal);
+  }
+  /* End moves stay in the tab order. Dim the glyph and keep the focus ring solid. */
+  & .folio-layout-controls button[aria-disabled=true] { opacity: 1; background: transparent; box-shadow: none; cursor: default; }
+  & .folio-layout-controls button[aria-disabled=true] svg { opacity: .4; }
+  /* Keep the native switch track. Extend just its transparent hit area. */
+  & .checkbox-container { margin-inline: var(--size-2-1); }
+  & .checkbox-container::before { inset: min(0px, 50% - 22px); }
+  @container library-settings (max-width: 460px) {
+    & .setting-item:not(.setting-item-heading, .mod-toggle) { flex-direction: column; align-items: stretch; }
+    & .setting-item-control:has(> select:not(.is-measuring)) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    & .setting-item-control :is(button, select:not(.is-measuring)) { width: 100%; }
+    & .setting-item-control:has(> [role=status]:empty) { grid-template-columns: minmax(0, 1fr); }
+    & .folio-layout-controls { gap: var(--size-2-1); }
+    & .folio-layout-row { padding-inline: var(--size-4-2); gap: var(--size-4-1); }
+  }
+}
+
+/* Apple groups related choices on a single neutral surface. */
+dialog.library-setup[data-folio-appearance=apple],
+[data-folio-appearance=apple] > dialog.library-media-folder-dialog,
+.folio-settings:has([data-library-action=choose-media-folders])[data-folio-appearance=apple] {
+  --setup-control: var(--interactive-normal);
+  --setup-group-radius: var(--fv-radius-l, 16px);
+  --setup-control-radius: var(--fv-radius-m, 12px);
+
+  & .fd-card {
+    background: var(--background-primary);
+    border: var(--setup-rule);
+    border-radius: var(--setup-group-radius);
+    box-shadow: none;
+  }
+  & :is(.library-setup-choices, .setup-options, .setup-name) .fd-tile {
+    color: var(--text-normal);
+    background: transparent;
+    box-shadow: none;
+  }
+  & :is(.fd-row__title, .setting-item-name) { font-weight: var(--font-semibold); }
+  & .setup-create input {
+    background-color: var(--background-secondary);
+    border-radius: var(--setup-control-radius);
+    border: var(--setup-rule);
+  }
+  & :is(.fd-btn, .setup-options .fd-row.is-active) { border-radius: var(--setup-control-radius); }
+  & .setup-options .fd-row.is-active { box-shadow: inset 3px 0 var(--setup-ring); }
+  & :is(.fd-btn--secondary, select.dropdown:not(.is-measuring), .setting-item-control > button):not(:disabled) {
+    background-color: var(--setup-control);
+    color: var(--text-normal);
+    border-radius: var(--setup-control-radius);
+    box-shadow: none;
+    @media (hover: hover) {
+      &:hover { background-color: var(--interactive-hover); }
+    }
+  }
+}
+dialog.library-setup[data-folio-appearance=apple],
+[data-folio-appearance=apple] > dialog.library-media-folder-dialog {
+  background: var(--background-secondary);
+  &.library-setup { border-radius: var(--setup-group-radius); }
+  @media (min-width: 601px) { border-radius: var(--setup-group-radius); }
+  & .setup-foot { background: var(--background-primary); }
+  & :is(.library-setup-head, .setup-head) button.fd-btn:not(:hover, :active) {
+    color: var(--text-normal);
+    background: transparent;
+    box-shadow: none;
+  }
+}
+.folio-settings:has([data-library-action=choose-media-folders])[data-folio-appearance=apple] {
+  & > .setting-item:not(.setting-item-heading), & .setting-group .setting-items, & .library-settings-disclosure {
+    background: var(--background-secondary);
+    border-radius: var(--setup-group-radius);
+    box-shadow: none;
+  }
+  & .library-settings-disclosure .setting-group .setting-items { background: transparent; border-radius: 0; }
+  /* Adjacent standalone native rows share their outer corners. */
+  & > .setting-item:not(.setting-item-heading):has(+ .setting-item:not(.setting-item-heading)) {
+    margin-bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  & > .setting-item:not(.setting-item-heading) + .setting-item:not(.setting-item-heading) {
+    margin-top: 0;
+    border-top: var(--setup-rule);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  & .folio-layout-controls button { border-radius: var(--setup-control-radius); }
+}
+
+/* Obsidian · one continuous surface with the vault's dividers, accent and controls. */
+dialog.library-setup[data-folio-appearance=obsidian],
+[data-folio-appearance=obsidian] > dialog.library-media-folder-dialog {
+  background: var(--background-primary);
+  @media (min-width: 601px) { border-radius: var(--fv-radius-m, 12px); }
+  & .fd-card {
+    background: transparent;
+    border-color: transparent;
+    border-top: var(--setup-rule);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  & :is(.library-setup-choices, .setup-options, .setup-name) .fd-tile {
+    background: transparent;
+    color: var(--setup-ring);
+  }
+  & .library-setup-choices .fd-row__chevron { color: var(--setup-ring); }
+  & .fd-btn { border-radius: var(--button-radius, var(--radius-s)); }
+  & .setup-group .fd-card { padding-inline: 0; }
+  & .library-setup-choices .fd-row { padding-inline: 0; }
+  & :is(.library-setup-choices, .setup-options, .setup-name) .fd-tile { box-shadow: none; }
+  & .fd-btn--secondary {
+    background: var(--interactive-normal);
+    box-shadow: var(--input-shadow);
+    color: var(--text-normal);
+  }
+  & .fd-btn--secondary:not(:disabled):hover { background: var(--interactive-hover); }
+  & .setup-foot { background: var(--background-primary); }
+}
+.folio-settings:has([data-library-action=choose-media-folders])[data-folio-appearance=obsidian] {
+  & > .setting-item, & .setting-group .setting-items, & .library-settings-disclosure {
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    border: 0;
+    border-bottom: var(--setup-rule);
+  }
+  & .library-settings-disclosure > summary { padding-inline: 0; }
+  & .library-settings-disclosure .setting-group .setting-items { border-bottom: 0; }
+  & > .setting-item:not(.setting-item-heading) { margin-bottom: 0; padding-inline: 0; }
+  & .setting-item-control > :is(button, select:not(.is-measuring)):not(:disabled, :hover) {
+    background-color: var(--interactive-normal);
+    border-radius: var(--button-radius, var(--radius-s));
+    box-shadow: var(--input-shadow);
+  }
+  & .setting-item-heading .setting-item-name { color: var(--text-normal); }
+}
+
+/* A split Settings pane can be much narrower than the window. Give even
+   native toggle rows the whole line for their name and description. */
+@container library-settings (max-width: 320px) {
+  .folio-settings:has([data-library-action=choose-media-folders]):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) {
+    & .setting-group .setting-items { padding-inline: 0; }
+    & .library-settings-disclosure > summary { padding-inline: var(--size-4-2); }
+    & .library-settings-disclosure .folio-layout-list { padding-inline: var(--size-4-2); }
+    & .setting-item, & > .setting-item:not(.setting-item-heading) {
+      flex-direction: column;
+      align-items: stretch;
+      padding-inline: 8px;
+      gap: 8px;
+    }
+    & .setting-item-info {
+      margin-inline: 0;
+      padding-inline: 0;
+      width: 100%;
+      flex: none;
+    }
+    & .setting-item-control:not(:empty) {
+      min-width: 0;
+      margin-inline: 0;
+      min-height: 44px;
+      align-items: center;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+    & .setting-item-control:has(> select:not(.is-measuring)),
+    & .setting-item:has(> .setting-item-control > [role=status]:not(:empty)) .setting-item-control {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .folio-layout-grip { display: none; }
+    & .folio-layout-row {
+      grid-template-columns: minmax(0, 1fr);
+      padding-inline: 0;
+    }
+    & .folio-layout-controls { flex-wrap: wrap; }
+  }
+}

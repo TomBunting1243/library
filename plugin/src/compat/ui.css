@@ -1,0 +1,111 @@
+
+
+body {
+  --folio-type-11: 11px; --folio-type-12: 12px; --folio-type-13: 13px; --folio-type-14: 14px;
+  --folio-type-15: 15px; --folio-type-18: 18px; --folio-type-20: 20px;
+  --folio-radius-s: 6px; --folio-radius-m: 8px; --folio-radius-l: 12px; --folio-radius-pill: 999px;
+}
+.jui {
+  --jui-pad: 16px;
+  --jui-border: var(--background-modifier-border);
+  --jui-radius: var(--radius-l, 12px);
+  --jui-success: var(--color-green, var(--text-success));
+  --jui-warning: var(--color-orange, var(--text-warning));
+  --jui-fill: var(--background-modifier-hover);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-inline-size: 0;
+  color: var(--text-normal);
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-medium, 15px);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.jui *, .jui *::before, .jui *::after { box-sizing: border-box; }
+.jui .is-orange { --jui-tone: var(--color-orange, #e67700); }
+.jui .is-green { --jui-tone: var(--color-green, #2f9e44); }
+.jui .is-cyan { --jui-tone: var(--color-cyan, #1098ad); }
+.jui .is-blue { --jui-tone: var(--color-blue, #1c7ed6); }
+.jui .is-pink { --jui-tone: var(--color-pink, #d53984); }
+.jui .is-red { --jui-tone: var(--color-red, #e03131); }
+.jui .is-accent { --jui-tone: var(--interactive-accent); }
+
+/* Theme resets. Minimal's style settings rule headings in reading view
+   (e.g. ".h4-l .markdown-reading-view h4", specificity 0,2,1) and indent
+   lists; widget headings are card titles and widget lists are card rows. */
+.markdown-rendered .jui.jui :is(h2, h3, h4, h5, p) { margin: 0; padding: 0; border: 0; font-family: var(--font-interface); font-style: normal; }
+.markdown-rendered .jui.jui :is(ul, ol).jui-list { margin: 0; padding: 0; padding-inline-start: 0; list-style: none; }
+.markdown-rendered .jui.jui .jui-list > li { margin: 0; margin-inline-start: 0; list-style: none; }
+.markdown-rendered .jui.jui .jui-list > li::marker { content: none; }
+.markdown-rendered .jui.jui .jui-list > li::before { display: none; }
+.markdown-rendered .jui.jui a.jui-link { text-decoration: none; }
+.jui :is(button, a, summary, input):focus-visible { outline: 2px solid color-mix(in srgb, var(--interactive-accent) 70%, transparent); outline-offset: 2px; }
+.jui [hidden] { display: none !important; }
+
+.jui-glyph { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.jui-glyph svg { inline-size: var(--icon-size, 16px); block-size: var(--icon-size, 16px); stroke-width: var(--icon-stroke, 2px); }
+
+/* Cards: chart-ui chrome. */
+.jui-card { min-inline-size: 0; padding: var(--jui-pad); border: 1px solid var(--jui-border); border-radius: var(--jui-radius); background: var(--background-primary); }
+.jui-card.is-flush { padding: 0; overflow: hidden; }
+.jui-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
+.jui-card.is-flush > .jui-card-header { padding: 14px var(--jui-pad) 12px; }
+.jui-card-heading { display: grid; gap: 3px; min-inline-size: 0; }
+.jui-title { color: var(--text-normal); font-size: 14px; font-weight: var(--font-semibold, 600); line-height: 1.35; letter-spacing: -.015em; }
+.jui-description { color: var(--text-muted); font-size: 11px; line-height: 1.45; }
+.jui-hero-title { color: var(--text-normal); font-size: 20px; font-weight: var(--font-bold, 700); line-height: 1.2; letter-spacing: -.022em; }
+.jui-hero-subtitle { margin-top: 2px; color: var(--text-muted); font-size: var(--font-ui-small, 13px); }
+
+/* Divided stat cells; full-bleed inside a padded card. */
+.jui-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); margin: 0 calc(var(--jui-pad) * -1); border-top: 1px solid var(--jui-border); }
+.jui-card > .jui-stats:last-child { margin-bottom: calc(var(--jui-pad) * -1); }
+.jui-stat { display: flex; min-inline-size: 0; flex-direction: column; gap: 2px; padding: 12px var(--jui-pad); }
+.jui-stat + .jui-stat { box-shadow: -1px 0 0 var(--jui-border); }
+.jui-stat-label { display: flex; align-items: center; gap: 6px; min-inline-size: 0; color: var(--text-muted); font-size: var(--font-ui-smaller, 12px); white-space: nowrap; }
+.jui-stat-label .jui-glyph { --icon-size: 14px; color: var(--icon-color, var(--text-muted)); }
+.jui-stat-value { margin-top: 2px; overflow: hidden; color: var(--text-normal); font-size: 18px; font-weight: var(--font-semibold, 600); letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+.jui-stat-note { color: var(--text-faint); font-size: var(--font-ui-smaller, 12px); }
+.jui-delta { display: flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: var(--font-ui-smaller, 12px); }
+.jui-delta .jui-glyph { --icon-size: 13px; color: var(--text-faint); }
+.jui-delta.is-good .jui-glyph { color: var(--jui-success); }
+.jui-delta.is-warn .jui-glyph { color: var(--jui-warning); }
+
+/* Segmented control. */
+.jui-segmented { display: inline-flex; max-inline-size: 100%; gap: 2px; padding: 2px; border-radius: var(--radius-m, 8px); background: var(--jui-fill); }
+.jui-segmented button { height: auto; min-block-size: 26px; padding: 3px 10px; border: 0; border-radius: calc(var(--radius-m, 8px) - 2px); background: transparent; box-shadow: none; color: var(--text-muted); cursor: pointer; font-family: var(--font-interface); font-size: var(--font-ui-smaller, 12px); font-weight: var(--font-medium, 500); white-space: nowrap; }
+.jui-segmented button:hover { color: var(--text-normal); }
+.jui-segmented button[aria-pressed="true"] { background: var(--background-primary); box-shadow: var(--input-shadow, 0 1px 2px rgba(0, 0, 0, .08)); color: var(--text-normal); }
+
+/* Pills: explicit tint (Minimal's tag tokens are transparent). */
+.jui-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 2em; background: color-mix(in srgb, var(--jui-tone, var(--interactive-accent)) 11%, transparent); color: var(--jui-tone, var(--interactive-accent)); font-size: var(--font-ui-smaller, 12px); font-weight: var(--font-medium, 500); white-space: nowrap; }
+
+/* Card rows. */
+.jui-row { padding: 10px var(--jui-pad); border-top: 1px solid var(--jui-border); }
+.jui-row:hover { background: var(--background-modifier-hover); }
+.jui-icon-tile { --icon-size: 16px; inline-size: 32px; block-size: 32px; border-radius: var(--radius-m, 8px); background: color-mix(in srgb, var(--jui-tone, var(--interactive-accent)) 13%, transparent); color: var(--jui-tone, var(--interactive-accent)); }
+
+.jui-empty { color: var(--text-muted); font-size: var(--font-ui-smaller, 12px); }
+.jui-footer { display: grid; gap: 4px; padding: 0 2px; color: var(--text-faint); font-size: var(--font-ui-smaller, 12px); }
+
+@container (max-width: 480px) {
+  .jui { --jui-pad: 14px; }
+  .jui-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .jui-stat:nth-child(odd) { box-shadow: none; }
+  .jui-stat:nth-child(n+3) { box-shadow: 0 -1px 0 var(--jui-border); }
+  .jui-stat:nth-child(even):nth-child(n+3) { box-shadow: -1px 0 0 var(--jui-border), 0 -1px 0 var(--jui-border); }
+  .jui-segmented button { min-block-size: 44px; }
+}
+
+/* Sync button (card headers). */
+.jui .jui-sync { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; padding: 4px 10px 4px 8px; border-radius: var(--radius-m, 8px); color: var(--text-muted); font-size: var(--font-ui-smaller, 12px); font-weight: var(--font-medium, 500); white-space: nowrap; }
+.jui .jui-sync .jui-glyph { --icon-size: 14px; }
+.jui .jui-sync:hover { color: var(--interactive-accent); }
+.jui .jui-sync.is-error { color: var(--color-red, var(--text-error)); }
+.jui .jui-sync.is-running .jui-glyph svg { animation: folio-spin 1s linear infinite; }
+
+
+/* Render hand-off (see handoff below): while a replacement render builds,
+   show the previous finished render and keep the new nodes out of layout. */
+.jui-snapshot { display: contents; }
+.jui-has-snapshot > :not(.jui-snapshot):not(style) { display: none !important; }

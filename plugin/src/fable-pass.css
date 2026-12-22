@@ -1,0 +1,607 @@
+/* Shared Library styles. Reading surfaces and counts render in their final state.
+   Keep feedback for user actions and loading, with durations from the host kit. */
+
+/* ---------- Families on Library's own hooks ---------- */
+/* Library marks a status with .is-blue / .is-orange / .is-purple / .is-green / .is-red / .is-pink, and a media kind with
+   .fv-kind-<kind> (kit classes) where the markup carries one. A hub with no kind class takes the accent. */
+.library-ui :is(.fp-hub, .fp-hub-segment, .lhm-tile, .library-header-chip, .library-segment, .library-now-research, .library-timeline-grade, .library-year-grade, .library-year-next, .library-year-banner, .library-status, .library-cover-glyph, .mh-flow),
+:where(.library-ui):is(.fp-hub, .library-now, .library-header, .mh-hub, .modal) { --fv-tone: var(--interactive-accent); --fv-tone-2: var(--fv-blue); }
+.library-ui :is(.is-blue, .library-status-blue) { --fv-tone: var(--fv-blue); --fv-tone-2: var(--fv-teal); }
+.library-ui :is(.is-orange, .library-status-orange) { --fv-tone: var(--fv-orange); --fv-tone-2: var(--fv-yellow); }
+.library-ui :is(.is-purple, .library-status-purple) { --fv-tone: var(--fv-purple); --fv-tone-2: var(--fv-blue); }
+.library-ui :is(.is-green, .library-status-green, .is-downloaded) { --fv-tone: var(--fv-green); --fv-tone-2: var(--fv-teal); }
+.library-ui :is(.is-red, .library-status-red) { --fv-tone: var(--fv-red); --fv-tone-2: var(--fv-orange); }
+.library-ui :is(.is-pink, .is-favorite) { --fv-tone: var(--fv-pink); --fv-tone-2: var(--fv-red); }
+.library-ui :is(.is-zero, .library-status-muted) { --fv-tone: var(--fv-grey); --fv-tone-2: var(--fv-grey); }
+.library-ui [data-grade-band="a"] { --fv-tone: var(--fv-grade-a); }
+.library-ui [data-grade-band="b"] { --fv-tone: var(--fv-grade-b); }
+.library-ui [data-grade-band="c"] { --fv-tone: var(--fv-grade-c); }
+.library-ui [data-grade-band="d"] { --fv-tone: var(--fv-grade-d); }
+/* The kit's steps, computed on each hook from its own hue (the kit computes them on .fv-kind-* and .fv-hue-* only). */
+.library-ui :where(.fp-hub, .fp-hub-segment, .lhm-tile, .library-header-chip, .library-segment, .library-now-research, .library-timeline-grade, .library-year-grade, .library-year-next, .library-year-banner, .library-status, .library-cover-glyph, .mh-flow, .fd-count, .fv-kind-article, .fv-kind-youtube),
+.library-ui:where(.fp-hub, .library-now, .library-header, .mh-hub, .modal, .fv-kind-article, .fv-kind-youtube) {
+  --fv-tone-b: var(--fv-tone-2, var(--fv-tone, var(--fv-grey)));
+  --fv-tone-ink: color-mix(in srgb, var(--fv-tone, var(--fv-grey)) var(--fv-mix-ink), var(--text-normal));
+  --fv-tone-solid: color-mix(in srgb, var(--fv-tone, var(--fv-grey)) var(--fv-mix-solid), var(--background-primary));
+  --fv-tone-wash: color-mix(in srgb, var(--fv-tone, var(--fv-grey)) var(--fv-mix-wash), var(--background-primary));
+  --fv-tone-tint: color-mix(in srgb, var(--fv-tone, var(--fv-grey)) var(--fv-mix-tint), var(--background-primary));
+  --fv-tone-tint-strong: color-mix(in srgb, var(--fv-tone, var(--fv-grey)) var(--fv-mix-tint-strong), var(--background-primary));
+  --fv-tone-soft: color-mix(in srgb, var(--fv-tone, var(--fv-grey)) var(--fv-mix-soft), var(--background-primary));
+  --fv-tone-line: color-mix(in srgb, var(--fv-tone, var(--fv-grey)) var(--fv-mix-line), var(--background-modifier-border));
+  --fv-tone-track: color-mix(in srgb, var(--fv-tone, var(--fv-grey)) var(--fv-mix-track), var(--background-primary));
+  --fv-tone-glow: color-mix(in srgb, var(--fv-tone, var(--fv-grey)) var(--fv-mix-glow), transparent);
+  --fv-tone-from: var(--fv-tone-solid);
+  --fv-tone-to: color-mix(in srgb, color-mix(in srgb, var(--fv-tone, var(--fv-grey)) 55%, var(--fv-tone-b)) var(--fv-mix-solid), var(--background-primary));
+  --fv-tone-gradient: linear-gradient(135deg, var(--fv-tone-from), var(--fv-tone-to));
+  --fv-tone-sheen: linear-gradient(135deg, var(--fv-tone-tint-strong), var(--fv-tone-wash) 70%);
+}
+
+/* ---------- Press, everywhere ---------- */
+/* A press scales to the kit's .96 (it was .97) and starts on pointer-down. Rows still press as a fill. */
+.library-ui button:not(:disabled):not(.library-now-row):not(.library-attention-row):active,
+.library-ui :is(.library-header-chip:not(:disabled), .fp-hub-segment:not(:disabled)):active { transform: scale(var(--fv-press-scale)); }
+.library-ui :is(.fp-flow-item, .lhm-item, .library-poster):active :is(.fp-cover, .library-poster-cover) { transform: scale(var(--fv-press-scale)); }
+
+/* =====================================================================================================
+   Hubs: Movies, TV, Books, Games, and the Articles and Podcasts cards (renderHub, renderReadingHub)
+   ===================================================================================================== */
+/* Hub overview */
+.fp-card.fp-hub:is(.library-ui, .library-ui *) {
+  position: relative; isolation: isolate;
+  padding: var(--fv-card-pad); border: 0; border-radius: var(--fv-radius-card); corner-shape: var(--fv-corner-shape);
+  background: var(--fv-surface-card); box-shadow: none; overflow: hidden;
+}
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-top { gap: var(--fv-space-3) var(--fv-space-5); align-items: center; }
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-title { font-size: var(--fv-type-title-1); line-height: var(--fv-leading-title-1); font-weight: var(--fv-weight-bold); letter-spacing: var(--fv-tracking-title-1); }
+.fp-hub:is(.library-ui, .library-ui *) .fp-identity { margin-top: var(--fv-space-half, 2px); font-size: var(--fv-type-subhead); line-height: var(--fv-leading-subhead); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* Hub buttons */
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-actions { gap: var(--fv-space-2); }
+/* Keep the approved hub's text rendering when the controls use Kit markup. */
+.fp-hub:is(.library-ui, .library-ui *) :is(.fp-hub-actions .fd-btn, .fp-hub-segment.fd-btn) { -webkit-font-smoothing: inherit; }
+.fp-hub:is(.library-ui, .library-ui *) .fp-actions button:not(.library-segment) {
+  height: var(--fv-control-h); min-height: var(--fv-control-h); padding: 0 var(--fv-space-4); gap: var(--fv-space-2);
+  border-radius: var(--fv-radius-control); corner-shape: var(--fv-corner-shape);
+  font-size: var(--fv-type-callout); font-weight: var(--fv-weight-semibold); line-height: normal; letter-spacing: var(--fv-tracking-callout);
+  transition: transform var(--fv-motion-fast) var(--fv-ease-out), background-color var(--fv-motion-fast) var(--fv-ease-out);
+}
+.fp-hub:is(.library-ui, .library-ui *) .fp-actions button:not(.library-segment) :is(svg, .fd-icon) { width: var(--fv-icon); height: var(--fv-icon); }
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-actions .fd-btn__label { display: contents; }
+.fp-hub:is(.library-ui, .library-ui *) .fp-actions button:not(.library-segment):not(.mod-cta) { background: var(--fv-surface-fill); color: var(--text-normal); }
+.fp-hub:is(.library-ui, .library-ui *) .fp-actions button:not(.library-segment).mod-cta { box-shadow: none; }
+@media (hover: hover) {
+  .fp-hub:is(.library-ui, .library-ui *) .fp-actions button:not(.library-segment):not(.mod-cta):hover { background: var(--fv-surface-fill-hover); }
+}
+/* Phone: the actions share one row under the facts; the accent action takes the room that is left. */
+@container (max-width: 560px) {
+  .fp-hub:is(.library-ui, .library-ui *) .fp-hub-actions { flex-wrap: nowrap; width: 100%; }
+  .fp-hub:is(.library-ui, .library-ui *) .fp-actions button:not(.library-segment) { flex: 0 1 auto; min-width: 0; padding: 0 var(--fv-space-3); }
+  .fp-hub:is(.library-ui, .library-ui *) .fp-actions button:not(.library-segment).mod-cta { flex: 1 1 auto; justify-content: center; }
+}
+
+/* Keep the status ink on a neutral field. Disabled destinations still convey a count. */
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-segments { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--fv-space-2); margin-top: var(--fv-space-4); padding-top: 0; border-top: 0; }
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment,
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment:first-child {
+  flex: 0 1 148px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; gap: 0;
+  height: auto; min-height: 64px; margin: 0; padding: var(--fv-space-2) var(--fv-space-4);
+  border: 0; border-radius: var(--fv-radius-l); corner-shape: var(--fv-corner-shape);
+  background: var(--fv-surface-fill); line-height: 1.2; text-align: start; white-space: normal;
+  transition: transform var(--fv-motion-fast) var(--fv-ease-out), background-color var(--fv-motion-fast) var(--fv-ease-out);
+}
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment .fp-hub-count { font-size: var(--fv-type-figure); line-height: var(--fv-leading-figure); font-weight: var(--fv-weight-bold); letter-spacing: var(--fv-tracking-figure); color: var(--fv-tone-ink); font-variant-numeric: tabular-nums; }
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment .fp-hub-label { order: 0; font-size: var(--fv-type-subhead); line-height: var(--fv-leading-subhead); font-weight: var(--fv-weight-medium); color: var(--text-muted); }
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment.is-zero:disabled {
+  opacity: 1; background: transparent; cursor: default;
+}
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment.is-zero .fp-hub-count { color: var(--text-muted); }
+/* Split blocks retain their authored order. */
+.fp-hub-host { container-type: inline-size; }
+.fp-hub.library-ui.fp-hub-section { padding-block: var(--fv-space-2); border-radius: 0; background: transparent; box-shadow: none; }
+.fp-hub.library-ui.fp-hub-section::before { content: none; }
+.fp-hub.library-ui.fp-hub-section :is(.fp-hub-segments,.library-attention,.fp-hub-lengths) { margin-top: 0; }
+.fp-hub.library-ui.fp-hub-section .fp-hub-now-head { padding-top: 0; }
+.media-lens.jui > .library-hub-status-empty { padding: 0; color: var(--text-muted); font-size: var(--fv-type-subhead); text-align: start; }
+.fp-hub.library-ui .fp-hub-segments[role="navigation"] > .fp-hub-segment:not(.is-quiet) { flex: 1 1 0; min-width: 0; padding-inline: var(--fv-space-3); }
+.fp-hub.library-ui .fp-hub-segments[role="navigation"] > .fp-hub-segment.is-quiet {
+  display: flex; flex: 0 0 100%; grid-column: 1 / -1; width: 100%; min-height: 44px; margin: 0;
+  align-items: center; justify-content: flex-start; gap: var(--fv-space-2); background: var(--fv-surface-fill);
+}
+.fp-hub.library-ui .fp-hub-segment.is-quiet .fp-hub-count { display: flex; align-items: center; color: var(--text-muted); margin: 0; }
+.fp-hub.library-ui .fp-hub-segment.is-quiet .fp-hub-label { color: var(--text-normal); }
+.fp-hub.library-ui .fp-hub-segment.is-quiet .fp-hub-count svg { width: var(--fv-icon); height: var(--fv-icon); }
+@media (hover: hover) {
+  .fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment:not(:disabled):hover { background: var(--fv-surface-fill-hover); box-shadow: none; border-radius: var(--fv-radius-l); }
+}
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment:not(:disabled):active { background: var(--fv-surface-fill-hover); box-shadow: none; border-radius: var(--fv-radius-l); }
+@container (max-width: 560px) {
+  .fp-hub:is(.library-ui, .library-ui *) .fp-hub-segments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--fv-space-2); }
+  .fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment, .fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment:first-child, .fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment.is-quiet {
+    display: grid; min-height: 68px; padding: var(--fv-space-2) var(--fv-space-4); border-bottom: 0; border-radius: var(--fv-radius-l);
+  }
+  .fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment .fp-hub-count { margin-left: 0; font-size: var(--fv-type-figure); }
+  .fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment .fp-hub-label { order: 0; font-size: var(--fv-type-subhead); color: var(--text-muted); }
+  .fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment:hover, .fp-hub:is(.library-ui, .library-ui *) .fp-hub-segment:active { box-shadow: none; }
+}
+
+/* Waiting rows under the counts: an inset grouped list. */
+.fp-hub:is(.library-ui, .library-ui *) .library-attention { margin-top: var(--fv-space-3); border-top: 0; border-radius: var(--fv-radius-l); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-inset); overflow: hidden; }
+.fp-hub:is(.library-ui, .library-ui *) button.library-attention-row { min-height: 44px; padding: var(--fv-space-2) var(--fv-space-4); font-size: var(--fv-type-callout); color: var(--text-normal); transition: background-color var(--fv-motion-fast) var(--fv-ease-out); }
+.fp-hub:is(.library-ui, .library-ui *) button.library-attention-row + button.library-attention-row { border-top: 0; box-shadow: inset 0 var(--fv-hairline-w) 0 var(--fv-separator); }
+.fp-hub:is(.library-ui, .library-ui *) button.library-attention-row:active { background: var(--fv-surface-fill-press); transform: none; }
+@media (hover: hover) { .fp-hub:is(.library-ui, .library-ui *) button.library-attention-row:hover { background: var(--fv-surface-fill); } }
+
+/* Up next. */
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-now-head { padding: var(--fv-space-6) 0 var(--fv-space-3); gap: var(--fv-space-2); }
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-now-head .fp-card-title { font-size: var(--fv-type-title-3); line-height: var(--fv-leading-title-3); font-weight: var(--fv-weight-semibold); letter-spacing: var(--fv-tracking-title-3); }
+.fp-hub:is(.library-ui, .library-ui *) .fp-hub-now-head .fp-card-sub { font-size: var(--fv-type-subhead); font-variant-numeric: tabular-nums; }
+.fp-hub:is(.library-ui, .library-ui *) .fp-flow { grid-auto-columns: 124px; gap: var(--fv-space-4); margin: 0 calc(var(--fv-card-pad) * -1); padding: var(--fv-space-1) var(--fv-card-pad) var(--fv-space-3); scroll-padding-inline: var(--fv-card-pad); }
+@container (max-width: 560px) {
+  .fp-hub:is(.library-ui, .library-ui *) .fp-flow { grid-auto-columns: calc((100cqi - 2 * var(--fv-space-3)) / 2.6); gap: var(--fv-space-3); }
+}
+
+/* =====================================================================================================
+   Posters and their signals (every strip, shelf and grid)
+   ===================================================================================================== */
+.library-ui :is(.fp-flow-item, .lhm-item) { gap: var(--fv-space-1); }
+.library-ui :is(.fp-flow-item, .lhm-item) .fp-cover,
+.library-ui .library-poster .library-poster-cover {
+  border-radius: var(--fv-radius-m); corner-shape: var(--fv-corner-shape); box-shadow: none;
+  transition: transform var(--fv-motion-base) var(--fv-ease-out);
+}
+.library-ui :is(.fp-flow-item, .lhm-item) .fp-cover::after { box-shadow: none; }
+.library-ui :is(.fp-flow-item, .lhm-item) .fp-season-title { margin-top: var(--fv-space-1); font-size: var(--fv-type-subhead); line-height: var(--fv-leading-subhead); font-weight: var(--fv-weight-semibold); letter-spacing: var(--fv-tracking-headline); }
+.library-ui :is(.fp-flow-item, .lhm-item) .fp-season-meta { font-size: var(--fv-type-footnote); line-height: var(--fv-leading-footnote); color: var(--text-muted); }
+@media (hover: hover) {
+  .library-ui :is(.fp-flow-item, .lhm-item):hover .fp-cover,
+  .library-ui .library-poster:hover .library-poster-cover { transform: translateY(-3px); }
+}
+.library-ui :is(.fp-flow-item, .lhm-item):active .fp-cover { transition-duration: var(--fv-motion-fast); }
+/* Loaded art fades in over a neutral placeholder (motion.ts). */
+.library-ui :is(.fp-cover, .library-poster-cover, .library-timeline-cover, .library-header-cover, .library-qs-art, .library-finish-art, .library-now-cover) { background-color: var(--fv-surface-fill); }
+
+/* Signals: one row at the foot of the art. A status capsule and round glyph discs on a thick material, so they read
+   on any poster. Colour is the meaning: green done, blue queued, pink favourite. */
+.library-ui .library-cover-signals { left: var(--fv-space-2); right: var(--fv-space-2); bottom: var(--fv-space-2); gap: var(--fv-space-1); }
+.library-ui .library-cover-signals > .library-status {
+  height: 22px; padding: 0 var(--fv-space-2); gap: 3px; border-radius: var(--fv-radius-pill);
+  background: color-mix(in srgb, var(--fv-tone-tint-strong) 92%, transparent); color: var(--fv-tone-ink);
+  font-size: var(--fv-type-caption); font-weight: var(--fv-weight-semibold); letter-spacing: var(--fv-tracking-caption);
+  box-shadow: 0 1px 3px rgba(var(--fv-shadow-color), .18);
+}
+.library-ui .library-cover-glyph { width: 22px; height: 22px; background: color-mix(in srgb, var(--fv-tone-tint-strong) 92%, transparent); color: var(--fv-tone-ink); box-shadow: 0 1px 3px rgba(var(--fv-shadow-color), .18); }
+.library-ui .library-cover-glyph.is-favorite { color: var(--fv-tone-solid); }
+.library-ui .library-cover-signals .library-cover-glyph > svg { width: 12px; height: 12px; }
+/* On a narrow poster (three across on a phone) the row tightens so a grade, a heart and a download still fit. */
+@container (max-width: 108px) {
+  .library-ui .library-cover-signals > .library-status { height: 20px; padding: 0 6px; }
+  .library-ui .library-cover-glyphs { gap: 2px; }
+  .library-ui .library-cover-glyph { width: 20px; height: 20px; }
+}
+@container (max-width: 72px) {
+  .library-ui .library-cover-signals > .library-status { height: 16px; padding: 0 5px; }
+  .library-ui .library-cover-glyph { width: 16px; height: 16px; }
+  .library-ui .library-cover-signals .library-cover-glyph > svg { width: 10px; height: 10px; }
+}
+/* A progress bar along the foot of the art: 4 px, on a thin material, in the green of something under way. The
+   signals sit above it, never on it. */
+.library-ui .fp-cover-bar { left: var(--fv-space-2); right: var(--fv-space-2); bottom: var(--fv-space-2); height: 4px; background: color-mix(in srgb, var(--background-primary) 55%, transparent); }
+.library-ui .fp-cover-bar > span { background: var(--fv-goal-met-fill); }
+.library-ui .fp-cover:has(> .fp-cover-bar) .library-cover-signals { bottom: calc(var(--fv-space-2) + 4px + var(--fv-space-1)); }
+/* The ••• disc: a regular material, 30 px on the Mac. */
+.library-ui :is(.fp-flow-item, .library-poster) .library-card-more { top: var(--fv-space-2); right: var(--fv-space-2); box-shadow: 0 1px 3px rgba(var(--fv-shadow-color), .16); }
+body:not(.is-mobile) .library-ui :is(.fp-flow-item, .library-poster) .library-card-more { width: 30px; height: 30px; }
+
+/* =====================================================================================================
+   The shelf (Home's rows, the year pages)
+   ===================================================================================================== */
+.library-ui .fp-card.lhm-section {
+  padding: var(--fv-card-pad); border: 0; border-radius: var(--fv-radius-card); corner-shape: var(--fv-corner-shape);
+  background: var(--fv-surface-card); box-shadow: none;
+}
+.library-ui .lhm-section .lhm-head { min-height: var(--fv-leading-title-3); margin-bottom: var(--fv-space-3); gap: var(--fv-space-2); }
+.library-ui .lhm-section .lhm-title { font-size: var(--fv-type-title-3); line-height: var(--fv-leading-title-3); font-weight: var(--fv-weight-semibold); letter-spacing: var(--fv-tracking-title-3); }
+.library-ui .lhm-section .lhm-count { font-size: var(--fv-type-subhead); font-variant-numeric: tabular-nums; }
+.library-ui .lhm-section .lhm-flow { margin: 0 calc(var(--fv-card-pad) * -1); padding: var(--fv-space-1) var(--fv-card-pad) var(--fv-space-2); scroll-padding-inline: var(--fv-card-pad); }
+.library-ui .lhm-section .lhm-flow:not(.is-expanded) { grid-auto-columns: 124px; gap: var(--fv-space-4); }
+@container (max-width: 560px) {
+  .library-ui .lhm-section .lhm-flow:not(.is-expanded) { grid-auto-columns: calc((100cqi - 2 * var(--fv-space-3) - 2 * var(--fv-card-pad)) / 2.6); gap: var(--fv-space-3); }
+}
+
+/* =====================================================================================================
+   The Timeline (one row type, a date column, the grade as the row's end stop: kept. Row heights are the
+   virtual list's, so nothing here changes a height.)
+   ===================================================================================================== */
+.library-ui.library-timeline .library-timeline-row {
+  position: relative; padding: 0 var(--fv-space-3); border-bottom: 0; border-radius: var(--fv-radius-m); corner-shape: var(--fv-corner-shape);
+  transition: background-color var(--fv-motion-fast) var(--fv-ease-out);
+}
+/* Apple's separator: a hair that starts under the title, not under the date or the poster. */
+.library-ui.library-timeline .library-timeline-row::after {
+  content: ''; position: absolute; left: calc(var(--fv-space-3) + 36px + 34px + 2 * 10px); right: var(--fv-space-3); bottom: 0;
+  height: 1px; box-shadow: inset 0 calc(var(--fv-hairline-w) * -1) 0 var(--fv-separator-strong); pointer-events: none;
+}
+.library-ui.library-timeline.has-review-column .library-timeline-row::after, .library-ui.library-timeline .has-review-column .library-timeline-row::after { left: calc(var(--fv-space-3) + 36px + 34px + 2 * 12px); }
+@media (hover: hover) {
+  .library-ui.library-timeline .library-timeline-row:hover { background: var(--fv-surface-fill); }
+  .library-ui.library-timeline .library-timeline-row:hover::after { opacity: 0; }
+}
+.library-ui.library-timeline .library-timeline-row:active { background: var(--fv-surface-fill-press); }
+.library-ui.library-timeline .library-timeline-date-day { font-size: var(--fv-type-title-3); line-height: 1.1; font-weight: var(--fv-weight-bold); letter-spacing: var(--fv-tracking-title-3); font-variant-numeric: tabular-nums; }
+.library-ui.library-timeline .library-timeline-date-weekday { font-size: var(--fv-type-caption); font-weight: var(--fv-weight-medium); color: var(--text-muted); }
+.library-ui.library-timeline .library-timeline-cover { border-radius: var(--fv-radius-xs); box-shadow: none; }
+.library-ui.library-timeline .library-timeline-title { font-weight: var(--fv-weight-semibold); letter-spacing: var(--fv-tracking-headline); }
+.library-ui.library-timeline .library-timeline-year { font-weight: var(--fv-weight-regular); }
+.library-ui.library-timeline .library-timeline-review { color: var(--text-muted); }
+/* The grade: a tinted tile in its band's colour (A green, B teal, C orange, D and F red). Still the end stop. */
+.library-ui.library-timeline .library-timeline-grade {
+  justify-self: end; display: grid; place-items: center; min-width: 36px; height: 26px; padding: 0 var(--fv-space-1); box-sizing: border-box;
+  border-radius: var(--fv-radius-s); corner-shape: var(--fv-corner-shape); background: var(--fv-tone-tint-strong); color: var(--fv-tone-ink);
+  font-size: var(--fv-type-subhead); font-weight: var(--fv-weight-bold); text-align: center;
+}
+.library-ui.library-timeline .library-timeline-grade:empty { visibility: hidden; }
+.library-ui.library-timeline .library-timeline-meta-grade { color: var(--fv-tone-ink); font-weight: var(--fv-weight-bold); }
+.library-ui .library-timeline-meta-grade { --fv-tone-ink: color-mix(in srgb, var(--fv-tone, var(--fv-grey)) var(--fv-mix-ink), var(--text-normal)); }
+/* Headings: the year is a title, the month a smaller one with its count in a capsule. */
+.library-ui.library-timeline :is(h3, h4).library-timeline-year-heading { font-size: var(--fv-type-title-2); font-weight: var(--fv-weight-bold); letter-spacing: var(--fv-tracking-title-2); }
+.library-ui.library-timeline :is(h3, h4).library-timeline-month-heading { font-size: var(--fv-type-headline); font-weight: var(--fv-weight-semibold); letter-spacing: var(--fv-tracking-headline); }
+.library-ui.library-timeline .library-timeline-year-heading > .library-bases-group-count { font-size: var(--fv-type-subhead); letter-spacing: 0; }
+.library-ui.library-timeline :is(.library-timeline-month-label, .library-timeline-month-heading, .library-timeline-jump) > .library-bases-group-count {
+  display: inline-grid; place-items: center; min-width: 22px; height: 20px; margin-left: var(--fv-space-2); padding: 0 var(--fv-space-2); box-sizing: border-box; vertical-align: 1px;
+  border-radius: var(--fv-radius-pill); background: var(--fv-surface-fill); color: var(--text-muted);
+  font-size: var(--fv-type-footnote); font-weight: var(--fv-weight-semibold); letter-spacing: 0;
+}
+.library-ui.library-timeline .has-month-add > button.library-timeline-month-add { padding: 0 var(--fv-space-3); border-radius: var(--fv-radius-pill); font-size: var(--fv-type-subhead); font-weight: var(--fv-weight-medium); color: var(--text-muted); }
+@media (hover: hover) { .library-ui.library-timeline .has-month-add > button.library-timeline-month-add:hover { background: var(--fv-surface-fill); color: var(--text-normal); } }
+
+/* =====================================================================================================
+   The note header (every kind)
+   ===================================================================================================== */
+.library-ui.library-header { gap: var(--fv-space-4); margin-bottom: var(--fv-space-8); }
+.library-ui.library-header .library-header-banner { border-radius: var(--fv-radius-card) var(--fv-radius-card) 0 0; corner-shape: var(--fv-corner-shape); }
+.library-ui.library-header .library-header-banner::after { background: linear-gradient(to bottom, transparent 30%, var(--background-primary) 96%); }
+.library-ui.library-header .library-header-cover { border-radius: var(--fv-radius-m); corner-shape: var(--fv-corner-shape); box-shadow: none; }
+.library-ui.library-header .library-header-cover::after { box-shadow: none; }
+.library-ui.library-header .library-header-title { font-size: var(--fv-type-title-1); line-height: var(--fv-leading-title-1); letter-spacing: var(--fv-tracking-title-1); font-weight: var(--fv-weight-bold); }
+.library-ui.library-header .library-header-facts { margin-top: var(--fv-space-1); font-size: var(--fv-type-body); line-height: var(--fv-leading-body); }
+.library-ui.library-header .library-header-links { margin-top: var(--fv-space-1); gap: var(--fv-space-1) var(--fv-space-4); font-size: var(--fv-type-subhead); }
+/* Chips: capsules at the kit's chip height. The status chip is tinted by its status and leads with a dot of it. */
+.library-ui.library-header .library-header-chips { gap: var(--fv-space-2); }
+.library-ui.library-header .library-header-chip {
+  position: relative; height: 32px; padding: 0 var(--fv-space-3); gap: var(--fv-space-1); border: 0; box-shadow: none;
+  background: var(--fv-surface-fill); font-size: var(--fv-type-subhead); font-weight: var(--fv-weight-medium);
+  transition: transform var(--fv-motion-fast) var(--fv-ease-out), background-color var(--fv-motion-fast) var(--fv-ease-out), color var(--fv-motion-fast) var(--fv-ease-out);
+}
+.library-ui.library-header .library-header-chip.is-status:is(.is-green, .is-blue, .is-orange, .is-purple, .is-red) { background: var(--fv-tone-tint-strong); color: var(--fv-tone-ink); font-weight: var(--fv-weight-semibold); }
+.library-ui.library-header .library-header-chip.is-status:is(.is-green, .is-blue, .is-orange, .is-purple, .is-red)::before { content: ''; width: 8px; height: 8px; margin-right: var(--fv-space-half, 2px); border-radius: var(--fv-radius-pill); background: var(--fv-tone-solid); }
+.library-ui.library-header .library-header-chip.is-favorite.is-on { background: var(--fv-tone-tint-strong); color: var(--fv-tone-ink); }
+.library-ui.library-header .library-header-chip.is-favorite.is-on .lh-chip-icon { color: var(--fv-tone-solid); }
+.library-ui.library-header .library-header-chip.is-grade:not(.is-empty) { background: var(--fv-tone-tint-strong); color: var(--fv-tone-ink); font-weight: var(--fv-weight-bold); }
+.library-ui.library-header .lh-chip-icon svg, .library-ui.library-header .lh-chip-caret svg { width: var(--fv-icon-s); height: var(--fv-icon-s); }
+/* A chip that just changed lands with a small spring (it was a fade). */
+.library-ui.library-header .lh-changed { animation: fv-pop--library-ui var(--fv-motion-base) var(--fv-ease-spring); }
+/* Primary action and secondary tools */
+.library-ui.library-header .library-header-actions { gap: var(--fv-space-2); }
+.library-ui.library-header .library-header-actions:has(.library-header-tools) { row-gap: var(--fv-space-3); }
+.library-ui.library-header button.library-header-primary {
+  height: var(--fv-control-h); padding: 0 var(--fv-space-5); gap: var(--fv-space-2); border-radius: var(--fv-radius-control); corner-shape: var(--fv-corner-shape);
+  font-size: var(--fv-type-callout); font-weight: var(--fv-weight-semibold);
+  box-shadow: none;
+}
+.library-ui.library-header .lh-btn-icon svg { width: var(--fv-icon); height: var(--fv-icon); }
+.library-ui.library-header button.library-header-more { width: var(--fv-control-h); height: var(--fv-control-h); border: 0; border-radius: var(--fv-radius-control); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-fill); box-shadow: none; }
+.library-ui.library-header .library-header-tools { gap: var(--fv-space-2); }
+.library-ui.library-header .library-header-tool { height: 32px; padding: 0 var(--fv-space-3); gap: var(--fv-space-1); border: 0; box-shadow: none; background: var(--fv-surface-fill); font-size: var(--fv-type-subhead); font-weight: var(--fv-weight-medium); }
+.library-ui.library-header .library-header-tool .lh-btn-icon svg { width: var(--fv-icon-s); height: var(--fv-icon-s); }
+@media (hover: hover) {
+  .library-ui.library-header :is(.library-header-chip:not(.is-static, :disabled), .library-header-tool, .library-header-more):hover { background: var(--fv-surface-fill-hover); box-shadow: none; }
+  .library-ui.library-header .library-header-chip.is-status:is(.is-green, .is-blue, .is-orange, .is-purple, .is-red):hover { background: var(--fv-tone-soft); }
+}
+/* Progress through a show or a book: a 4 px bar in the green of something under way, on the kit's track. */
+.library-ui.library-header .lh-bar { height: 4px; background: var(--fv-goal-track); }
+.library-ui.library-header .lh-bar > div { background: var(--fv-goal-met-fill); }
+.library-ui.library-header .lh-progress-label { font-size: var(--fv-type-footnote); }
+/* Skeleton: the same shapes with the new corners. */
+.library-ui .library-header-skeleton :is(.lh-sk-cover) { border-radius: var(--fv-radius-m); }
+.library-ui .library-header-skeleton :is(.lh-sk-actions) { border-radius: var(--fv-radius-control); height: var(--fv-control-h); }
+/* Phone: recomposed. A 50-point main button with More beside it, then the tools as five tiles. */
+@container (max-width: 430px) {
+  .library-ui.library-header .library-header-chip { height: 36px; padding: 0 var(--fv-space-4); font-size: var(--fv-type-subhead); }
+  /* The capsule is 36 px; its target is 44 points. */
+  .library-ui.library-header .library-header-chip::after { content: ''; position: absolute; inset: -4px 0; }
+  .library-ui.library-header .library-header-chips { row-gap: var(--fv-space-3); }
+  .library-ui.library-header .library-header-actions .library-header-primary { min-height: var(--fv-control-h); font-size: var(--fv-type-headline); }
+  .library-ui.library-header button.library-header-more { width: var(--fv-control-h); height: var(--fv-control-h); }
+  .library-ui.library-header .library-header-tool { height: auto; min-height: 60px; padding: var(--fv-space-2) var(--fv-space-half, 2px); border-radius: var(--fv-radius-l); corner-shape: var(--fv-corner-shape); font-size: var(--fv-type-caption); }
+  .library-ui.library-header .library-header-tool .lh-btn-icon svg { width: 20px; height: 20px; }
+}
+/* =====================================================================================================
+   The Quick sheet and the log sheets
+   ===================================================================================================== */
+/* The sheet rises (phone) or settles in (Mac), once, as it opens. Transform and opacity only; its size never animates. */
+body.is-mobile .modal.library-mobile-sheet.library-ui { animation: fv-sheet-rise--library-ui var(--fv-motion-slow) var(--fv-ease-out) backwards !important; border-radius: var(--fv-radius-sheet) var(--fv-radius-sheet) 0 0; box-shadow: var(--fv-elevation-4); }
+body:not(.is-mobile) .modal.library-finish-modal.library-ui { animation: fv-enter--library-ui var(--fv-motion-base) var(--fv-ease-out) backwards; border-radius: var(--fv-radius-card); corner-shape: var(--fv-corner-shape); box-shadow: var(--fv-elevation-3); }
+body.is-mobile .modal.library-mobile-sheet.library-ui > .library-sheet-grabber::after { width: var(--fv-grabber-w); height: var(--fv-grabber-h); background: var(--fv-grabber); opacity: 1; }
+/* Sheet identity */
+.modal.library-ui .library-qs-identity { grid-template-columns: 64px minmax(0, 1fr); gap: var(--fv-space-4); }
+.modal.library-ui :is(.library-qs-art, .library-finish-art) { width: 64px; border-radius: var(--fv-radius-s); corner-shape: var(--fv-corner-shape); box-shadow: none; }
+.modal.library-ui .is-episode .library-finish-art { width: 120px; }
+.modal.library-ui .library-finish-art.is-empty { box-shadow: none; background: var(--fv-surface-fill); }
+.modal.library-ui :is(.library-qs-title, .library-finish-identity h3) { font-size: var(--fv-type-title-3); line-height: var(--fv-leading-title-3); font-weight: var(--fv-weight-semibold); letter-spacing: var(--fv-tracking-title-3); }
+.modal.library-ui :is(.library-qs-meta, .library-finish-meta) { font-size: var(--fv-type-subhead); line-height: var(--fv-leading-subhead); }
+.modal.library-ui .library-finish-item { gap: var(--fv-space-4); }
+/* The status control: Apple's segmented control. A track, and a raised thumb that slides to the chosen segment
+   (segment-motion.ts); the chosen word takes its status colour. */
+.modal.library-ui .library-segmented, .library-ui .library-segmented { padding: 2px; gap: 0; border-radius: var(--fv-radius-control); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-fill); }
+.library-ui .library-segmented .library-segment { height: var(--fv-segment-h); border-radius: var(--fv-radius-m); corner-shape: var(--fv-corner-shape); font-size: var(--fv-type-subhead); font-weight: var(--fv-weight-medium); transition: color var(--fv-motion-base) var(--fv-ease-move); }
+.is-mobile .library-ui .library-segmented .library-segment { height: 40px; }
+/* The thumb is the chosen segment's own ::before. While it slides in from the last choice it must paint outside its
+   button, so the button clips with a margin (the label still ends in an ellipsis at the button's edge). Where the
+   engine has no clip margin, the thumb wipes in inside its button, as before. */
+@supports (overflow-clip-margin: 1px) {
+  .library-ui .library-segmented .library-segment { overflow: clip; overflow-clip-margin: 400px; }
+  .library-ui .library-segmented { overflow: clip; overflow-clip-margin: 0px; }
+}
+.library-ui .library-segmented .library-segment.is-on { font-weight: var(--fv-weight-semibold); }
+.library-ui .library-segmented .library-segment.is-on::before { background: var(--fv-surface-card); box-shadow: var(--fv-elevation-thumb); }
+.theme-dark .library-ui .library-segmented .library-segment.is-on::before { background: color-mix(in srgb, var(--text-normal) 16%, var(--background-primary)); }
+.library-ui .library-segmented .library-segment.is-on:is(.is-green, .is-blue, .is-orange, .is-purple, .is-red) { color: var(--fv-tone-ink); }
+/* Groups: inset grouped lists with 16 px corners. */
+.modal.library-ui .library-finish-group :is(.setting-group, .setting-items) { border-radius: var(--fv-radius-l); corner-shape: var(--fv-corner-shape); }
+.modal.library-ui .library-finish-group .setting-item-name { font-size: var(--fv-type-callout); }
+/* A switch that is on is green, as on an iPhone. */
+.modal.library-ui .library-finish-group .checkbox-container.is-enabled { background-color: var(--fv-goal-met-fill); }
+/* Sheet action */
+.modal.library-ui .library-finish-actions button.mod-cta {
+  min-height: var(--fv-control-h); padding: 0 var(--fv-space-5); border-radius: var(--fv-radius-control); corner-shape: var(--fv-corner-shape);
+  font-size: var(--fv-type-headline); font-weight: var(--fv-weight-semibold);
+  box-shadow: none;
+}
+.modal.library-ui .library-finish-actions button:not(.mod-cta) { min-height: var(--fv-control-h); border-radius: var(--fv-radius-control); corner-shape: var(--fv-corner-shape); }
+/* =====================================================================================================
+   Now
+   ===================================================================================================== */
+.library-ui.library-now { gap: var(--fv-group-gap); padding: var(--fv-space-4); }
+.library-ui.library-now .library-now-head { align-items: center; gap: var(--fv-space-3); }
+.library-ui.library-now .library-now-head > span:first-child { font-size: var(--fv-type-title-1); line-height: var(--fv-leading-title-1); font-weight: var(--fv-weight-bold); letter-spacing: var(--fv-tracking-title-1); }
+.library-ui.library-now .library-now-section-title { margin: 0 var(--fv-space-1) var(--fv-space-2); font-size: var(--fv-type-subhead); line-height: var(--fv-leading-subhead); font-weight: var(--fv-weight-semibold); color: var(--text-muted); }
+/* Inset list with separators */
+.library-ui.library-now :is(.library-now-list, .library-now-timed-list) { border: 0; border-radius: var(--fv-radius-l); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-card); box-shadow: none; }
+.library-ui.library-now button.library-now-row { grid-template-columns: var(--fv-tile) minmax(0, 1fr); gap: var(--fv-space-3); min-height: var(--fv-row-h); padding: var(--fv-space-2) var(--fv-space-4) var(--fv-space-2) var(--fv-space-3); transition: background-color var(--fv-motion-fast) var(--fv-ease-out); }
+.library-ui.library-now :is(.library-now-row + .library-now-row, .library-now-research + .library-now-research) { border-top: 0 !important; box-shadow: inset 0 var(--fv-hairline-w) 0 var(--fv-separator); }
+.library-ui.library-now .library-now-row:hover { background: var(--fv-surface-fill) !important; }
+.library-ui.library-now .library-now-title { font-size: var(--fv-type-callout); line-height: var(--fv-leading-callout); font-weight: var(--fv-weight-semibold); letter-spacing: var(--fv-tracking-callout); }
+.library-ui.library-now .library-now-year { font-weight: var(--fv-weight-regular); }
+.library-ui.library-now .library-now-meta { margin-top: var(--fv-space-half, 2px); font-size: var(--fv-type-footnote); line-height: var(--fv-leading-footnote); }
+/* Missing artwork uses a neutral glyph. */
+.library-ui.library-now .library-now-cover { width: var(--fv-tile); border-radius: var(--fv-radius-s); corner-shape: var(--fv-corner-shape); }
+.library-ui.library-now .library-now-cover:has(> svg) { aspect-ratio: 1; border-radius: var(--fv-radius-m); background: transparent; color: var(--text-muted); }
+.library-ui.library-now .library-now-cover:has(> img) { box-shadow: none; }
+.library-ui.library-now .library-now-cover > svg { width: 20px; height: 20px; }
+.library-ui.library-now .library-now-row {
+  --fv-tone-ink: color-mix(in srgb, var(--fv-tone, var(--fv-grey)) var(--fv-mix-ink), var(--text-normal));
+  --fv-tone-tint-strong: color-mix(in srgb, var(--fv-tone, var(--fv-grey)) var(--fv-mix-tint-strong), var(--background-primary));
+  --fv-tone-track: color-mix(in srgb, var(--fv-tone, var(--fv-grey)) var(--fv-mix-track), var(--background-primary));
+  --fv-tone-solid: color-mix(in srgb, var(--fv-tone, var(--fv-grey)) var(--fv-mix-solid), var(--background-primary));
+}
+.library-ui.library-now button.library-now-see { min-height: 44px; padding: var(--fv-space-2) var(--fv-space-4); border-top: 0; box-shadow: inset 0 var(--fv-hairline-w) 0 var(--fv-separator); font-size: var(--fv-type-callout); font-weight: var(--fv-weight-medium); text-align: center; }
+.library-ui.library-now .library-now-research:has(.library-now-options) button.library-now-row { padding-right: 0; }
+.library-ui.library-now .library-now-options { color: var(--text-faint); border-radius: var(--fv-radius-pill); }
+
+/* =====================================================================================================
+   Home
+   ===================================================================================================== */
+.library-ui.library-home { display: grid; gap: var(--fv-group-gap); }
+/* Home destinations */
+.library-ui.library-home .lhm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: var(--fv-space-2); margin-top: var(--fv-space-4); padding-top: 0; border-top: 0; }
+.library-ui.library-home .lhm-tile, .library-ui.library-home .lhm-tile:first-child {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "count" "motion"; align-content: start; align-items: start; gap: 0; height: auto; min-height: 88px; margin: 0; padding: var(--fv-space-3) var(--fv-space-4);
+  border-radius: var(--fv-radius-l); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-fill); white-space: normal;
+  transition: transform var(--fv-motion-fast) var(--fv-ease-out), background-color var(--fv-motion-fast) var(--fv-ease-out);
+}
+/* Use the same inset for reading tiles as the other cards in the phone grid. */
+body.is-phone .library-ui.library-home .lhm-reading-tile { padding-block: var(--fv-space-3); }
+.library-ui.library-home .lhm-tile-name { grid-area: name; gap: var(--fv-space-1); font-size: var(--fv-type-subhead); line-height: var(--fv-leading-subhead); font-weight: var(--fv-weight-semibold); color: var(--text-normal); }
+.library-ui.library-home .lhm-tile-name svg { width: var(--fv-icon-s); height: var(--fv-icon-s); color: var(--text-normal); }
+.library-ui.library-home .lhm-tile-count { grid-area: count; font-variant-numeric: tabular-nums; justify-self: start; margin-top: var(--fv-space-1); font-size: var(--fv-type-figure); line-height: var(--fv-leading-figure); font-weight: var(--fv-weight-bold); letter-spacing: var(--fv-tracking-figure); color: var(--text-normal); }
+.library-ui.library-home .lhm-tile-motion { grid-area: motion; padding-left: 0; font-size: var(--fv-type-footnote); line-height: var(--fv-leading-footnote); font-weight: var(--fv-weight-medium); }
+.library-ui.library-home .lhm-tile-motion::before { content: none; }
+.library-ui.library-home .lhm-tile:active { transform: scale(var(--fv-press-scale)); }
+@media (hover: hover) { .library-ui.library-home .lhm-tile:hover { background: var(--fv-surface-fill-hover); } }
+@container (max-width: 560px) { .library-ui.library-home .lhm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Home's top row: the view control is the kit's segmented control; Log and Add are the hub's buttons. */
+.library-ui.library-home .fp-actions .lhm-view button.library-segment { height: calc(var(--fv-control-h) - 4px); min-height: 0; padding: 0 var(--fv-space-3); border-radius: var(--fv-radius-m); }
+/* Rows inside a Home card: Apple's inset separators and a fill on press. */
+.library-ui.library-home a.lhm-row { border-radius: var(--fv-radius-m); transition: background-color var(--fv-motion-fast) var(--fv-ease-out); }
+.library-ui.library-home .lhm-row-title { font-weight: var(--fv-weight-semibold); }
+.library-ui.library-home .lhm-row-trailing { font-weight: var(--fv-weight-bold); font-variant-numeric: tabular-nums; }
+.library-ui.library-home .lhm-bar { border-radius: var(--fv-radius-xs) var(--fv-radius-xs) var(--fd-radius-xs, 2px) var(--fd-radius-xs, 2px); }
+
+/* =====================================================================================================
+   The year pages
+   ===================================================================================================== */
+.library-ui.library-year, .library-ui .library-year { gap: var(--fv-space-4); }
+/* Best of the year: one list. The top three ranks are figures; the grade is a tile in its colour. */
+.library-ui .library-year-list { border-radius: var(--fv-radius-l); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-card); box-shadow: none; overflow: hidden; }
+.library-ui .library-year .library-year-row, .library-ui .library-year .library-year-row:first-child, .library-ui .library-year .library-year-row:last-child { border: 0; border-radius: 0; box-shadow: inset 0 calc(var(--fv-hairline-w) * -1) 0 var(--fv-separator); }
+.library-ui .library-year .library-year-row:last-child { box-shadow: none; }
+.library-ui .library-year-row.is-top .library-queue-position { font-size: var(--fv-type-figure); font-weight: var(--fv-weight-bold); letter-spacing: var(--fv-tracking-figure); }
+.library-ui .library-year .library-queue-cover { border-radius: var(--fv-radius-xs); box-shadow: none; }
+.library-ui .library-year-grade { --fv-tone: var(--fv-grey); min-width: 36px; height: 26px; padding: 0 var(--fv-space-1); display: inline-grid; place-items: center; box-sizing: border-box; border-radius: var(--fv-radius-s); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-fill); color: var(--text-normal); font-size: var(--fv-type-subhead); font-weight: var(--fv-weight-bold); }
+.library-ui .library-year-grade.is-high { --fv-tone: var(--fv-grade-a); background: var(--fv-tone-tint-strong); color: var(--fv-tone-ink); }
+.library-ui .library-year-grade.is-low { --fv-tone: var(--fv-grade-d); background: var(--fv-tone-tint-strong); color: var(--fv-tone-ink); }
+.library-ui .library-year-grade.is-empty { display: none; }
+/* Something to tidy: a warning's tint, with its one action. */
+.library-ui .library-year-banner { --fv-tone: var(--fv-orange); padding: var(--fv-space-2) var(--fv-space-2) var(--fv-space-2) var(--fv-space-4); border-radius: var(--fv-radius-l); corner-shape: var(--fv-corner-shape); background: var(--fv-tone-tint-strong); color: var(--fv-tone-ink); font-size: var(--fv-type-callout); font-weight: var(--fv-weight-medium); }
+.library-ui .library-year-banner > button { min-height: var(--fv-control-h-s); padding: 0 var(--fv-space-3); border: 0; border-radius: var(--fv-radius-m); background: var(--fv-surface-card); box-shadow: var(--fv-elevation-thumb); color: var(--text-normal); font-weight: var(--fv-weight-semibold); }
+.library-ui .library-year-tray { gap: var(--fv-space-2); padding: var(--fv-space-3) var(--fv-space-4) var(--fv-space-4); border-radius: var(--fv-radius-l); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-inset); }
+.library-ui .library-year-chip { border: 0; border-radius: var(--fv-radius-m); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-card); box-shadow: none; }
+/* Next up: the lead card, in the blue of what is coming, with the days as its figure. */
+.library-ui .library-year-next { --fv-tone: var(--fv-blue); --fv-tone-2: var(--fv-teal); padding: var(--fv-space-4); gap: var(--fv-space-4); border-radius: var(--fv-radius-card); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-card); box-shadow: var(--fv-elevation-1); }
+.library-ui .library-year-next .library-queue-cover { width: 52px; border-radius: var(--fv-radius-s); }
+.library-ui .library-year-next-when { color: var(--fv-tone-ink); font-size: var(--fv-type-footnote); }
+.library-ui .library-year-next-title { font-size: var(--fv-type-title-3); line-height: var(--fv-leading-title-3); letter-spacing: var(--fv-tracking-title-3); }
+.library-ui .library-year-count > b { font-size: var(--fv-type-figure-l); line-height: var(--fv-leading-figure-l); letter-spacing: var(--fv-tracking-figure-l); color: var(--fv-tone-ink); }
+/* The months: a card each. */
+.library-ui .library-year-months { gap: var(--fv-space-4); }
+.library-ui .library-year-month { border: 0; border-radius: var(--fv-radius-card); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-card); box-shadow: none; }
+.library-ui .library-year-pill { border-radius: var(--fv-radius-pill); font-weight: var(--fv-weight-semibold); }
+.library-ui .library-year-segmented { padding: 2px; border-radius: var(--fv-radius-control); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-fill); }
+.library-ui .library-year-segmented > button { border-radius: var(--fv-radius-m); corner-shape: var(--fv-corner-shape); }
+.library-ui .library-year-segmented > button[aria-pressed="true"] { background: var(--fv-surface-card); box-shadow: var(--fv-elevation-thumb); font-weight: var(--fv-weight-semibold); }
+
+/* =====================================================================================================
+   Empty and failed states: one line each, with the next step, on an inset ground. A grey dot for nothing
+   here, a red one for something that failed.
+   ===================================================================================================== */
+.library-ui :is(.library-bases-state, .library-year-empty, .library-recent-empty:where(:not([hidden])), .library-now-empty), .library-header-error {
+  display: flex; align-items: center; gap: var(--fv-space-3, 12px); min-height: 44px; margin: 0; padding: var(--fv-space-3, 12px) var(--fv-space-4, 16px); box-sizing: border-box;
+  border-radius: var(--fv-radius-l, 16px); background: var(--fv-surface-inset, var(--background-secondary)); color: var(--text-muted);
+  font-size: var(--fv-type-callout, 14px); line-height: var(--fv-leading-callout, 20px); text-align: start;
+}
+.library-ui :is(.library-bases-state, .library-year-empty, .library-recent-empty, .library-now-empty)::before, .library-header-error::before {
+  content: ''; flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--text-faint);
+}
+.library-header-error { color: var(--text-normal); }
+.library-header-error::before { background: var(--color-red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-red) 18%, transparent); }
+/* Loading shapes keep their final corners, and pulse. */
+.library-ui .lh-sk-cover, .library-header-skeleton .lh-sk-cover { border-radius: var(--fv-radius-m, 12px); }
+.library-header-skeleton .lh-sk-chips { height: 32px; }
+.library-header-skeleton .lh-sk-actions { height: 38px; border-radius: var(--fv-radius-control, 14px); }
+/* Inside Now's card the empty line needs no ground of its own. */
+.library-ui.library-now .library-now-empty { min-height: var(--fv-row-h); border-radius: 0; background: none; }
+
+/* =====================================================================================================
+   Judge round 1 (19 Nov)
+   ===================================================================================================== */
+/* An expanded shelf wraps into a grid and no longer scrolls, so it loses the fade at its right edge. */
+.library-ui .fp-flow.is-expanded { -webkit-mask-image: none; mask-image: none; }
+
+/* A hub with no titles: one line with the next step (dashboard-hub.ts). */
+.library-ui .library-hub-empty { display: flex; align-items: center; gap: var(--fv-space-3); min-height: 44px; margin-top: var(--fv-space-4); margin-bottom: calc(var(--fv-space-4) * -1 + var(--fv-space-2)); padding: var(--fv-space-3) var(--fv-space-4); border-radius: var(--fv-radius-l); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-inset); color: var(--text-muted); font-size: var(--fv-type-callout); line-height: var(--fv-leading-callout); }
+.library-ui .library-hub-empty::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: var(--fv-radius-pill); background: var(--text-faint); }
+
+/* Home's chart: a baseline under the bars, and a value over this month and the busiest one. */
+.library-ui.library-home .lhm-track { position: relative; }
+.library-ui.library-home .lhm-track::after { content: ''; position: absolute; left: -2px; right: -2px; bottom: 0; height: 1px; background: var(--fv-separator-strong); pointer-events: none; }
+.library-ui.library-home .lhm-track > .lhm-bar { position: relative; z-index: 1; }
+.library-ui.library-home .lhm-value { position: absolute; left: 0; right: 0; bottom: calc(var(--lhm-value-at, 0%) + 2px); z-index: 2; text-align: center; font-size: var(--fv-type-caption); line-height: var(--fv-leading-caption); font-weight: var(--fv-weight-semibold); color: var(--text-muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.library-ui.library-home .lhm-column.is-current .lhm-value { color: var(--text-normal); }
+/* Twelve empty months draw no chart; the finished list's line says what to do. */
+.library-ui.library-home .lhm-chart.is-empty { display: none; }
+
+/* On the Mac the review fields start shorter so the whole sheet fits a window 800 points tall; they grow as you type. */
+body:not(.is-mobile) .modal.library-finish-modal.library-ui .library-finish-group.is-review textarea { min-height: 64px; height: 64px; field-sizing: content; }
+/* and the sheet may use 90% of the window, so a whole log sheet shows without scrolling in a window 800 points tall. */
+body:not(.is-mobile) .modal.library-finish-modal.library-ui { max-height: 90vh; }
+/* Home's year so far: four kinds sit two by two on a phone, never three and a stray. */
+@container (max-width: 560px) { .library-ui.library-home .lhm-stats:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* White words on the accent: the kit's accent fill, a step darker than the theme's accent, so they read at AA in light
+   and dark (the theme's own accent gives white about 3.4:1 in light). */
+.fp-hub:is(.library-ui, .library-ui *) .fp-actions button.mod-cta,
+.library-ui.library-header button.library-header-primary,
+.modal.library-ui .library-finish-actions button.mod-cta,
+.modal.library-ui .library-qs-primary.mod-cta { background-color: var(--fv-accent-fill); }
+@media (hover: hover) {
+  .fp-hub:is(.library-ui, .library-ui *) .fp-actions button.mod-cta:hover,
+  .library-ui.library-header button.library-header-primary:hover,
+  .modal.library-ui .library-finish-actions button.mod-cta:hover { background-color: var(--fv-accent-fill-hover); }
+}
+
+/* The shared media hub, with the Library kit tokens. */
+body .library-ui.library-kit.mh-hub {
+  --fd-card-pad: var(--fv-card-pad); --fd-radius-l: var(--fv-radius-card); --fd-radius-m: var(--fv-radius-m); --fd-radius-s: var(--fv-radius-s);
+  --fd-control-h: var(--fv-control-h); --fd-chip-h: var(--fv-chip-h); --fd-segment-h: var(--fv-segment-h); --fd-row-h: var(--fv-row-h); --fd-tile-icon: var(--fv-tile);
+  --fd-press-scale: var(--fv-press-scale); --fd-hairline: var(--fv-hairline); --fd-border: var(--fv-separator-strong); --fd-fill: var(--fv-surface-fill); --fd-surface: var(--fv-surface-card);
+  --fd-motion-fade: var(--fv-motion-fast); --fd-motion-move: var(--fv-motion-base); --fd-motion-settle: var(--fv-motion-slow); --fd-ease: var(--fv-ease-out);
+  gap: var(--fv-group-gap);
+}
+.library-ui.mh-hub .fd-card { position: relative; isolation: isolate; border: 0; border-radius: var(--fv-radius-card); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-card); box-shadow: none; overflow: hidden; }
+.library-ui.mh-hub .mh-card > .fd-card__body { gap: var(--fv-card-gap); }
+.library-ui.mh-hub .mh-top { align-items: center; padding-bottom: 0; }
+.library-ui.mh-hub .mh-title { font-size: var(--fv-type-title-1); line-height: var(--fv-leading-title-1); font-weight: var(--fv-weight-bold); letter-spacing: var(--fv-tracking-title-1); }
+.library-ui.mh-hub .mh-facts { font-size: var(--fv-type-subhead); line-height: var(--fv-leading-subhead); font-variant-numeric: tabular-nums; }
+.library-ui.mh-hub .fd-btn:not(.fd-btn--link) { border-radius: var(--fv-radius-control); corner-shape: var(--fv-corner-shape); font-size: var(--fv-type-callout); font-weight: var(--fv-weight-semibold); }
+.library-ui.mh-hub .fd-btn--primary { box-shadow: none; }
+.library-ui.mh-hub .fd-btn .fd-icon { width: var(--fv-icon); height: var(--fv-icon); }
+@container (max-width: 520px) {
+  /* The main action sits beside its secondary when both fit; when they do not, each takes a full row. */
+  .library-ui.mh-hub .mh-actions { flex-wrap: wrap; min-width: 0; }
+  .library-ui.mh-hub .mh-actions .fd-btn { flex: 1 1 auto; min-width: 0; padding: 0 var(--fv-space-3); }
+  .library-ui.mh-hub .mh-top, .library-ui.mh-hub .mh-copy { min-width: 0; }
+}
+
+/* Shared media counts */
+.library-ui.mh-hub .mh-ledger { margin: 0; padding: 0; border-top: 0; }
+.library-ui.mh-hub .mh-counts.fd-counts { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--fv-space-2); }
+.library-ui.mh-hub .mh-counts .fd-count, .library-ui.mh-hub .mh-counts button.fd-count {
+  flex: 0 1 148px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; gap: 0; min-height: 64px; margin: 0; padding: var(--fv-space-2) var(--fv-space-4);
+  border: 0; border-radius: var(--fv-radius-l); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-fill); text-align: start;
+  transition: transform var(--fv-motion-fast) var(--fv-ease-out), background-color var(--fv-motion-fast) var(--fv-ease-out);
+}
+.library-ui.mh-hub .mh-counts .fd-count__value { font-size: var(--fv-type-figure); line-height: var(--fv-leading-figure); font-weight: var(--fv-weight-bold); letter-spacing: var(--fv-tracking-figure); color: var(--fv-tone-ink); font-variant-numeric: tabular-nums; }
+.library-ui.mh-hub .mh-counts .fd-count__label { min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; text-wrap: balance; order: 0; font-size: var(--fv-type-subhead); line-height: var(--fv-leading-subhead); font-weight: var(--fv-weight-medium); color: var(--text-muted); }
+.library-ui.mh-hub .mh-counts .fd-count.is-zero:disabled { opacity: 1; background: transparent; cursor: default; }
+.library-ui.mh-hub .mh-counts .fd-count.is-zero .fd-count__value { color: var(--text-muted); }
+.library-ui.mh-hub .mh-counts .fd-count.mh-trail { flex: 0 0 auto; min-width: 88px; margin-left: auto; margin-right: 0; background: var(--fv-surface-fill); }
+.library-ui.mh-hub .mh-counts .mh-trail .mh-trail__icon { order: 0; align-self: auto; height: var(--fv-leading-figure); width: var(--fv-icon); color: var(--text-muted); }
+@media (hover: hover) {
+  .library-ui.mh-hub .mh-counts button.fd-count:not(:disabled):hover { background: var(--fv-surface-fill-hover); }
+}
+.library-ui.mh-hub .mh-counts button.fd-count:not(:disabled):active { transform: scale(var(--fv-press-scale)); }
+@container (max-width: 440px) {
+  .library-ui.mh-hub .mh-counts.fd-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .library-ui.mh-hub .mh-counts .fd-count, .library-ui.mh-hub .mh-counts button.fd-count { min-height: 68px; border-bottom: 0; }
+  /* Three counts sit three across; four go two by two. */
+  .library-ui.mh-hub .mh-counts.fd-counts:has(> .fd-count:nth-child(4):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .library-ui.mh-hub .mh-counts.fd-counts:has(> .fd-count:nth-child(4):last-child) .fd-count:not(.mh-trail) { padding-inline: var(--fv-space-3); }
+  .library-ui.mh-hub .mh-counts .fd-count.mh-trail { grid-column: 1 / -1; display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; min-height: 44px; margin: 0; }
+  .library-ui.mh-hub .mh-counts .mh-trail .fd-count__label { color: var(--text-normal); }
+}
+/* Waiting on you: an inset grouped list. */
+.library-ui.mh-hub .mh-waiting { margin: 0; border-radius: var(--fv-radius-l); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-inset); overflow: hidden; }
+.library-ui.mh-hub .mh-waiting .fd-row { min-height: 44px; padding-inline: var(--fv-space-4); border-bottom: 0; box-shadow: inset 0 calc(var(--fv-hairline-w) * -1) 0 var(--fv-separator); }
+.library-ui.mh-hub .mh-waiting .fd-row:last-child { box-shadow: none; }
+.library-ui.mh-hub .mh-waiting .fd-row__title { font-size: var(--fv-type-callout); font-weight: var(--fv-weight-medium); color: var(--text-normal); }
+/* Sections: air instead of a rule. */
+.library-ui.mh-hub .mh-card .fd-section { margin-top: var(--fv-space-2); padding-top: 0; border-top: 0; }
+.library-ui.mh-hub .fd-section__head h4, .library-ui.mh-hub .fd-card__title h3 { font-size: var(--fv-type-title-3); line-height: var(--fv-leading-title-3); font-weight: var(--fv-weight-semibold); letter-spacing: var(--fv-tracking-title-3); }
+.library-ui.mh-hub .mh-shelf { --mh-item: 124px; gap: var(--fv-space-4); padding-block: var(--fv-space-1) var(--fv-space-2); }
+.library-ui.mh-hub .mh-shelf.is-square { --mh-item: 132px; }
+.library-ui.mh-hub .mh-shelf.is-wide { --mh-item: 216px; }
+@container (max-width: 479px) {
+  .library-ui.mh-hub .mh-shelf { --mh-item: calc((100cqi - 2 * var(--fv-space-3)) / 2.6); gap: var(--fv-space-3); }
+  .library-ui.mh-hub .mh-shelf.is-wide { --mh-item: calc((100cqi - var(--fv-space-3)) / 1.5); }
+}
+.library-ui.mh-hub .mh-shelf__art { border-radius: var(--fv-radius-m); corner-shape: var(--fv-corner-shape); box-shadow: none; transition: transform var(--fv-motion-base) var(--fv-ease-out); }
+.library-ui.mh-hub .mh-shelf.is-round .mh-shelf__art { border-radius: var(--fv-radius-pill); }
+.library-ui.mh-hub .mh-shelf__art::after { box-shadow: none; }
+.library-ui.mh-hub .mh-shelf__title { font-size: var(--fv-type-subhead); line-height: var(--fv-leading-subhead); font-weight: var(--fv-weight-semibold); }
+.library-ui.mh-hub .mh-shelf__meta { font-size: var(--fv-type-footnote); line-height: var(--fv-leading-footnote); }
+.library-ui.mh-hub .mh-shelf__bar { height: 4px; background: color-mix(in srgb, var(--background-primary) 60%, transparent); }
+.library-ui.mh-hub .mh-shelf__bar > span { background: var(--fv-goal-met-fill); }
+@media (hover: hover) { .library-ui.mh-hub .mh-shelf__item:hover .mh-shelf__art { transform: translateY(-3px); } }
+/* This year: four inset tiles. */
+.library-ui.mh-hub .mh-year .fd-stats { gap: var(--fv-space-2); margin: 0; border-top: 0; }
+.library-ui.mh-hub .mh-year .fd-stats > .fd-stat { margin: 0; padding: var(--fv-space-3) var(--fv-space-4); border: 0; border-radius: var(--fv-radius-l); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-inset); }
+.library-ui.mh-hub .mh-card > .fd-card__body > .mh-year:last-child .fd-stats { margin-bottom: 0; }
+/* A value that is a name ("The Daily Meridian") wraps inside its tile; nothing is cut off. */
+.library-ui.mh-hub .mh-year .fd-stat { min-width: 0; }
+.library-ui.mh-hub .mh-year .fd-measure { display: inline; }
+.library-ui.mh-hub .mh-year .fd-measure__value { white-space: normal; }
+.library-ui.mh-hub .mh-year .fd-stat__value { display: block; min-width: 0; overflow-wrap: anywhere; font-size: var(--fv-type-figure); line-height: var(--fv-leading-figure); font-weight: var(--fv-weight-bold); letter-spacing: var(--fv-tracking-figure); }
+.library-ui.mh-hub .mh-year .fd-stat__label, .library-ui.mh-hub .mh-year .fd-stat__note { font-size: var(--fv-type-footnote); }
+/* Find. */
+.library-ui.mh-hub .fd-field { border-radius: var(--fv-radius-control); corner-shape: var(--fv-corner-shape); }
+.library-ui.mh-hub .fd-chip { border-radius: var(--fv-radius-pill); }
+.library-ui.mh-hub .mh-group__label { font-size: var(--fv-type-headline); font-weight: var(--fv-weight-semibold); }
+.library-ui.mh-hub .mh-results .fd-row { border-bottom: 0; box-shadow: inset 0 calc(var(--fv-hairline-w) * -1) 0 var(--fv-separator); }
+.library-ui.mh-hub .mh-results .fd-row__title { font-size: var(--fv-type-callout); font-weight: var(--fv-weight-semibold); }
+.library-ui.mh-hub .mh-results .fd-row__lead { border-radius: var(--fv-radius-s); }
+.library-ui.mh-hub .mh-state { margin: 0; padding: var(--fv-space-3) var(--fv-space-4); border-top: 0; border-radius: var(--fv-radius-l); corner-shape: var(--fv-corner-shape); background: var(--fv-surface-inset); }
+
+
+/* White words on the accent: the kit's accent fill (AA in both themes). */
+.library-ui.mh-hub .fd-btn--primary { background: var(--fv-accent-fill); }
+@media (hover: hover) { .library-ui.mh-hub .fd-btn--primary:not(:disabled):hover { background: var(--fv-accent-fill-hover); } }

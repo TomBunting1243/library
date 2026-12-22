@@ -1,0 +1,486 @@
+
+
+
+
+/* Details as facts: the same label-and-value rows Credits uses. */
+.library-facts{margin:4px 0 20px}
+.library-facts dd{font-variant-numeric:tabular-nums}
+.library-facts dt a{color:var(--text-muted)}
+
+/* Episode rows (Folio Row: still, title, one meta line, then the trailing check or grade). One bordered list. */
+.library-ep-rows{display:flex;flex-direction:column;margin:8px 0 24px;border:1px solid var(--background-modifier-border);border-radius:var(--folio-radius-l);overflow:hidden}
+.library-ep-row{display:grid;grid-template-columns:128px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 14px 10px 10px;border-top:1px solid var(--background-modifier-border);cursor:var(--cursor);transition:background-color var(--folio-motion-fade) var(--folio-ease)}
+.library-ep-row:first-child{border-top:none}
+.library-ep-row.is-static{cursor:default}
+@media (hover:hover){.library-ep-row:not(.is-static):hover{background:var(--background-modifier-hover)}}
+.library-ep-row:not(.is-static):active{background:var(--background-modifier-active-hover)}
+.library-ep-row:focus-visible,.library-season-card:focus-visible{outline:2px solid color-mix(in srgb,var(--interactive-accent) 70%,transparent);outline-offset:-2px}
+.library-ep-rows .library-ep-row:is(:focus-visible,.library-keyboard :focus){outline:2px solid var(--lib-ring,var(--text-normal));outline-offset:-2px}
+.library-ep-still{width:128px;aspect-ratio:16/9;border-radius:var(--folio-radius-s);overflow:hidden;background:var(--background-modifier-hover);display:flex;align-items:center;justify-content:center;color:var(--text-faint)}
+.library-ep-still img,.library-season-image img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity var(--folio-motion-fade) var(--folio-ease)}
+.library-ep-still.is-loaded img,.library-season-image.is-loaded img{opacity:1}
+.library-ep-still.is-empty svg,.library-season-image.is-empty svg{width:22px;height:22px}
+
+.library-ep-still.is-square{width:72px;aspect-ratio:1}
+.library-ep-row:has(>.library-ep-still.is-square){grid-template-columns:72px minmax(0,1fr) auto}
+button.library-plays-more.is-row{all:unset;cursor:var(--cursor);display:block;width:100%;box-sizing:border-box;padding:12px 14px;text-align:center;color:var(--text-accent);font-size:var(--folio-type-13);border-top:1px solid var(--background-modifier-border)}
+button.library-plays-more.is-row:hover{background:var(--background-modifier-hover)}
+button.library-plays-more.is-row:focus-visible{outline:2px solid color-mix(in srgb,var(--interactive-accent) 70%,transparent);outline-offset:-2px}
+.library-ep-copy{min-width:0}
+.library-ep-title{display:flex;gap:8px;align-items:baseline;min-width:0;font-size:var(--folio-type-15);font-weight:var(--font-medium,500);line-height:1.3}
+.library-ep-title span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.library-ep-n{flex:0 0 auto;min-width:2ch;text-align:right;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.library-ep-meta{margin-top:2px;font-size:var(--folio-type-12);color:var(--text-muted);font-variant-numeric:tabular-nums}
+.library-ep-row:not(.is-play) .library-ep-meta{white-space:normal;overflow-wrap:anywhere}
+.library-ep-runtime{display:inline-block;max-width:100%}
+.library-ep-summary{margin-top:4px;font-size:var(--folio-type-13);line-height:1.4;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.library-ep-summary.is-yours{color:var(--text-normal)}
+.library-ep-tail{display:flex;align-items:center;gap:6px;color:var(--text-muted)}
+.library-ep-grade{font-size:var(--folio-type-13);font-weight:var(--font-semibold,600);color:var(--text-normal);font-variant-numeric:tabular-nums}
+
+span.library-ep-grade{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:var(--folio-radius-pill);background:var(--background-modifier-hover)}
+.library-ep-favorite svg{width:14px;height:14px}
+.library-ep-favorite.is-on{color:var(--color-pink)}
+.library-ep-favorite.is-on svg{fill:currentColor}
+.library-ep-check{display:flex}
+.library-ep-check svg{width:18px;height:18px}
+.library-ep-row.is-watched .library-ep-check{color:var(--color-green)}
+/* Keep the TV row actions in view, including an empty Grade and an unset heart. */
+.library-ep-row.is-live .library-ep-tail{gap:6px;margin-right:-6px}
+
+.library-ep-row.is-live .library-ep-tail .library-ep-action:not(.library-ep-grade){background-color:transparent;box-shadow:none}
+.library-ep-action{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:30px;height:30px;padding:0 6px;border:0;border-radius:var(--folio-radius-pill);background:transparent;box-shadow:none;color:var(--text-muted);cursor:var(--cursor);transition:transform var(--folio-motion-press) var(--folio-ease),background-color var(--folio-motion-fade) var(--folio-ease),color var(--folio-motion-fade) var(--folio-ease),opacity var(--folio-motion-fade) var(--folio-ease)}
+.library-ep-action svg{width:16px;height:16px}
+.library-ep-action.library-ep-check svg{width:20px;height:20px}
+.library-ep-action.library-ep-grade{height:24px;min-width:34px;padding:0 9px;font-size:var(--folio-type-13);color:var(--text-normal);background:var(--background-modifier-hover)}
+.library-ep-action.library-ep-grade.is-empty{font-size:var(--folio-type-12);font-weight:var(--font-medium,500);color:var(--text-muted)}
+.library-ep-action.library-ep-grade.is-prompt{color:var(--color-blue);background:color-mix(in srgb,var(--color-blue) 12%,transparent)}
+.library-ep-action.library-ep-check.is-on{color:var(--color-green)}
+.library-ep-action:not(:disabled):active{transform:scale(.97)}
+@media (hover:hover){
+  .library-ep-row.is-live .library-ep-tail .library-ep-action:not(.library-ep-grade):hover{background-color:var(--background-modifier-hover);color:var(--text-muted)}
+  .library-ep-action.library-ep-grade:hover{background:var(--background-modifier-active-hover);color:var(--text-normal)}
+  .library-ep-action.library-ep-check:not(.is-on):hover{color:var(--color-green)}
+
+
+  .library-ep-row.is-live :is(.library-ep-grade.is-empty:not(.is-prompt),.library-ep-favorite:not(.is-on),.library-ep-review){color:var(--text-muted);background-color:transparent}
+  .library-ep-row.is-live:is(:hover,:focus-within) :is(.library-ep-grade.is-empty:not(.is-prompt),.library-ep-favorite:not(.is-on),.library-ep-review){color:var(--text-muted)}
+  .library-ep-row.is-live :is(.library-ep-grade.is-empty:not(.is-prompt),.library-ep-favorite:not(.is-on),.library-ep-review):hover{color:var(--text-normal);background-color:var(--background-modifier-hover)}
+}
+.is-mobile .library-ep-row.is-live:not([data-episode-number]) :is(.library-ep-grade.is-empty:not(.is-prompt),.library-ep-favorite:not(.is-on),.library-ep-review){display:none}
+
+.is-mobile .library-ep-action::before{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+
+.library-ep-grade.is-prompt-arriving{animation:folio-arrive var(--folio-motion-fade) var(--folio-ease)}
+
+/* Keep the saved synopsis visible even before an appearance binds. On a phone grid
+   it sits below the controls; a personal excerpt keeps its original inset. */
+.is-mobile .library-ep-row[data-episode-number] .library-ep-summary:not(.is-yours){grid-column:1/-1;grid-row:3;overflow-wrap:anywhere}
+.is-mobile .library-ep-row:has(.library-ep-summary.is-yours){grid-template-rows:auto auto auto}
+.is-mobile .library-ep-row:has(.library-ep-summary.is-yours) .library-ep-still{grid-column:1;grid-row:1/span 3}
+.is-mobile .library-ep-row:has(.library-ep-summary.is-yours) .library-ep-copy{display:contents}
+.is-mobile .library-ep-row:has(.library-ep-summary.is-yours) .library-ep-title{grid-column:2;grid-row:1}
+.is-mobile .library-ep-row:has(.library-ep-summary.is-yours) .library-ep-meta{grid-column:2;grid-row:2}
+.is-mobile .library-ep-row:has(.library-ep-summary.is-yours) .library-ep-tail{grid-column:3;grid-row:1/span 2}
+.is-mobile .library-ep-row .library-ep-summary.is-yours{grid-column:2/-1;grid-row:3;margin-top:2px;font-size:var(--folio-type-13);-webkit-line-clamp:2}
+.is-mobile .library-ep-row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.library-ep-row.is-updated .library-ep-tail{animation:folio-settle var(--folio-motion-settle) var(--folio-ease)}
+
+.library-ep-row.is-upcoming .library-ep-title{color:var(--text-muted)}
+.is-mobile .library-ep-row{grid-template-columns:96px minmax(0,1fr) auto;gap:12px;padding:10px 12px 10px 10px}
+.is-mobile .library-ep-still{width:96px}
+@container (max-width: 520px){.library-ep-row{grid-template-columns:96px minmax(0,1fr) auto;gap:12px}.library-ep-still{width:96px}}
+
+.is-mobile .library-ep-row:has(>.library-ep-still.is-square){grid-template-columns:54px minmax(0,1fr) auto}
+.is-mobile .library-ep-row>.library-ep-still.is-square{width:54px}
+@container (max-width: 520px){.library-ep-row:has(>.library-ep-still.is-square){grid-template-columns:54px minmax(0,1fr) auto}.library-ep-row>.library-ep-still.is-square{width:54px}}
+
+/* Season grid (Folio poster cards: a 2:3 cover with its badge, then the title and one meta line). */
+.library-season-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:16px 12px;margin:8px 0 24px}
+.library-season-card{position:relative;min-width:0;border-radius:var(--folio-radius-m);cursor:var(--cursor)}
+
+
+.library-season-card::before{content:'';position:absolute;left:0;right:0;top:0;aspect-ratio:2/3;border-radius:var(--folio-radius-m);box-shadow:var(--shadow-s);opacity:0;transition:opacity var(--folio-motion-fade) var(--folio-ease),transform var(--folio-motion-move) var(--folio-ease);pointer-events:none}
+.library-season-poster{position:relative;aspect-ratio:2/3;border-radius:var(--folio-radius-m);overflow:hidden;background:var(--background-modifier-hover);transition:transform var(--folio-motion-move) var(--folio-ease)}
+@media (hover:hover){.library-season-card:hover .library-season-poster,.library-season-card:hover::before{transform:translateY(-2px)}.library-season-card:hover::before{opacity:1}}
+.library-season-card:active .library-season-poster{transform:scale(.97);transition-duration:var(--folio-motion-press)}
+.library-season-image{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--text-faint)}
+.library-season-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:color-mix(in srgb,var(--background-primary) 55%,transparent)}
+
+.library-season-bar>div{width:100%;height:100%;background:var(--color-green);transform:scaleX(var(--library-progress,0));transform-origin:left}
+
+.library-season-status{color:color-mix(in srgb,var(--color-green) 55%,var(--text-normal))}
+.library-season-meta-year{display:none}
+.is-mobile .library-season-meta-year{display:inline}
+.is-mobile .library-season-year{display:none}
+.library-season-count-short{display:none}.is-mobile .library-season-count{display:none}.is-mobile .library-season-count-short{display:inline}
+.is-mobile .library-season-sep{display:none}.is-mobile .library-season-meta{line-height:17px;min-height:34px}.is-mobile .library-season-status{display:block;overflow:hidden;text-overflow:ellipsis}
+.library-season-title,.library-season-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.library-season-title{margin-top:8px;font-size:var(--folio-type-14);font-weight:var(--font-semibold,600);letter-spacing:-.015em;line-height:1.3}
+.library-season-meta{margin-top:1px;font-size:var(--folio-type-12);color:var(--text-muted);font-variant-numeric:tabular-nums}
+
+
+.library-season-card{container-type:inline-size}
+body:not(.is-mobile) .library-season-meta{display:flex;min-width:0}
+body:not(.is-mobile) .library-season-meta>span{flex:none;white-space:pre}
+body:not(.is-mobile) .library-season-meta>.library-season-status{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+@container (max-width:149.98px){
+  body:not(.is-mobile) .library-season-year,body:not(.is-mobile) .library-season-count{display:none}
+  body:not(.is-mobile) .library-season-meta-year,body:not(.is-mobile) .library-season-count-short{display:inline}
+  /* As on the phone, the status takes its own line here (a 97px card can't fit "· Watched" beside "2016 · 10 eps"). */
+  body:not(.is-mobile) .library-season-meta{flex-wrap:wrap;line-height:17px;min-height:34px}
+  body:not(.is-mobile) .library-season-sep{display:none}
+  body:not(.is-mobile) .library-season-meta>.library-season-status{flex:1 0 100%}
+}
+.is-mobile .library-season-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
+
+/* Widgets arrive by fading in, never by sliding (Folio motion: row or list arrives, opacity 140ms). */
+.library-ep-rows.is-arriving,.library-season-grid.is-arriving{animation:folio-arrive var(--folio-motion-fade) var(--folio-ease) both}
+
+
+/* The summary above the first heading: one treatment whatever the template wrote (plain, all-italic or quoted). */
+.library-lede blockquote{margin:0;padding:0;border:none;color:var(--text-normal);font-style:normal}
+.library-field-summary{white-space:normal}
+.library-lede p.is-plain>em{font-style:normal}
+.library-lede.is-folded>p,.library-lede.is-folded>blockquote>p{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+button.library-lede-more{all:unset;cursor:var(--cursor);color:var(--text-accent);font-size:var(--folio-type-13);margin-top:4px}
+button.library-lede-more:hover{text-decoration:underline}
+button.library-lede-more:focus-visible{outline:2px solid color-mix(in srgb,var(--interactive-accent) 70%,transparent);outline-offset:2px;border-radius:var(--folio-radius-s)}
+.library-lede.is-folded>p,.library-lede.is-folded>blockquote>p{margin-bottom:0}
+.library-lede.is-folded{padding-bottom:12px}
+
+.library-plays.is-folded>ul>li:nth-child(n+11){display:none}
+button.library-plays-more{all:unset;cursor:var(--cursor);color:var(--text-accent);font-size:var(--folio-type-13);margin-top:4px}
+button.library-plays-more:hover{text-decoration:underline}
+button.library-plays-more:focus-visible{outline:2px solid color-mix(in srgb,var(--interactive-accent) 70%,transparent);outline-offset:2px;border-radius:var(--folio-radius-s)}
+
+
+
+.library-marginalia .jp.is-inline{height:auto}
+.library-marginalia .jp-main{flex:0 0 auto;height:auto;max-height:none;overflow:hidden}
+.library-marginalia .jp-main>*{flex:1 1 auto;min-width:0;height:auto;max-height:none;overflow:hidden}
+.library-marginalia.is-few .jp-bar,.library-marginalia.is-few .jp-facets{display:none}
+.library-ep-rows.is-reserving,.library-season-grid.is-reserving{min-height:var(--library-reserve)}
+.library-season-year{font-weight:var(--font-normal,400);color:var(--text-muted);font-variant-numeric:tabular-nums}
+.is-mobile .library-ep-watched{display:none}
+@container (max-width: 520px){.library-ep-watched{display:none}}
+/* A quoted summary reads like any other (the theme's quote styling has higher specificity than a plain class). */
+.markdown-rendered .library-lede>blockquote{margin:0;padding:0;border:none;border-inline-start:none;color:var(--text-normal);font-style:normal;background:none}
+.library-ep-rows.library-reserved.is-reserving,.library-season-grid.library-reserved.is-reserving{min-height:var(--library-reserved-height)}
+/* Inline pickers in a note (hub Find, lenses, Readwise): rows don't fade in. Reading view re-attaches sections as you
+   scroll, and a row animation would replay each time (the sheets keep it). */
+.markdown-preview-view .jp.is-inline .jp-results>*,.markdown-source-view .jp.is-inline .jp-results>*{animation:none}
+@container (max-width:340px){.library-header-progress{text-align:center}}
+
+
+
+
+.library-has-header{--h2-size:var(--folio-type-20);--h2-weight:700;--h3-size:var(--folio-type-15);--h3-weight:600;--h3-style:normal;--h4-size:1em;--h4-style:normal;--heading-spacing:1.75em;--p-spacing:1.1rem}
+.library-has-header .markdown-preview-view h2{letter-spacing:-.015em}
+.library-has-header .markdown-preview-view h3{letter-spacing:-.01em;margin-block:1.4em .5em}
+
+/* Links inside data (facts, cast, crew, companies) read as content: your text colour, an underline only on hover;
+   the external-link glyph goes (the row already says where it leads). Unresolved people keep full strength. */
+.library-has-header :is(.library-facts,.library-credits-cast,.library-credits-crew,.library-companies,.library-connections) a:is(.internal-link,.external-link){color:var(--text-normal);text-decoration:none;background-image:none;padding-inline-end:0;opacity:1;filter:none}
+.library-has-header :is(.library-credits-cast,.library-credits-crew,.library-companies,.library-connections) a:is(.internal-link,.external-link):hover{color:var(--text-accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+.library-has-header .library-facts dt a:is(.internal-link,.external-link){color:var(--text-muted)}
+.library-has-header .library-facts dt a:hover{color:var(--text-accent)}
+.library-has-header :is(.library-facts,.library-credits-cast,.library-credits-crew) a.external-link::after{display:none}
+/* Sections whose table became a Library widget take the text column, not the theme's table geometry. */
+.markdown-preview-view.markdown-preview-view .markdown-preview-sizer>div.el-table:has(>.library-plex-panel,>.library-facts,>.library-figures){padding-inline:0!important;width:var(--line-width)!important;max-width:var(--max-width)!important;margin-inline:auto!important}
+/* Connections: Minimal's > div:has(table) rule widens the whole section and adds table-drag padding.
+   Keep only this embedded table's Reading/Live Preview host on the ordinary text column. */
+.markdown-preview-view.markdown-preview-view.is-readable-line-width .markdown-preview-sizer>div:has(.library-connections-table),
+.markdown-source-view.mod-cm6.is-readable-line-width .cm-contentContainer.cm-contentContainer>.cm-content>.library-live-widget:has(.library-connections-table){width:var(--line-width,100%);max-width:var(--max-width,100%);padding-inline:0;margin-inline:auto!important}
+/* Picker covers without art: in the grid, the title on a quiet tint; in list rows, just the icon. */
+.jp-cover .jp-cover-title{display:none}
+.jp-grid .jp-cover.is-typographic{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:10px;position:relative;background:var(--background-modifier-hover)}
+.jp-grid .jp-cover.is-typographic>svg{position:absolute;right:8px;bottom:8px;width:14px;height:14px;color:var(--text-faint)}
+.jp-grid .jp-cover .jp-cover-title{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--folio-type-14);font-weight:var(--font-semibold,600);line-height:1.25;text-align:center;color:var(--text-normal)}
+.jp-grid .jp-cover .jp-cover-title,.library-poster-typo{max-width:100%;white-space:normal;overflow-wrap:break-word;hyphens:auto}
+
+
+.library-marginalia .jp-list .jp-cover:not(:has(img)){color:var(--text-faint);background:var(--background-modifier-hover)}
+
+
+.library-awards>ul{list-style:none;padding:0;margin:4px 0 16px;border:1px solid var(--background-modifier-border);border-radius:var(--folio-radius-l);overflow:hidden}
+.library-awards>ul>li.library-award{display:flex;align-items:center;gap:10px;padding:9px 14px;margin:0;border-top:1px solid var(--background-modifier-border)}
+.library-awards>ul>li.library-award:first-child{border-top:none}
+.library-awards>ul>li.library-award::marker,.library-awards>ul>li.library-award::before{content:none;display:none}
+.library-award-icon{display:flex;flex:none;width:26px;height:26px;border-radius:var(--folio-radius-m);align-items:center;justify-content:center;color:var(--text-faint);background:var(--background-modifier-hover)}
+.library-award-icon svg{width:15px;height:15px}
+.library-award.is-won .library-award-icon{color:var(--color-yellow);background:color-mix(in srgb,var(--color-yellow) 16%,transparent)}
+.library-award>a{color:var(--text-normal);text-decoration:none;font-size:var(--folio-type-15);font-weight:var(--font-medium,500)}
+.library-award>a:hover{color:var(--text-accent);text-decoration:underline}
+.library-award-result{margin-left:auto;font-size:var(--folio-type-12);color:var(--text-muted)}
+.library-award.is-won .library-award-result{color:var(--text-normal);font-weight:var(--font-semibold,600)}
+
+.library-awards-head :is(h3,h4){font-size:var(--folio-type-15);font-weight:var(--font-semibold,600)}
+
+:is(.library-awards-head,.markdown-preview-sizer>div:has(+ .library-awards)) :is(h3,h4) a.internal-link{color:var(--text-normal);text-decoration:none}
+:is(.library-awards-head,.markdown-preview-sizer>div:has(+ .library-awards)) :is(h3,h4) a.internal-link:hover{color:var(--text-normal);text-decoration:underline;text-decoration-color:var(--text-faint)}
+.library-awards .library-award>.list-bullet,.library-awards .library-award>.list-collapse-indicator{display:none}
+.library-awards .library-award a.internal-link{color:var(--text-normal);text-decoration:none;font-size:var(--folio-type-15);font-weight:var(--font-medium,500)}
+.library-awards .library-award a.internal-link:hover{color:var(--text-accent);text-decoration:underline}
+
+
+
+.library-live-widget{position:relative;margin:4px 0 8px;white-space:normal;cursor:default;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.markdown-source-view.mod-cm6.is-readable-line-width .cm-contentContainer.cm-contentContainer > .cm-content > .library-live-widget.is-boxoffice{width:var(--line-width,100%);max-width:var(--max-width,100%);padding-inline:0;margin-inline:auto!important}
+.library-live-widget.is-reserving{min-height:var(--library-reserve)}
+.library-live-widget .library-live-edit{position:absolute;top:0;right:0;z-index:2;display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;padding:14px;margin:0;opacity:.4;color:var(--text-muted);transition:opacity var(--folio-motion-fade) var(--folio-ease),transform var(--folio-motion-press) var(--folio-ease)}
+.library-live-widget .library-live-edit svg{width:16px;height:16px}
+/* Keep the editor pencil out of the first episode's Watched target. */
+.library-live-widget.is-episodes > .library-live-body{padding-right:44px}
+.is-mobile .library-live-widget.is-episodes > .library-live-body{padding:44px 0 0}
+@container (max-width:520px){.library-live-widget.is-episodes > .library-live-body{padding:44px 0 0}}
+@media (hover:hover) and (pointer:fine){.library-live-widget .library-live-edit{opacity:0}.library-live-widget:hover .library-live-edit{opacity:1}}
+.library-live-widget .library-live-edit:focus-visible{opacity:1}
+.library-live-widget .library-live-edit:active{transform:scale(.97)}
+.library-live-widget .library-ep-rows,.library-live-widget .library-season-grid,.library-live-widget .library-facts,.library-live-widget .library-awards>ul{margin-top:0}
+.library-live-widget .markdown-rendered>*:first-child{margin-top:0}
+.library-live-widget .markdown-rendered>*:last-child{margin-bottom:0}
+.library-live-widget .library-live-credits>h3{margin:12px 0 8px;font-size:var(--folio-type-15);font-weight:600;font-style:normal;letter-spacing:-.01em}
+.library-live-widget .library-live-credits:first-child>h3{margin-top:10px}
+
+.library-live-widget .library-live-credits button.library-credits-more{margin:2px 0 0}
+.library-live-widget .library-live-credits+.library-live-credits{margin-top:20px}
+.library-live-widget .library-live-credits+.library-live-credits>h3{margin-top:0}
+
+
+.library-has-header a.library-person.internal-link,.library-live-widget a.library-person.internal-link{color:var(--text-normal);font-weight:var(--font-medium,500);text-decoration:none;opacity:1;filter:none}
+.library-has-header a.library-person.internal-link:hover,.library-live-widget a.library-person.internal-link:hover{color:var(--text-accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+/* While a person's note is being made, the name dims and breathes (opacity only) and ignores further clicks. */
+a.library-person.is-making{opacity:.45!important;cursor:progress;pointer-events:none;transition:opacity var(--folio-motion-fade) var(--folio-ease)}
+a.library-person.is-making{animation:folio-pulse 1.1s ease-in-out infinite alternate}
+
+/* Editable summaries have no More control, so leave their full height to CodeMirror. */
+.markdown-source-view.is-live-preview .cm-line.library-lp-lede{font-style:normal;border:none;padding-inline-start:0}
+.markdown-source-view.is-live-preview .cm-line.library-lp-lede .cm-em{font-style:normal}
+.markdown-source-view.is-live-preview .cm-line.library-lp-lede.HyperMD-quote::before{display:none}
+
+a.library-view-highlight{display:inline-flex;align-items:center;vertical-align:-2px;margin-left:4px;color:var(--text-faint);background-image:none;padding-right:0;position:relative}
+a.library-view-highlight:is(:hover,:focus-visible){color:var(--text-accent)}
+.library-view-highlight-icon{display:inline-flex}.library-view-highlight-icon svg{width:14px;height:14px}
+.is-mobile a.library-view-highlight::before{content:'';position:absolute;inset:-15px}
+button.library-slotbox-control{display:inline-flex;align-items:center;position:relative;vertical-align:-2px;margin-left:12px;padding:0;border:0;box-shadow:none;background:none;height:auto;min-height:14px;color:var(--text-faint);font-size:13px;line-height:inherit;cursor:pointer;transition:transform 80ms,color 80ms}
+button.library-slotbox-control:is(:hover,:focus-visible){color:var(--text-accent)}
+button.library-slotbox-control.is-kept{color:var(--color-purple)}
+button.library-slotbox-control:active{transform:scale(.97)}
+.library-slotbox-icon{display:inline-flex;vertical-align:-2px}
+.library-slotbox-icon svg{width:14px;height:14px;stroke-width:2}
+.library-slotbox-tail{white-space:nowrap}
+.is-mobile button.library-slotbox-control::before{content:'';position:absolute;inset:-15px}
+.lh-fact.is-slotbox{color:var(--color-purple)}
+button.lh-fact.is-slotbox{display:inline;padding:0;background:none;border:0;box-shadow:none;height:auto;font:inherit;cursor:pointer}
+.library-slotbox-sheet{width:var(--dialog-width);max-width:var(--dialog-max-width)}
+.library-slotbox-sheet .setting-item-info{flex:0 0 auto}
+.library-slotbox-sheet .setting-item-control{flex:1;min-width:0}
+.library-slotbox-sheet .setting-item:has(input[type=text]){display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 8px}
+.library-slotbox-sheet .setting-item-control input[type=text]{width:100%;min-width:0}
+.is-mobile .library-slotbox-sheet .setting-item:has(input[type=text]){grid-template-columns:minmax(0,1fr)}
+@media (max-width:360px){
+ .is-mobile .library-slotbox-sheet .setting-item-control:has(input[type=text]){margin-inline:-8px}
+ .is-mobile .library-slotbox-sheet .setting-item-control input[type=text]{padding-inline:8px}
+}
+.library-slotbox-quote{font-size:14px;line-height:1.5;max-height:9em;overflow:auto;color:var(--text-muted);border-left:1px solid var(--slotbox-quote-colour,var(--blockquote-border-color));padding-left:12px;margin:0 0 16px;white-space:pre-wrap}
+.library-slotbox-sheet .setting-item.library-slotbox-thought{display:block;padding-block:0;transition:background-color var(--folio-motion-fade) var(--folio-ease)}
+.library-slotbox-thought:focus-within{background-color:var(--background-modifier-hover)}
+.library-slotbox-thought textarea{display:block;box-sizing:border-box;width:100%;min-height:96px;max-height:240px;margin:0;padding:12px 0;border:0;border-radius:0;background:transparent;box-shadow:none;resize:none;overflow-y:auto;field-sizing:content;line-height:1.5}
+body .modal.library-slotbox-sheet .library-slotbox-thought textarea:is(:hover,:focus,:focus-visible){outline:none;box-shadow:none;background:transparent}
+.library-slotbox-sheet .library-sheet-group{margin-top:12px}
+/* Keep the folder focus ring clear of the label and path, including in mobile setting groups. */
+body .modal.library-slotbox-sheet .library-finish-group.library-sheet-group .setting-item.library-slotbox-folder{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--fd-space-2,8px);padding-block:var(--fd-space-3,12px)}
+.library-slotbox-sheet .library-slotbox-folder .setting-item-info{padding:0}
+.library-slotbox-sheet .library-slotbox-folder .setting-item-control{display:flex;gap:var(--fd-space-2);align-items:center}
+.library-slotbox-sheet .library-slotbox-folder select{flex:1;min-width:0;max-width:100%}
+.library-slotbox-sheet .library-slotbox-destination{overflow-wrap:anywhere;white-space:pre-wrap;color:var(--text-muted);font-size:var(--fd-type-13)}
+.is-mobile .library-slotbox-sheet .library-slotbox-folder select{font-size:16px;min-height:var(--fd-target)}
+.library-slotbox-error{color:var(--text-error);font-size:13px}
+.is-mobile .library-slotbox-sheet :is(input,textarea){font-size:16px}
+.is-mobile .library-slotbox-sheet .mod-cta{width:100%;min-height:44px}
+@media(prefers-reduced-motion:reduce){button.library-slotbox-control,.library-slotbox-sheet .setting-item.library-slotbox-thought{transition:none}}
+
+
+.workspace-leaf-content[data-type=markdown] .markdown-source-view.is-live-preview .cm-line.cm-active.library-lp-lead{background-color:transparent;box-shadow:none}
+
+.jp .jp-card:is(:hover,:focus-within) .jp-name{color:var(--text-normal);text-decoration:none}
+.jp .jp-card:is(:hover,:focus-within) .jp-meta{color:var(--text-muted);text-decoration:none}
+
+/* Phone episode swipe: an absolute answer behind the unchanged row. */
+.is-mobile .library-ep-rows{position:relative}
+.is-mobile .library-ep-row{touch-action:pan-y}
+.library-ep-row.is-swiping{position:relative;z-index:1;background:var(--background-primary);transition:none}
+.library-ep-row.is-swipe-returning{transition:transform 180ms var(--folio-ease)}
+.library-ep-swipe{position:absolute;left:0;right:0;display:flex;align-items:center;gap:8px;padding-left:16px;font-size:var(--folio-type-13);font-weight:500;pointer-events:none;background:color-mix(in srgb,var(--color-green) 20%,var(--background-primary));color:var(--text-normal);transition:background-color 80ms,color 80ms}
+.library-ep-swipe.is-armed{background:var(--color-green);color:var(--text-normal)}
+.theme-dark .library-ep-swipe.is-armed:not(.is-unwatch){color:var(--background-primary)}
+.library-ep-swipe.is-unwatch{background:var(--background-modifier-hover);color:var(--text-normal)}
+.library-ep-swipe.is-unwatch.is-armed{background:var(--background-modifier-border-hover);color:var(--text-normal)}
+.library-ep-row.is-swipe-reduced{z-index:0;transform:none;transition:none}
+.library-ep-swipe.is-swipe-reduced{z-index:1;transition:none}
+.library-ep-marks{display:flex;align-items:center;gap:6px}
+.library-ep-marks:empty{display:none}
+@media (max-width:430px){
+ .is-mobile .library-ep-row:not(.is-play){grid-template-columns:100px minmax(0,1fr) max-content auto;gap:2px 8px}
+ .is-mobile .library-ep-row:not(.is-play) .library-ep-still{grid-column:1;grid-row:1/span 2}
+ .is-mobile .library-ep-row:not(.is-play):has(>.library-ep-still.is-square){grid-template-columns:58px minmax(0,1fr) max-content auto}
+ .is-mobile .library-ep-row:not(.is-play):has(.library-ep-summary.is-yours) .library-ep-still{grid-row:1/span 3}
+ .is-mobile .library-ep-row:not(.is-play) :is(.library-ep-copy,.library-ep-tail){display:contents}
+ .is-mobile .library-ep-row:not(.is-play) .library-ep-title{grid-column:2/4;grid-row:1}
+ .is-mobile .library-ep-row:not(.is-play) .library-ep-meta{grid-column:2;grid-row:2;min-width:0}
+ .is-mobile .library-ep-row:not(.is-play) .library-ep-marks{grid-column:3;grid-row:2;justify-self:end}
+ .is-mobile .library-ep-row:not(.is-play) .library-ep-check{grid-column:4;grid-row:1/3}
+ .is-mobile .library-ep-row:not(.is-play) .library-ep-summary.is-yours{grid-column:2/-1;grid-row:3}
+ .is-mobile .library-ep-row:not(.is-play) .library-ep-grade{height:24px;padding:0 6px;min-width:0;border-radius:0;background:transparent;font-size:var(--folio-type-12);font-weight:var(--font-semibold,600);color:var(--text-muted)}
+ .is-mobile .library-ep-row:not(.is-play) .library-ep-grade.is-prompt{color:var(--color-blue);background:transparent}
+}
+
+/* TV actions use real hit areas. The episode footer sits below the text in a narrow pane.
+   Podcast and video rows retain their own compact controls. */
+:is(.library-ep-row[data-episode-number], .library-season-card) .library-guide-extra,
+.library-season-sep:has(+ .library-guide-extra) { display: none; }
+.library-ep-rows:not(.library-plays-rows) .library-ep-row.is-live[data-episode-number] {
+  & button.library-ep-review { font-size: var(--folio-type-13); font-weight: var(--font-medium); }
+  & button.library-ep-action { padding-inline: var(--fv-space-1, 4px); box-shadow: none; }
+  & button.library-ep-action::before { content: none; }
+  & button.library-ep-favorite.is-on { color: var(--color-pink); }
+  & .library-ep-marks { flex-wrap: wrap; justify-content: flex-end; }
+  & button.library-ep-grade { min-width: 44px; }
+  .is-mobile & button.library-ep-action { min-width: 44px; min-height: 44px; }
+}
+
+/* An episode guide can paint before its appearance binds. Size the plain
+   fallback to the pane, not the viewport, and keep every action in the row. */
+.library-ep-rows:not(.library-plays-rows):not(:where(
+  [data-folio-appearance], [data-folio-appearance] *,
+  [data-library-plain], [data-library-plain] *, .markdown-source-view:not(.is-live-preview) *
+)) {
+  container: tv-fallback / inline-size;
+  & .library-ep-row[data-episode-number]:not(.is-play) {
+    & .library-ep-title span:last-child { white-space: normal; overflow-wrap: anywhere; }
+    @container tv-fallback (max-width: 520px) {
+      grid-template-columns: clamp(56px, 22cqi, 80px) minmax(0, 1fr);
+      gap: var(--fv-space-1, 4px) var(--fv-space-3, 12px);
+      & .library-ep-still { grid-area: 1 / 1 / 3; width: 100%; }
+      & .library-ep-copy, & .library-ep-marks { display: contents; }
+      & .library-ep-title { grid-area: 1 / 2; align-self: end; }
+      & .library-ep-n { min-width: 0; }
+      & .library-ep-meta { grid-area: 2 / 2; align-self: start; margin: 0; }
+      & .library-ep-summary { grid-area: 3 / 1 / auto / -1; }
+      & .library-ep-tail {
+        grid-area: 4 / 1 / auto / -1;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        margin: 0;
+        gap: var(--fv-space-1, 4px);
+      }
+      & .library-ep-review { margin-inline-end: auto; }
+    }
+  }
+}
+
+/* On a show, the poster and text still open the season. Its actions have a separate row. */
+.library-season-grid:has(.library-season-action) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 272px), 1fr));
+}
+.library-season-card .library-season-actions {
+  grid-area: 3 / 1 / auto / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--fv-space-1, 4px);
+  &:empty { display: none; }
+  /* Let Review use two lines at larger text sizes before moving a whole action. */
+  .is-mobile & button.library-season-review {
+    flex: 1 1 min-content;
+    max-width: max-content;
+    text-align: start;
+  }
+  @container (width < 264px) {
+    .is-mobile &:has(> :nth-child(4)) {
+      column-gap: 0;
+      & button.library-season-review { padding-inline-end: 0; }
+    }
+  }
+  & button.library-season-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--fv-space-1, 4px);
+    min-width: 36px;
+    min-height: 36px;
+    height: auto;
+    padding: 0 var(--fv-space-1, 4px);
+    border: 0;
+    border-radius: var(--folio-radius-m);
+    background: transparent;
+    box-shadow: none;
+    color: var(--lib-quiet, var(--text-muted));
+    font-size: var(--folio-type-13);
+    font-weight: var(--font-medium);
+    cursor: var(--cursor);
+    & svg { width: 16px; height: 16px; flex: none; }
+    &.library-season-review { margin-inline-end: auto; white-space: normal; }
+    &.library-season-grade { font-variant-numeric: tabular-nums; }
+    &.library-season-grade:has(.library-visually-hidden) {
+      font-weight: var(--font-semibold);
+      color: var(--text-normal);
+      background-color: var(--background-modifier-hover);
+    }
+    &.library-season-check svg { width: 20px; height: 20px; }
+    &.library-season-favorite[aria-pressed=true] { color: var(--color-pink); }
+    &.library-season-favorite[aria-pressed=true] svg { fill: currentColor; }
+    @media (hover:hover) { &:hover { background-color: var(--background-modifier-hover); } }
+    .is-mobile & { min-width: 44px; min-height: 44px; }
+  }
+}
+@container (max-width: 288px) {
+  .library-season-card .library-season-actions button.library-season-review svg { display: none; }
+}
+/* Design 1 fix 5: a run of blank lines reads as one gap, as in Reading; the lead run under the header reads
+   as none. The cursor's line keeps its height, so typing into a gap still works. */
+.markdown-source-view.is-live-preview .cm-line.library-lp-gap:not(.cm-active){height:0;min-height:0;padding-block:0;overflow:hidden;border:0}
+
+/* Generated movie history in Reading view and Live Preview. */
+:is(.table-wrapper, .el-table, .markdown-rendered):has(> table.library-rewatches) {
+  container: library-rewatches / inline-size;
+  width: 100%;
+  min-width: 0;
+}
+@container library-rewatches (max-width: 460px) {
+  .markdown-rendered table.library-rewatches {
+    display: block;
+    width: 100%;
+    margin-block: 0;
+    & > thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & > tbody { display: block; }
+    & > tbody > tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) fit-content(35%);
+      gap: 4px 12px;
+      padding-block: 12px;
+      border-bottom: 1px solid var(--background-modifier-border);
+    }
+    & > tbody > tr > td {
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      overflow-wrap: anywhere;
+      white-space: normal;
+      background: transparent;
+    }
+    & > tbody > tr > td:first-child { font-weight: var(--font-semibold); }
+    & > tbody > tr > td:nth-child(2) { text-align: end; font-weight: var(--font-semibold); }
+    & > tbody > tr > td:nth-child(3) { color: var(--text-muted); }
+    & > tbody > tr > td:nth-child(n+3) { grid-column: 1 / -1; }
+  }
+}

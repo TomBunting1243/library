@@ -1,0 +1,42 @@
+.library-more-like.library-ui { margin-top: 20px; height: 226px; min-width: 0; max-width: 100%; overflow: hidden; }
+.library-more-like-heading { height: 44px; display: flex; align-items: center; gap: 12px; }
+.library-more-like-title { font-size: var(--folio-type-18); font-weight: 600; color: var(--text-normal); }
+.library-more-like-count { font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.library-more-like-options.clickable-icon { margin-left: auto; width: 44px; height: 44px; flex-shrink: 0; }
+.library-more-like-scroller { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; max-width: 100%; }
+.library-more-like-scroller::-webkit-scrollbar { display: none; }
+.library-more-like-card.library-more-like-card { padding: 0; border: 0; box-shadow: none; background: none; color: var(--text-normal); height: 182px; width: 96px; flex: 0 0 96px; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; text-align: left; scroll-snap-align: start; transition: transform 80ms; }
+.library-more-like-card:active { transform: scale(0.97); }
+.library-more-like-cover { position: relative; display: block; width: 96px; height: 144px; flex: 0 0 144px; border: 1px solid var(--background-modifier-border); border-radius: 6px; overflow: hidden; background: var(--background-secondary); box-sizing: border-box; }
+.library-more-like-cover.is-placeholder { flex: 0 0 96px; }
+.library-more-like-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.library-more-like-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-muted); }
+.library-more-like-name { margin-top: 4px; font-size: 13px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library-more-like-year { min-height: 16px; flex-shrink: 0; font-size: 12px; line-height: 16px; color: var(--text-muted); white-space: nowrap; }
+.library-more-like-add { position: absolute; bottom: 4px; right: 4px; width: 24px; height: 24px; border-radius: 999px; background: color-mix(in srgb, var(--background-primary) 85%, transparent); color: var(--text-muted); display: grid; place-items: center; }
+.library-more-like-add svg { width: 16px; height: 16px; }
+.library-more-like-cover img.is-first-load { animation: library-more-like-appear 120ms ease-out; }
+@keyframes library-more-like-appear { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 600px) {
+    .library-more-like.library-ui { height: 214px; }
+    .library-more-like-card.library-more-like-card { width: 88px; flex-basis: 88px; height: 170px; }
+    .library-more-like-cover { width: 88px; height: 132px; flex-basis: 132px; }
+    .library-more-like-cover.is-placeholder { flex-basis: 88px; }
+}
+.is-mobile .library-more-like.library-ui { height: 214px; }
+.is-mobile .library-more-like-card.library-more-like-card { width: 88px; flex-basis: 88px; height: 170px; }
+.is-mobile .library-more-like-cover { width: 88px; height: 132px; flex-basis: 132px; }
+.is-mobile .library-more-like-cover.is-placeholder { flex-basis: 88px; }
+@media (prefers-reduced-motion: reduce) {
+    .library-more-like-card.library-more-like-card { transition: none; }
+    .library-more-like-cover img.is-first-load { animation: none; }
+}
+
+.library-more-like.is-empty > * { visibility: hidden; }
+
+.library-live-widget.is-more-like { margin: 0; display: flow-root; }
+.library-live-widget.is-more-like:not(:has(.library-more-like)) { display: none; }
+
+.is-mobile .library-more-like-card { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.library-ui button.library-more-like-card:focus-visible, body.library-keyboard .library-ui button.library-more-like-card:focus { outline: none; }
+.library-ui button.library-more-like-card:focus-visible .library-more-like-cover, body.library-keyboard .library-ui button.library-more-like-card:focus .library-more-like-cover { outline: 2px solid color-mix(in srgb, var(--interactive-accent) 70%, transparent); outline-offset: -2px; }

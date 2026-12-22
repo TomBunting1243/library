@@ -1,0 +1,240 @@
+
+
+
+.modal.library-quick-sheet .modal-title:empty{display:none}
+.modal.library-quick-sheet .modal-content{display:flex;flex-direction:column;gap:12px}
+.modal.library-quick-sheet>.modal-content:focus-visible,body.library-keyboard .modal.library-quick-sheet>.modal-content:focus{outline:none}
+.library-qs-identity{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;padding-right:32px}
+.library-qs-art{width:56px;aspect-ratio:2/3;border-radius:var(--folio-radius-m);overflow:hidden;background:var(--background-modifier-hover);display:grid;place-items:center;color:var(--text-muted)}
+.library-qs-art>img{width:100%;height:100%;object-fit:cover;display:block}.library-qs-art>svg{width:20px;height:20px}
+.library-qs-title{font-size:var(--folio-type-18);font-weight:600;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.library-qs-year{font-weight:400;color:var(--text-muted)}
+.library-qs-meta{margin-top:4px;font-size:var(--folio-type-13);color:var(--text-muted);overflow-wrap:anywhere}
+
+.library-qs-summary{margin:0;font-size:var(--folio-type-13);line-height:1.5;overflow-wrap:anywhere}
+
+/* Segmented status: one tap, every state visible; the chosen segment takes its status tone. */
+.library-segmented{display:flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:var(--folio-radius-m);background:var(--background-modifier-hover)}
+.library-segmented .library-segment{flex:1 1 0;min-width:0;height:36px;padding:0 8px;border:0;box-shadow:none;background:transparent;border-radius:var(--folio-radius-s);font-size:var(--folio-type-13);font-weight:500;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Host button display rules can override the browser's hidden attribute. */
+.library-quick-sheet .library-segmented button.library-segment[hidden]{display:none}
+/* The thumb is the button's ::before, so a change slides it to its new place under the labels (segment-motion.ts). */
+.library-segmented .library-segment{position:relative;isolation:isolate}
+.library-segmented .library-segment.is-on{color:var(--text-normal)}
+.library-segmented .library-segment.is-on::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--background-primary);box-shadow:var(--folio-shadow-thumb)}
+.library-segmented .library-segment.is-on.is-green{color:color-mix(in srgb,var(--color-green) 65%,var(--text-normal))}
+.library-segmented .library-segment.is-on.is-blue{color:color-mix(in srgb,var(--color-blue) 65%,var(--text-normal))}
+.library-segmented .library-segment.is-on.is-orange{color:color-mix(in srgb,var(--color-orange) 65%,var(--text-normal))}
+.library-segmented .library-segment.is-on.is-purple{color:color-mix(in srgb,var(--color-purple) 65%,var(--text-normal))}
+.library-segmented .library-segment.is-on.is-red{color:color-mix(in srgb,var(--color-red) 65%,var(--text-normal))}
+.theme-dark .library-segmented .library-segment.is-on::before{background:var(--background-secondary-alt,var(--background-primary))}
+.is-mobile .library-segmented .library-segment{height:44px}
+@media(max-width:480px){.library-segmented:has(> .library-segment:nth-of-type(5)) .library-segment{flex:1 1 calc(33.333% - 2px)}}
+/* Wrap a long status before reducing the label or the tap target. */
+.modal.library-quick-sheet .library-segmented .library-segment{height:auto;min-height:36px;white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding-block:5px}
+.is-mobile .modal.library-quick-sheet .library-segmented .library-segment{min-height:44px}
+.modal.library-quick-sheet .library-segmented .library-segment:focus-visible{outline-offset:-2px}
+/* Give the longer first status extra space until the track needs two equal rows. */
+.modal.library-quick-sheet:not(.library-mobile-sheet,.library-seen) .library-segmented:has(> .library-segment:nth-child(6 of .library-segment:not([hidden])):last-child) {
+  container-type: inline-size;
+  & > .library-segment { padding-inline: 6px; }
+  @container (width >= 27em) {
+    & > .library-segment:nth-child(1 of .library-segment:not([hidden])) { flex-grow: 1.4; }
+  }
+  @container (width < 27em) {
+    & > .library-segment { flex: 1 1 calc(33.333% - 2px); min-height: 36px; }
+  }
+}
+.modal.library-quick-sheet:not(.library-seen)[data-folio-appearance="obsidian"] .library-segmented .library-segment {
+  border-radius: 7px;
+  &.is-on { color: var(--text-normal); font-weight: 600; }
+  &.is-on::before {
+    background: var(--background-primary);
+    box-shadow: inset 0 0 0 1px var(--background-modifier-border);
+  }
+  .theme-dark &.is-on::before { background: color-mix(in srgb, var(--text-normal) 16%, var(--background-primary)); }
+  &:focus-visible { outline: 2px solid var(--personal-ring,var(--text-normal)); outline-offset: -3px; }
+}
+@media(forced-colors:active){.library-segmented .library-segment.is-on{outline:2px solid Highlight;outline-offset:-2px}}
+@media(max-width:340px){
+ .library-segmented .library-segment{padding-inline:4px}
+ .library-segmented:has(> .library-segment:nth-of-type(4)):not(:has(> .library-segment:nth-of-type(5))) .library-segment{flex:1 1 calc(50% - 2px)}
+}
+@media(hover:hover){.library-segmented .library-segment:not(.is-on):hover{color:var(--text-normal)}}
+
+/* Polish 36: one native group, like the Log sheets, with one row height: 44 on the desk, 52 on the phone. A row that holds
+   a value is a name and a control; a row that acts is a coloured verb. */
+.library-qs-group{--setting-items-padding-x:16px;--setting-items-padding-y:0px}
+.is-mobile .library-qs-group{--setting-items-padding-y:4px}
+.is-mobile .library-qs-group .setting-item{min-height:52px}
+
+.library-qs-group .setting-item[hidden]{display:none}
+.library-qs-group .setting-item-info{padding-block:12px}
+.library-qs-group .setting-item-name{font-size:var(--folio-type-14);line-height:20px}
+.library-qs-group .setting-item-control:empty{display:none}
+/* The playlist host takes no box, and its first row keeps the group's divider. */
+.library-qs-playlists{display:contents}
+.modal .library-qs-group .library-qs-playlists>.setting-item:first-child::before{content:""}
+.library-qs-group .setting-item[hidden]+.setting-item::before{content:none}
+/* Keep the Quick note label above the growing field, including when a saved note loads. */
+.library-qs-group .setting-item.library-qs-note{display:block;transition:background-color var(--folio-motion-fade) var(--folio-ease)}
+.library-qs-group .library-qs-note:focus-within{background-color:var(--background-modifier-hover)}
+.library-qs-group .library-qs-note .setting-item-info{padding-bottom:0;font-weight:var(--font-medium,500)}
+.library-qs-note .library-quick-note-input{display:block;box-sizing:border-box;width:100%;min-height:0;margin:0;max-height:240px;padding:12px 0;border:0;border-radius:0;background:transparent;box-shadow:none;resize:none;overflow-y:auto;field-sizing:content;font-size:var(--folio-type-14);line-height:20px}
+.library-qs-note .library-quick-note-input:disabled{opacity:1;cursor:default}
+body .modal.library-quick-sheet .library-qs-note .library-quick-note-input:is(:hover,:focus,:focus-visible){box-shadow:none;background:transparent}
+.modal.library-quick-sheet .library-qs-group .setting-item.library-qs-note .library-quick-note-input:focus-visible{outline:2px solid var(--personal-ring,var(--text-normal));outline-offset:-2px}
+.is-mobile .library-qs-note .library-quick-note-input{padding:10px 0;line-height:24px}
+.library-qs-add-playlist .setting-item-name{color:var(--text-accent)}
+.library-qs-group :is(.library-qs-add-playlist,.library-qs-delete){cursor:pointer;transition:background-color var(--folio-motion-fade) var(--folio-ease),opacity var(--folio-motion-press) var(--folio-ease)}
+.library-qs-group :is(.library-qs-add-playlist,.library-qs-delete):active{opacity:.6}
+@media(hover:hover){body:not(.is-mobile) .library-qs-group :is(.library-qs-add-playlist,.library-qs-delete):hover{background-color:var(--background-modifier-hover)}}
+.modal.library-quick-sheet .setting-item[tabindex]:focus-visible,body.library-keyboard .modal.library-quick-sheet .setting-item[tabindex]:focus{outline-offset:-2px;border-radius:var(--folio-radius-l)}
+.library-qs-delete .setting-item-name{color:var(--text-error)}
+
+.modal.library-quick-sheet .library-finish-actions{margin-top:4px}
+.is-mobile .modal.library-quick-sheet .library-qs-primary{flex:1;min-height:44px;font-size:var(--folio-type-15)}
+
+
+
+
+.is-mobile .modal .library-qs-group .setting-item:not(.library-qs-note){flex-direction:row;flex-wrap:nowrap;align-items:center;gap:12px}
+.is-mobile .modal .library-qs-group .setting-item:not(.library-qs-note) .setting-item-info{flex:1 1 auto;min-width:0;margin:0;align-self:center}
+.is-mobile .modal .library-qs-group .setting-item:not(.library-qs-note) .setting-item-control{flex:0 0 auto;width:auto;margin-top:0;justify-content:flex-end}
+/* A visible Status precedes the optional rows, so the next visible row still needs its divider. */
+.modal.library-ui.library-quick-sheet.library-mobile-sheet:not(.library-seen) .library-qs-group {
+  & .library-qs-status ~ .setting-item[hidden] + .setting-item::before { content: ""; }
+
+  /* Measure the label and control before wrapping, then cap each at the row width. */
+  & .setting-item:is(.library-qs-status, .library-qs-platform, .library-qs-length) {
+    flex-wrap: wrap;
+    row-gap: 0;
+    min-height: 52px;
+    & .setting-item-info { flex: 1 1 max-content; max-width: 100%; }
+    & .setting-item-control { flex: 0 1 max-content; max-width: 100%; margin-inline-start: auto; }
+    & select.dropdown {
+      width: max-content;
+      max-width: 100%;
+      min-width: 44px;
+      min-height: 44px;
+      color: var(--text-normal);
+      text-align: end;
+      background-color: transparent;
+      box-shadow: none;
+    }
+  }
+  /* Keep the lookup button whole. Only Hours yields space after wrapping. */
+  & .setting-item.library-qs-length .setting-item-control {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 8px;
+    & input[type="number"] { box-sizing: border-box; width: max(96px,6em); min-width: 0; max-width: 100%; }
+    & button { width: max-content; padding-inline: 12px; white-space: nowrap; }
+  }
+}
+/* Quick dates span a second line; counter the group's single-line mobile value rows only here. */
+.modal.library-quick-sheet .library-qs-group .setting-item.library-qs-finish-date.has-quick-dates{flex-wrap:wrap;row-gap:0}
+.is-mobile .modal .library-qs-group .dropdown{width:auto;min-height:44px}
+.is-mobile .modal.library-quick-sheet{display:flex;flex-direction:column;overflow:hidden;max-height:calc(var(--library-qs-viewport,100%) - env(safe-area-inset-top,0px));margin-bottom:var(--library-qs-lift,0px)}
+.is-mobile .modal.library-quick-sheet .modal-content{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-bottom:76px}
+.is-mobile .library-qs-identity{position:relative;padding-right:52px}
+.is-mobile .library-qs-identity>.modal-header-button{position:absolute;top:0;right:0;margin:0}
+.is-mobile .modal.library-quick-sheet .library-finish-actions{position:sticky;bottom:0;z-index:2;margin-top:auto;padding-top:12px;background:var(--modal-background,var(--background-primary))}
+
+
+.is-mobile :is(.library-poster,.fp-flow-item){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+
+
+
+
+
+
+.library-poster,.fp-flow-item{position:relative}
+.library-card-more{position:absolute;top:6px;right:6px;z-index:1;width:28px;height:28px;padding:0;border:0;border-radius:var(--folio-radius-pill);display:grid;place-items:center;background:color-mix(in srgb,var(--background-primary) 82%,transparent);color:var(--text-normal);box-shadow:none;cursor:pointer;transition:background-color var(--folio-motion-fade) var(--folio-ease),color var(--folio-motion-fade) var(--folio-ease),transform var(--folio-motion-press) var(--folio-ease)}
+.library-card-more>svg{width:16px;height:16px}
+.library-poster{container:library-poster / inline-size}
+.library-card-queue{position:absolute;top:6px;left:6px;z-index:1;height:28px;padding:0 8px 0 6px;border:0;border-radius:var(--folio-radius-pill);display:flex;align-items:center;justify-content:center;gap:3px;background:color-mix(in srgb,var(--background-primary) 82%,transparent);color:var(--text-normal);box-shadow:none;cursor:pointer;font-size:var(--folio-type-11);font-weight:500;transition:background-color var(--folio-motion-fade) var(--folio-ease),color var(--folio-motion-fade) var(--folio-ease),transform var(--folio-motion-press) var(--folio-ease)}
+.library-card-queue>svg{width:12px;height:12px;flex:none}
+.library-card-queue.is-busy{opacity:.6}
+@container library-poster (max-width:119px){
+ .library-card-queue{width:28px;padding:0;gap:0}
+ .library-card-queue-word{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+}
+
+.library-queue-row .library-card-more{position:static;width:44px;height:44px;background:transparent;color:var(--text-faint);justify-self:center}
+@media(hover:hover){
+ body:not(.is-mobile) :is(.library-poster,.fp-flow-item) :is(.library-card-more,.library-card-queue){background:color-mix(in srgb,var(--background-primary) 64%,transparent);color:var(--text-muted)}
+ body:not(.is-mobile) :is(.library-poster,.fp-flow-item):is(:hover,:focus-visible,:has(:focus-visible)) :is(.library-card-more,.library-card-queue){background:color-mix(in srgb,var(--background-primary) 88%,transparent);color:var(--text-normal)}
+ body:not(.is-mobile) :is(.library-poster,.fp-flow-item) :is(.library-card-more,.library-card-queue):hover{background:var(--background-primary)}
+ body:not(.is-mobile) :is(.library-poster,.fp-flow-item):hover :is(.library-card-more,.library-card-queue){transform:translateY(-2px)}
+ body:not(.is-mobile) :is(.library-poster,.fp-flow-item):hover :is(.library-card-more,.library-card-queue):active{transform:translateY(-2px) scale(.97)}
+ body:not(.is-mobile) .library-queue-row:is(:hover,:has(:focus-visible)) .library-card-more{color:var(--text-muted)}
+ body:not(.is-mobile) .library-queue-row .library-card-more:is(:hover,:focus-visible){background:var(--background-modifier-hover);color:var(--text-normal)}
+}
+.is-mobile .library-card-more{width:44px;height:44px;top:0;right:0;border:6px solid transparent;background-clip:padding-box}
+.is-mobile .library-card-queue{box-sizing:border-box;min-width:44px;height:44px;top:0;left:0;border:6px solid transparent;background-clip:padding-box}
+.is-mobile .library-queue-row .library-card-more{width:44px;height:44px;border:0}
+.library-queue-row:has(.library-card-more):has(.library-queue-handle){grid-template-columns:22px 34px minmax(0,1fr) 44px 44px}
+
+/* Done replaces the label in the same button footprint; normal primaries keep their existing sizing. */
+.library-qs-primary.is-done{box-sizing:border-box;min-inline-size:var(--library-qs-primary-width,auto)}
+
+/* The embedded Seen body uses the Quick sheet's existing groups. */
+.library-seen .library-one-page:has(>.library-one-body){gap:12px}
+.library-seen-more[aria-expanded="true"] svg{transform:rotate(180deg)}
+.library-qs-review textarea{width:100%;box-sizing:border-box}
+.library-seen .library-seen-source-value{max-width:100%;min-width:0;overflow-wrap:anywhere;text-align:end;color:var(--text-muted)}
+.library-seen .library-seen-source-detail select{box-sizing:border-box;width:180px;max-width:100%;min-width:0}
+.is-mobile .modal.library-seen .library-qs-group .setting-item.library-seen-source-detail{flex-wrap:wrap;gap:0;padding-bottom:8px}
+.is-mobile .modal.library-seen .library-qs-group .library-seen-source-detail .setting-item-control{flex:1 1 100%}
+.is-mobile .modal.library-seen .library-seen-source select{min-height:44px;font-size:16px}
+.is-mobile .modal.library-seen .library-seen-source-detail :is(input,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px}
+
+/* Keep the entire corner tappable without covering it with the button fill. */
+body .library-ui :is(.library-poster, .fp-flow-item) button.library-card-more:is(:hover,:active,:focus-visible,:enabled),
+body .library-bases-view.library-posters .library-poster > button:is(.library-card-more,.library-card-queue):is(:enabled,:disabled,.is-busy) {
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--text-normal);
+  & > svg {
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    padding: 5px;
+    border-radius: 50%;
+    background: var(--background-primary);
+  }
+  &:hover > svg { color: var(--text-accent); }
+}
+
+/* Bases posters share the same disc and hit area in either corner, including during a save. */
+body .library-bases-view.library-posters .library-poster > button:is(.library-card-more,.library-card-queue):is(:enabled,:disabled,.is-busy) {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  gap: 0;
+  left: auto;
+  &.library-card-queue { left: 0; right: auto; }
+  & > svg { color: var(--text-normal); }
+  &:is(:hover,:focus-visible) > svg { color: var(--text-accent); }
+  & > .library-card-queue-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  @container library-poster (width < 88px) {
+    &.library-card-queue { top: 44px; }
+  }
+}

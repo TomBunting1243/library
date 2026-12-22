@@ -1,0 +1,154 @@
+/* Compact Record sections. The host marks only the active Reading or Live
+   Preview slot. A native heading, table or paragraph keeps its own styling. */
+:is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) > .library-title-body.library-kit {
+  container: title-body / inline-size;
+  --title-link: color-mix(in srgb, var(--link-color) 70%, var(--fd-text));
+  --fd-control-h: 44px;
+  min-width: 0;
+  color: var(--fd-text);
+  font-size: var(--fd-type-14);
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  & section {
+    min-width: 0;
+    padding-block: var(--fd-space-4);
+    border-top: var(--fd-hairline);
+  }
+  & :is(h2, table, dl, dt, dd) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    line-height: 1.5;
+  }
+  & h2 {
+    font-family: var(--font-interface);
+    font-size: var(--fd-type-15);
+    font-weight: var(--fd-weight-strong);
+    letter-spacing: var(--fd-tracking-title);
+    color: var(--fd-text);
+    margin-bottom: var(--fd-space-2);
+  }
+  & :is(dt, small, .title-reading time) {
+    color: var(--fd-text-muted);
+    font-size: var(--fd-type-13);
+    font-weight: 400;
+  }
+  & table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: var(--fd-type-14);
+    & :is(th, td) {
+      border: 0;
+      padding: var(--fd-space-2) 0;
+      background: transparent;
+      color: var(--fd-text);
+      font-size: inherit;
+      text-align: start;
+      line-height: 1.4;
+      white-space: normal;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+    & th {
+      color: var(--fd-text-muted);
+      font-size: var(--fd-type-13);
+      font-weight: var(--fd-weight-medium);
+      padding-top: var(--fd-space-1);
+      border-bottom: var(--fd-hairline);
+    }
+    & td { height: 44px; vertical-align: middle; }
+    & tr:has(.title-viewing-note) td { vertical-align: top; }
+    & tr + tr td { border-top: var(--fd-hairline); }
+    & :is(th, td):first-child { width: 120px; padding-inline-end: var(--fd-space-2); }
+    & :is(th, td):nth-child(3) { width: 56px; padding-inline-start: var(--fd-space-2); text-align: end; }
+    & small { display: block; }
+    & .title-viewing-note { white-space: pre-wrap; line-height: 1.5; margin-top: var(--fd-space-1); }
+  }
+  & .title-reading, & .title-fact {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--fd-space-3);
+    padding-block: var(--fd-space-2);
+    & + :is(.title-fact, .title-reading) { border-top: var(--fd-hairline); }
+  }
+  & .title-reading {
+    min-height: 44px;
+    align-items: center;
+    & span { display: inline-flex; align-items: center; gap: var(--fd-space-2); }
+    & time { text-align: end; }
+  }
+  & dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--fd-space-3);
+    & > div { min-width: 0; }
+    & dt { flex: none; }
+    & .title-fact dt { max-width: 45%; }
+    & .title-fact { grid-column: 1 / -1; }
+    & .title-fact dd { min-width: 0; text-align: end; }
+    & .title-pair {
+      margin-block: var(--fd-space-1) var(--fd-space-3);
+      & dd { font-size: var(--fd-type-15); font-weight: var(--fd-weight-strong); }
+      & dd:not(:has(a)) { padding-block: var(--fd-space-1) var(--fd-space-2); }
+      &:first-child:not(:has(+ .title-pair)) { grid-column: 1 / -1; }
+      & + .title-pair { border-inline-start: var(--fd-hairline); padding-inline-start: var(--fd-space-3); }
+    }
+    &:has(.title-pair a) .title-pair dd {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding-block: 0;
+    }
+    & .title-genres {
+      grid-column: 1 / -1;
+      & dd + dd { border-top: var(--fd-hairline); }
+      & dd:not(:has(button)) { padding-block: var(--fd-space-2); }
+    }
+  }
+  & :is(button.library-movie-genre, a.external-link) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    max-width: 100%;
+    padding: 0;
+    gap: var(--fd-space-1);
+    background-image: none;
+    color: var(--title-link);
+    font-size: inherit;
+    font-weight: var(--fd-weight-medium);
+    white-space: normal;
+    text-align: start;
+    text-decoration: none;
+    &:hover { text-decoration: underline; }
+    &:focus-visible { outline: 2px solid var(--fd-focus); outline-offset: 2px; }
+  }
+  & button.library-movie-genre {
+    width: 100%;
+    justify-content: space-between;
+    & .fd-btn__label { min-width: 0; overflow-wrap: anywhere; }
+  }
+  &:is([data-folio-appearance=obsidian] > *) {
+    & h2 { font-weight: var(--h2-weight); }
+    & :is(button.library-movie-genre .fd-btn__label, a.external-link) { text-decoration: underline; }
+  }
+  @container title-body (min-width: 561px) {
+    & section:has(> h2) {
+      display: grid;
+      grid-template-columns: 128px minmax(0, 1fr);
+      gap: var(--fd-space-4);
+      align-items: start;
+    }
+  }
+  @container title-body (max-width: 560px) {
+    & h2 { font-size: var(--fd-type-18); }
+  }
+  @container title-body (max-width: 360px) {
+    & table :is(th, td):first-child { width: 98px; }
+    & table :is(th, td):nth-child(3) { width: 48px; }
+  }
+}
+:is([data-library-plain], .markdown-source-view:not(.is-live-preview)) .library-title-body { display: none; }

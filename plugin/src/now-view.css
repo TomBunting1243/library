@@ -1,0 +1,43 @@
+.library-now{display:grid;gap:14px;padding:12px;color:var(--text-normal);font-size:var(--folio-type-14);min-width:0}
+.library-now-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.library-now-head>span:first-child{font-weight:600}
+.library-now-section-title{font-size:var(--folio-type-12);color:var(--text-muted);margin-bottom:6px}
+.library-now-list{border:1px solid var(--background-modifier-border);border-radius:var(--folio-radius-l);overflow:hidden}
+.library-now button.library-now-row{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:12px;width:100%;height:auto;min-height:58px;padding:10px 12px;border:0;border-radius:0;box-shadow:none;background:transparent;text-align:left;color:var(--text-normal);white-space:normal}
+.library-now-row+.library-now-row{border-top:1px solid var(--background-modifier-border)!important}
+.library-now-row:hover{background:var(--background-modifier-hover)!important}
+.library-now-copy{min-width:0}
+.library-now-title{font-size:var(--folio-type-14);line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-overflow:ellipsis}
+.library-now-year{color:var(--text-muted)}
+.library-now-meta{font-size:var(--folio-type-12);color:var(--text-muted);margin-top:3px;overflow-wrap:anywhere}
+.library-now-cover{width:34px;aspect-ratio:2/3;overflow:hidden;border-radius:var(--folio-radius-s);background:var(--background-secondary);display:grid;place-items:center;color:var(--text-muted)}
+.library-now-cover img{height:100%;width:100%;object-fit:cover}
+.library-now-cover svg{width:18px;height:18px}
+.library-now button.library-now-see{width:100%;height:auto;min-height:44px;white-space:normal;overflow-wrap:anywhere;padding:10px 12px;text-align:left;color:var(--text-accent);font-size:var(--folio-type-13);border:0;border-top:1px solid var(--background-modifier-border);border-radius:0;box-shadow:none;background:transparent}
+
+.workspace-split.mod-right-split:has(.workspace-leaf.mod-active [data-type="jack-library-now"]) > .workspace-tabs:not(:has(.workspace-leaf.mod-active [data-type="jack-library-now"])){display:none}
+.workspace-split.mod-right-split > .workspace-tabs:has(.workspace-leaf.mod-active [data-type="jack-library-now"]){flex-grow:1!important;min-height:0}
+/* Mobile drawer compatibility: honor the host's open state even if its inline display is stale. */
+.workspace.is-right-sidedock-open > .workspace-drawer.mod-right.mod-active:has(.workspace-leaf.mod-active [data-type="jack-library-now"]){display:flex!important}
+
+.library-now-cover:has(>svg){color:var(--text-muted);background:transparent}
+/* Recent changes shares the toast's quiet text action in Now and the task sheet. */
+.library-recent-count{margin-inline-start:8px;font-size:var(--folio-type-13);font-weight:400;color:var(--text-muted)}
+.library-recent-row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:8px 0;opacity:1}
+.library-recent-row+.library-recent-row{border-top:1px solid var(--background-modifier-border)}
+.library-recent-copy{min-width:0}
+.library-recent-label{font-size:var(--folio-type-14);color:var(--text-normal);line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.library-recent-meta{font-size:var(--folio-type-13);color:var(--lib-quiet,var(--text-muted));margin-top:4px;overflow-wrap:anywhere}
+.library-ui button.library-recent-undo{height:36px;min-width:44px;margin:0;padding:0 10px;border:0;border-radius:var(--folio-radius-m);background:transparent;box-shadow:none;color:var(--text-accent);font-size:var(--folio-type-13);font-weight:600;cursor:pointer;transition:background-color var(--folio-motion-fade) var(--folio-ease),transform var(--folio-motion-press) var(--folio-ease)}
+.library-ui button.library-recent-undo:not(:disabled):active{transform:scale(.97)}
+.library-ui button.library-recent-undo:disabled{opacity:.5;cursor:default}
+.library-ui button.library-recent-undo:focus-visible{outline:2px solid var(--text-accent);outline-offset:-2px}
+.library-recent-empty{font-size:var(--folio-type-14);color:var(--text-muted);text-align:center;padding:20px 0}
+.library-recent-empty[hidden]{display:none}
+.library-recent-row.is-leaving{opacity:0;pointer-events:none;transition:opacity 120ms var(--folio-ease)}
+.is-mobile .library-recent-row{min-height:44px}
+.is-mobile .library-ui button.library-recent-undo{height:44px}
+@media(prefers-reduced-motion:reduce){.library-recent-row.is-leaving,.library-ui button.library-recent-undo{transition:none}.library-ui button.library-recent-undo:not(:disabled):active{transform:none}}
+
+/* Keep the last control clear of Obsidian's overlaid desktop status bar. */
+body:not(.is-mobile) .library-now{padding-bottom:calc(12px + var(--status-bar-height,32px))}

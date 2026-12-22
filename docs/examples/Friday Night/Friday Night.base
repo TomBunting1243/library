@@ -1,0 +1,9 @@
+filters:
+  and:
+    - file.inFolder("Library/Movies")
+    - note.Type == "movie"
+views:
+  - type: library-posters
+    name: Friday Night
+    badge-property: note.Status
+    meta-fact-property: note.Director

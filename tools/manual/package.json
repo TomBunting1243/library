@@ -1,0 +1,9 @@
+{
+  "name": "library-manual",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "markdown-it": "15.2.0"
+  }
+}

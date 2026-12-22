@@ -1,0 +1,408 @@
+/* Reading owns the generated list. In Live Preview the outer widget owns the
+   appearance and the source button. Neither selector reaches note prose. */
+:is(.library-ep-rows:not(.library-plays-rows), .library-season-grid,
+    .library-live-widget:is(.is-episodes, .is-seasons)
+):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]):not([data-library-plain], [data-library-plain] *, .markdown-source-view:not(.is-live-preview) *) {
+  --guide-ink: var(--text-normal);
+  --guide-radius: var(--folio-radius-m);
+  --guide-weight: var(--font-semibold, 600);
+  --guide-link: color-mix(in srgb, var(--link-color) 70%, var(--text-normal));
+  &[data-folio-appearance=obsidian] {
+    --guide-ink: var(--guide-link);
+    --guide-radius: var(--radius-s);
+    --guide-weight: var(--font-medium, 500);
+  }
+  /* The source control never sits on top of a link, menu or watch target. */
+  &.library-live-widget:has(> .library-live-edit) > .library-live-body { padding: 44px 0 0; }
+
+  &:is(.library-season-grid, .library-ep-rows), & .library-live-body > :is(.library-season-grid, .library-ep-rows) {
+    container: tv-list / inline-size;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  & :is(.library-ep-row[data-episode-number], .library-season-card) {
+    --guide-art: 104px;
+    --guide-cover: 52px;
+    --guide-gap: var(--fv-space-4);
+    @container tv-list (max-width: 520px) {
+      --guide-art: 76px;
+      --guide-cover: 44px;
+      --guide-gap: var(--fv-space-3);
+    }
+    @container tv-list (max-width: 360px) { --guide-art: 64px; }
+    & .library-guide-extra { display: inline; }
+    & .library-guide-arrow {
+      display: flex;
+      align-self: center;
+      color: var(--lib-quiet);
+      & svg { width: 16px; height: 16px; }
+    }
+    & :is(button.library-ep-action, button.library-season-action) {
+      min-width: 44px;
+      min-height: 44px;
+      height: auto;
+      padding-inline: var(--fv-space-1);
+      font-size: var(--folio-type-14);
+      font-weight: var(--fv-weight-medium);
+      line-height: 1.32;
+      color: var(--lib-quiet);
+      background: transparent;
+      border-radius: var(--guide-radius);
+      box-shadow: none;
+      & .library-guide-arrow svg { width: 13px; height: 13px; }
+      &:is(.library-ep-grade:not(.is-empty), .library-season-grade:has(.library-visually-hidden), .library-ep-review:has(.library-guide-extra)) {
+        color: var(--text-normal);
+        font-weight: var(--fv-weight-semibold);
+      }
+      &:is(.library-ep-favorite, .library-season-favorite)[aria-pressed=true] { color: var(--guide-link); }
+      &:is(.library-ep-check, .library-season-check) svg { width: 19px; height: 19px; }
+      &.library-ep-check.is-on { color: color-mix(in srgb, var(--color-green) 70%, var(--text-normal)); }
+      @container tv-list (max-width: 360px) { font-size: var(--folio-type-13); }
+      @media (hover: hover) { &:hover { background-color: var(--lib-row); } }
+    }
+    &:is(:focus-visible, .library-keyboard :focus), & button:is(:focus-visible, .library-keyboard :focus) {
+      outline: 2px solid var(--lib-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  & .library-season-card {
+    display: grid;
+    grid-template-columns: var(--guide-cover) minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 0 var(--guide-gap);
+    padding-block: var(--fv-space-3) var(--fv-space-1);
+    border-radius: 0;
+    &::before { content: none; }
+    & + .library-season-card { border-top: 1px solid var(--lib-line); }
+    &:not(:has(.library-card-more)) { grid-template-columns: var(--guide-cover) minmax(0, 1fr) auto; }
+    &:not(:has(.library-season-action)) { padding-bottom: var(--fv-space-3); }
+    & .library-season-poster {
+      grid-area: 1 / 1 / 3;
+      border-radius: var(--guide-radius);
+      box-shadow: none;
+      transform: none;
+    }
+    & .library-season-image.is-empty {
+      background: var(--lib-row);
+      color: var(--guide-link);
+    }
+    & .library-season-number { display: none; }
+    & .library-season-image.is-empty + .library-season-number {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: var(--folio-type-20);
+      color: var(--lib-quiet);
+      background: var(--background-secondary);
+    }
+    & .library-season-title, & .library-season-meta, & .library-season-meta > span {
+      margin: 0;
+      min-width: 0;
+      white-space: normal;
+      overflow: visible;
+      overflow-wrap: anywhere;
+    }
+    & .library-season-title {
+      grid-area: 1 / 2;
+      align-self: end;
+      color: var(--guide-ink);
+      font-size: var(--folio-type-15);
+      font-weight: var(--guide-weight);
+      line-height: 1.4;
+    }
+    & .library-season-meta {
+      grid-area: 2 / 2;
+      display: block;
+      min-height: 0;
+      align-self: start;
+      color: var(--lib-quiet);
+      font-size: var(--folio-type-13);
+      line-height: 1.55;
+      & .library-season-status { display: block; color: inherit; }
+    }
+    & .library-season-year, & .library-season-sep, & .library-season-count-short { display: none; }
+    & .library-season-meta-year, & .library-season-count { display: inline; }
+    & > .library-guide-arrow { grid-area: 1 / -2 / 3; }
+    & button.library-card-more {
+      grid-area: 1 / 3 / 3;
+      position: static;
+      width: 44px;
+      height: 44px;
+      color: var(--lib-quiet);
+      background: transparent;
+      box-shadow: none;
+    }
+    & .library-season-actions {
+      margin-top: var(--fv-space-2);
+      justify-content: start;
+      gap: var(--guide-gap);
+      & button.library-season-review { margin-inline-end: 0; }
+      & button.library-season-check { margin-inline-start: auto; white-space: normal; }
+    }
+    @container tv-list (max-width: 520px) {
+      & .library-season-actions {
+        gap: var(--fv-space-1);
+        & button.library-season-review, & button.library-season-check {
+          flex: 1 1 0;
+          max-width: none;
+          text-align: center;
+          text-wrap: balance;
+          & svg { display: none; }
+        }
+      }
+    }
+    @media (hover: hover) {
+      &:hover:not(:has(button:hover)) .library-season-title { text-decoration: underline; }
+      & button.library-card-more:hover { background: var(--lib-row); }
+    }
+  }
+
+  & .library-ep-row[data-episode-number]:not(.is-play) {
+    grid-template-columns: var(--guide-art) minmax(0, 1fr) 16px auto;
+    grid-template-rows: auto auto;
+    gap: 0 var(--fv-space-3);
+    padding: var(--fv-space-3) 0;
+    border-color: var(--lib-line);
+    & .library-ep-still {
+      grid-area: 1 / 1 / 3;
+      width: var(--guide-art);
+      border-radius: var(--guide-radius);
+      color: var(--lib-quiet);
+    }
+    & .library-ep-copy { display: contents; }
+    /* A thumbnail can fill the left edge. A canvas-coloured inner stroke
+       gives the existing focus ring contrast against both the art and the page. */
+    &:is(:focus-visible, .library-keyboard :focus) {
+      position: relative;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 2px var(--lib-ring), inset 0 0 0 4px var(--background-primary);
+      }
+    }
+    & .library-ep-title {
+      grid-area: 1 / 2;
+      align-self: end;
+      display: block;
+      color: var(--guide-ink);
+      font-weight: var(--guide-weight);
+      line-height: 1.4;
+      & span:last-child { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+    }
+    & .library-ep-n { color: inherit; }
+    & .library-ep-n::after { content: ' · '; }
+    & .library-ep-meta {
+      grid-area: 2 / 2;
+      align-self: start;
+      margin: 0;
+      font-size: var(--folio-type-13);
+      line-height: 1.55;
+      color: var(--lib-quiet);
+    }
+    & .library-ep-join { display: none; }
+    &.is-watched .library-ep-watched { display: block; }
+    &:not(.is-watched) .library-ep-watched, &.is-watched .library-ep-next { display: none; }
+    & .library-ep-next { display: block; font-weight: var(--fv-weight-semibold); color: var(--guide-link); }
+    &:has(.library-ep-next) .library-ep-check:not(.is-on), & .library-ep-grade.is-prompt { color: var(--guide-link); }
+    & > .library-guide-arrow { grid-area: 1 / 3 / 3; }
+    & .library-ep-summary {
+      grid-area: 3 / 1 / auto / 4;
+      font-size: var(--folio-type-14);
+      line-height: 1.5;
+      margin-top: var(--fv-space-2);
+      overflow-wrap: anywhere;
+      &.is-yours { display: block; white-space: pre-wrap; }
+    }
+    & .library-ep-summary:not(.is-yours) { display: -webkit-box; }
+    & .library-ep-tail {
+      grid-area: 1 / 4 / 4;
+      display: flex;
+      gap: 0;
+      margin: 0;
+      & .library-ep-marks:not(:empty) { display: contents; }
+      & .library-ep-review:has(.library-guide-extra) .library-ep-action-text { display: none; }
+      & button.library-ep-grade { min-width: 64px; }
+      & span.library-ep-check { grid-area: auto; }
+    }
+    /* Four inline actions need about 260px. Reserve space for the episode name. */
+    @container tv-list (width > 600px) {
+      & .library-ep-review { min-width: 104px; }
+      & .library-ep-review svg { display: none; }
+    }
+    @container tv-list (max-width: 600px) {
+      grid-template-columns: var(--guide-art) minmax(0, 1fr) 16px;
+      padding-block: var(--fv-space-4) var(--fv-space-1);
+      & .library-ep-tail {
+        grid-area: 4 / 1 / auto / -1;
+        margin-top: var(--fv-space-2);
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: var(--fv-space-1);
+      }
+      & .library-ep-review { margin-inline-end: auto; }
+    }
+    @container tv-list (max-width: 288px) {
+      column-gap: var(--fv-space-2);
+      & .library-ep-review svg { display: none; }
+      & .library-ep-tail { gap: 0; }
+    }
+  }
+}
+
+/* Only the generated Quick note callout, grade and disclosure participate.
+   The host may sit immediately beside native Markdown with the same heading. */
+:is(.library-quick-note-host.library-quick-note, .library-live-widget.is-quicknote,
+    .library-review-host, .library-live-widget.is-review,
+    .library-figures > summary, button.library-credits-more
+):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]):not(:where([data-library-plain], [data-library-plain] *, .markdown-source-view:not(.is-live-preview) *)) {
+  --section-link: color-mix(in srgb, var(--link-color) 70%, var(--text-normal));
+  --section-tint: color-mix(in srgb, var(--interactive-accent) 6%, var(--background-primary));
+  --quick-radius: var(--folio-radius-l);
+  &[data-folio-appearance=obsidian] {
+    --section-tint: var(--background-secondary);
+    --quick-radius: var(--callout-radius, var(--radius-s));
+  }
+  &.library-quick-note > .callout[data-callout=quick-note],
+  &.is-quicknote > .library-live-body > .library-quick-note > .callout[data-callout=quick-note] {
+    /* Keep the shared callout spacing and type so a theme switch cannot move the Review below it. */
+    border-radius: var(--quick-radius);
+    background: var(--section-tint);
+    box-shadow: none;
+    & > .callout-title {
+      color: var(--text-normal);
+      &::before { content: none; }
+    }
+    & > .callout-content { color: var(--text-normal); overflow-wrap: anywhere; }
+  }
+  &.is-quicknote:has(.library-live-edit) .callout-title { padding-inline-end: 44px; }
+  & .library-review-line { color: var(--lib-quiet); }
+  & button.library-review-grade { min-width: 44px; }
+  &:is(.library-credits-more, summary) {
+    min-height: 44px;
+    min-width: 44px;
+    font-size: var(--folio-type-14);
+    color: var(--section-link);
+  }
+}
+
+/* The Record treatment for generated labels and scores. The actual history
+   tables, including a game's runs beneath its stat strip, remain Markdown. */
+:is(.library-credits-crew, .library-credits-cast, .library-companies, .library-connections,
+    .library-note-chart, .library-plays-stats-wrap, .library-marginalia
+):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]):not(:where([data-library-plain], [data-library-plain] *, .markdown-source-view:not(.is-live-preview) *)) {
+  --section-name: var(--text-normal);
+  --section-link: color-mix(in srgb, var(--link-color) 70%, var(--text-normal));
+  &[data-folio-appearance=obsidian] { --section-name: var(--section-link); }
+  &.library-credits-crew {
+    grid-template-columns: minmax(0, 1fr);
+    & > .library-credits-row {
+      display: grid;
+      grid-template-columns: minmax(0, 124px) minmax(0, 1fr);
+      gap: var(--fv-space-3);
+      align-items: baseline;
+      min-height: 0;
+      padding-block: var(--fv-space-2);
+      border-bottom: 1px solid var(--lib-line);
+      &:last-child { border-bottom: 0; }
+      & > :is(dt, dd) {
+        min-width: 0;
+        padding: 0;
+        margin: 0;
+        border: 0;
+        overflow-wrap: anywhere;
+        line-height: 1.5;
+      }
+      & > dt { font-weight: var(--fv-weight-medium); font-size: var(--folio-type-13); }
+      & > dd { font-size: var(--folio-type-15); }
+      @container (max-width: 520px) {
+        grid-template-columns: 92px minmax(0, 1fr);
+        gap: var(--fv-space-2);
+      }
+    }
+    &.library-facts > .library-credits-row {
+      grid-template-columns: minmax(0, 35%) minmax(0, 1fr);
+      & > dd { text-align: end; font-size: var(--folio-type-14); }
+    }
+  }
+  &.library-credits-cast {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 244px), 1fr));
+    gap: var(--fv-space-1) var(--fv-space-2);
+    & .library-credit {
+      position: relative;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      min-height: 52px;
+      padding: var(--fv-space-2);
+    }
+    & .library-credit-name, & .library-credit-name a.library-person.internal-link {
+      font-weight: var(--fv-weight-medium);
+    }
+    /* Keep the original link and its context menu. A single name owns the row. */
+    & .library-credit-name > a:only-child::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+  }
+  & :is(.library-credit-name, dd, .library-company-title) a.internal-link,
+  & .library-connections-table td a { color: var(--section-name); }
+  & .library-company-head { flex-wrap: wrap; row-gap: var(--fv-space-1); }
+  & .library-company-title .library-company-name, & .library-company-count,
+  & table.library-connections-table td a, & .library-connections-hidden-row a {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  & .library-company-strip { gap: var(--fv-space-3); }
+  & .library-company-cover, & .library-company-art, & .library-company-cover-title { width: 80px; }
+  & .library-company-art { border-radius: var(--folio-radius-m); }
+  & .library-company-cover-title {
+    display: block;
+    font-size: var(--folio-type-13);
+    color: var(--lib-quiet);
+    overflow-wrap: anywhere;
+  }
+  & .library-connections-title {
+    margin-bottom: var(--fv-space-2);
+    border-color: var(--lib-line);
+    flex-wrap: wrap;
+    & > span { font-size: var(--folio-type-18); font-weight: var(--fv-weight-semibold); }
+    & .clickable-icon { margin-inline: 0; }
+  }
+  & .library-connections-strips { gap: var(--fv-space-4); }
+  & .library-connections-table-wrap { border-radius: 0; }
+  & table.library-connections-table td { height: 44px; }
+  & :is(.library-connections-more, .library-company-all, .library-marginalia-all) { color: var(--section-link); }
+  &.library-marginalia .library-marginalia-list, &.library-plays-stats-wrap .library-plays-stats {
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
+  }
+  & .library-chart-stats { gap: 12px 20px; }
+  & .library-chart-stat { min-width: 0; gap: 4px; }
+  & .library-chart-stat-label { font-size: var(--folio-type-13); color: var(--lib-quiet); }
+  & .library-chart-stat-value { line-height: 1.3; overflow-wrap: anywhere; }
+  &.library-plays-stats-wrap .library-plays-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+    padding-block: 12px;
+    border-block: 1px solid var(--lib-line);
+    font-variant-numeric: tabular-nums;
+  }
+  & :is(button.library-chart-chip, button.library-company-all, .library-connections-hidden-row button, .is-more button) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

@@ -1,0 +1,107 @@
+/* Paired cards and Create folder from the selected Library gallery. */
+.library-media-folder-dialog {
+  box-sizing: border-box; color: var(--fd-text); background: var(--fd-surface); padding: 0;
+  border: var(--fd-hairline); border-radius: var(--fd-radius-l); width: min(720px, 94vw);
+  max-height: 90dvh; box-shadow: var(--shadow-l); overflow: hidden; font-family: inherit;
+}
+dialog.library-media-folder-dialog[open] {
+  display: flex; flex-direction: column;
+  --fd-accent: var(--fv-accent-fill);
+  --fd-accent-hover: var(--fv-accent-fill-hover);
+  --fd-focus: var(--fv-accent-ink);
+  --fd-control-h: 44px;
+}
+.library-media-folder-dialog .setup-content { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.library-media-folder-dialog::backdrop { background: var(--background-modifier-cover); }
+.library-media-folder-dialog .setup-head, .library-media-folder-dialog .setup-foot { flex: none; padding: var(--fd-space-4) var(--fd-space-5); }
+.library-media-folder-dialog .setup-head { display: flex; align-items: center; justify-content: space-between; gap: var(--fd-space-2); padding-bottom: var(--fd-space-2); }
+.library-media-folder-dialog .setup-head h2 { margin: 0; font-size: var(--fv-type-title-2); line-height: 1.25; letter-spacing: var(--fd-tracking-title); }
+dialog.library-media-folder-dialog .setup-head h2[tabindex]:focus { outline: none; box-shadow: none; }
+.library-media-folder-dialog .setup-head button { padding: 0; min-width: 44px; }
+.library-media-folder-dialog .setup-head .fd-btn__label { display: none; }
+dialog.library-media-folder-dialog button.fd-btn { min-height: 44px; height: auto; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+/* Search and Preview sit on the scroll edge. Keep their rings inside, and the footer ring off the primary fill. */
+body dialog.library-media-folder-dialog .setup-content :is(button, input, select):is(:focus-visible, .library-keyboard :focus) {
+  outline: 2px solid var(--fd-focus); outline-offset: -2px; box-shadow: none;
+}
+dialog.library-media-folder-dialog .setup-foot button.fd-btn:is(:focus-visible, .library-keyboard :focus) { outline-offset: 2px; }
+dialog.library-media-folder-dialog .setup-scroll .fd-field input.fd-field__input::placeholder { color: var(--fd-text-muted); }
+.library-media-folder-dialog .setup-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 var(--fd-space-5) var(--fd-space-5); }
+.library-media-folder-dialog .setup-scroll:empty { display: none; }
+.library-media-folder-dialog .setup-intro { margin: 0 0 var(--fd-space-4); max-width: 62ch; color: var(--fd-text-muted); font-size: var(--fd-type-15); line-height: 1.5; }
+.library-media-folder-dialog .setup-overview { display: flex; align-items: center; justify-content: space-between; gap: var(--fd-space-3); margin-bottom: var(--fd-space-4); }
+.library-media-folder-dialog .setup-overview .setup-intro { margin: 0; }
+.library-media-folder-dialog .setup-overview .fd-btn { flex: none; }
+.library-media-folder-dialog .setup-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--fd-space-3); }
+
+.library-media-folder-dialog .setup-group .fd-card { border: var(--fd-hairline); box-shadow: none; min-width: 0; background: var(--fd-surface); }
+.library-media-folder-dialog .setup-item { display: grid; grid-template-rows: auto 1fr auto; gap: var(--fd-space-3); min-width: 0; align-items: start; }
+.library-media-folder-dialog .setup-group .fd-card__body { height: 100%; }
+.library-media-folder-dialog .setup-item-actions { display: flex; flex-wrap: wrap; gap: var(--fd-space-1); }
+.library-media-folder-dialog .setup-item .setup-name { display: flex; min-height: 0; margin: 0; padding: 0; border: 0; gap: var(--fd-space-2); }
+.library-media-folder-dialog .setup-name .fd-row__title { font-size: var(--fv-type-headline); font-weight: var(--fd-weight-strong); }
+.library-media-folder-dialog .setup-name .fd-tile { background: transparent; color: var(--text-normal); flex: none; }
+.library-media-folder-dialog .setup-path { user-select: text; min-width: 0; overflow-wrap: anywhere; font-size: var(--fd-type-15); line-height: 1.4; }
+.library-media-folder-dialog .setup-preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--fd-space-1); margin-top: var(--fd-space-3); }
+.library-media-folder-dialog .setup-preview-totals { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--fd-space-1) var(--fd-space-3); }
+.library-media-folder-dialog .setup-preview .fd-measure { gap: var(--fd-space-1); }
+.library-media-folder-dialog .setup-preview .fd-measure__value { font-size: var(--fv-type-title-2); font-weight: var(--fd-weight-strong); font-variant-numeric: tabular-nums; color: var(--text-normal); }
+.library-media-folder-dialog .setup-preview .fd-measure__unit { font-size: var(--fd-type-15); }
+.library-media-folder-dialog .setup-preview .fd-list { margin: var(--fd-space-2) 0 0; }
+.library-media-folder-dialog .setup-preview .fd-row.is-bare { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-inline: 0; }
+.library-media-folder-dialog .setup-warning, .library-media-folder-dialog .setup-hint, .library-media-folder-dialog .setup-feedback { font-size: var(--fd-type-13); line-height: 1.4; }
+.library-media-folder-dialog .setup-warning { display: flex; align-items: center; gap: var(--fd-space-1); margin-top: var(--fd-space-1); color: var(--text-normal); }
+.library-media-folder-dialog .setup-warning .fd-icon { flex: none; color: var(--fd-warn); }
+.library-media-folder-dialog .setup-hint, .library-media-folder-dialog .setup-feedback { color: var(--fd-text-muted); }
+.library-media-folder-dialog .setup-foot { border-top: var(--fd-hairline); background: var(--fd-surface-sunk); }
+.library-media-folder-dialog .setup-foot .fd-actions { justify-content: flex-end; }
+.library-media-folder-dialog .setup-feedback:not(:empty) { margin-bottom: var(--fd-space-2); }
+.library-media-folder-dialog .setup-options { margin-top: var(--fd-space-3); }
+.library-media-folder-dialog .setup-options .is-active { background: var(--fd-fill); box-shadow: inset 3px 0 var(--fd-focus); }
+.library-media-folder-dialog .setup-options .fd-row { height: auto; min-height: var(--fd-row-h); white-space: normal; }
+.library-media-folder-dialog .setup-options .fd-row__title, .library-media-folder-dialog .setup-preview .fd-row__title { text-align: start; white-space: normal; overflow-wrap: anywhere; }
+.library-media-folder-dialog .setup-options [aria-selected=true] .fd-row__chevron { display: none; }
+.library-media-folder-dialog .setup-loading { min-height: var(--fd-row-h); display: flex; align-items: center; }
+.library-media-folder-dialog .setup-scroll .fd-state { margin-top: var(--fd-space-3); flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .library-media-folder-dialog { width: 100%; height: 100dvh; max-width: none; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  .library-media-folder-dialog .setup-head, .library-media-folder-dialog .setup-scroll, .library-media-folder-dialog .setup-foot { padding-inline: var(--fd-space-4); }
+  .library-media-folder-dialog .setup-head { padding-top: max(var(--fd-space-4), env(safe-area-inset-top, 0px)); }
+  .library-media-folder-dialog .setup-scroll { flex: 1; }
+  .library-media-folder-dialog .setup-foot { margin-top: auto; padding-bottom: max(var(--fd-space-4), env(safe-area-inset-bottom)); }
+  .library-media-folder-dialog .setup-foot .fd-actions > button { flex: 1; }
+  .library-media-folder-dialog .setup-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--fd-space-2); }
+  .library-media-folder-dialog .setup-group { grid-template-columns: minmax(0, 1fr); }
+  .library-media-folder-dialog .setup-item { grid-template: "name action" auto "path path" auto / minmax(0, 1fr) auto; gap: var(--fd-space-2); align-items: center; }
+  .library-media-folder-dialog .setup-name { grid-area: name; }
+  .library-media-folder-dialog .setup-item > .setup-path { grid-area: path; }
+  .library-media-folder-dialog .setup-item-actions { grid-area: action; }
+  .library-media-folder-dialog .setup-scroll input.fd-field__input { font-size: 16px; }
+}
+
+@media (max-width: 360px) {
+  .library-media-folder-dialog .setup-item-actions .fd-btn { min-width: 44px; padding-inline: var(--fd-space-2); }
+}
+
+/* Keep Folder name above the fixed actions when the keyboard shortens a small phone. */
+@media (max-width: 600px) and (max-height: 400px) {
+  .library-media-folder-dialog:has(.setup-create) .setup-head { padding-block: var(--fd-space-2) var(--fd-space-1); }
+  .library-media-folder-dialog:has(.setup-create) .setup-intro { margin-bottom: var(--fd-space-2); }
+  .library-media-folder-dialog:has(.setup-create) .setup-foot {
+    padding-block: var(--fd-space-2) max(var(--fd-space-2), env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 601px) {
+  .library-media-folder-dialog .setup-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--fd-space-4); }
+  .library-media-folder-dialog .setup-foot .setup-feedback:not(:empty) { flex: 1; margin: 0; }
+}
+.library-media-folder-dialog .setup-scroll .fd-state { display: grid; grid-template-columns: auto 1fr; align-items: baseline; }
+.library-media-folder-dialog .setup-scroll .fd-state .fd-btn { grid-column: 2; justify-self: start; }
+
+.library-media-folder-dialog .setup-create { display: grid; gap: var(--fd-space-2); }
+.library-media-folder-dialog .setup-create label { font-weight: var(--fd-weight-strong); }
+.library-media-folder-dialog .setup-create label:not(:first-child), .library-media-folder-dialog .setup-destination { margin-top: var(--fd-space-2); }
+.library-media-folder-dialog .setup-create :is(select, input) { width: 100%; min-width: 0; min-height: 44px; font: inherit; font-size: 16px; }
+.library-media-folder-dialog .setup-destination output { display: block; overflow-wrap: anywhere; user-select: text; }
+.library-media-folder-dialog .setup-create .setup-warning:empty { display: none; }

@@ -1,0 +1,332 @@
+# Library
+
+Library is a plugin for Obsidian that lets you search for **movies, television shows, video games and books**, add them to your vault as detailed Markdown notes and organize them into a library.
+
+[Installation](#installation) · [Documentation](#documentation) · [Features](#features) · [Sources](#sources) · [Roadmap](#roadmap) · [Contributing](#contributing) · [A note on AI](#a-note-on-ai)
+
+![Searching TMDB for Little Women. The preview shows Greta Gerwig’s 2019 film and the option to add it to the queue.](docs/images/setup-movie.png)
+
+Library is built around three components. You can stop at any step.
+
+| Component | What you can do |
+| --- | --- |
+| **1. [Import and update notes](docs/import/add.md)** | Search a catalog, choose a result and save its metadata and artwork. Turn on **Markdown only for new media notes** if all you want is properties and ordinary Markdown. You can still update a title or log activity from the command palette. |
+| **2. [Browse your library in Bases](docs/bases/views.md)** | Use six custom views for Obsidian Bases to browse covers, reorder a queue, rank your favourite films of the year or edit several notes without leaving the Base. |
+| **3. [Use interactive notes](docs/notes/controls.md)** | Put controls and live views directly in your media and index notes. Log a rewatch, check off an episode, save a passage from a book or pick up a game where you left off. |
+
+The interactive sections are written in TypeScript. You can [arrange them visually](docs/customize/templates.md) and use them with or without a Base.
+
+## Features
+
+- **Import a collection.** Search by title, paste a catalog link or match a list of titles. Preview changes before refreshing existing notes.
+- **Track what you watch, read and play.** Keep separate dates, grades and notes for rewatches, rereads and playthroughs. Record individual TV episodes and reading sessions.
+- **Search your collection.** Select a director, year or score on a note to search your library. Save a search to see new matches later, or copy the current results into a playlist you can reorder.
+- **Write in your notes.** Keep a Quick note, a full review and an activity log together. Search reviews across collections and turn an annotated book passage into a separate note.
+- **Build your own layouts.** Set a default for each kind of note. Preview the changes on selected older notes and skip conflicts. Routine updates preserve a layout you’ve rearranged by hand.
+
+![A movie note with artwork, watch history, grade and controls for logging a rewatch.](docs/images/movies-header.png)
+
+<details>
+<summary><strong>Full feature list, including each Base view and interactive page</strong></summary>
+
+- **Catalog search and import**
+  - Search TMDB for movies and TV shows.
+  - Search Open Library by title or author. Enter an ISBN or paste an edition link for edition details.
+  - Search IGDB for games and compare releases and platforms.
+  - Browse suggestions with **Discover** on TMDB or **Discover recent releases** on IGDB.
+  - Check **Coming soon** for movies, TV shows and games due in the next six months.
+  - Paste a supported TMDB, IMDb, Letterboxd, Goodreads, Open Library, IGDB or Steam link into Add.
+  - Preview artwork, credits, release dates and descriptions before saving.
+  - Check for existing notes and distinguish remakes, adaptations and editions.
+  - Add a title directly to a queue, backlog or another supported status.
+  - Paste a list of titles, review matches, replace individual matches and skip duplicates.
+  - Add a pasted list to a playlist in supported movie and book folders.
+  - Create a title manually without a catalog lookup.
+- **Markdown notes and properties**
+  - Create one to four standard collection folders in one step or choose existing folders. Optionally link catalog services and create Home and collection pages.
+  - Choose a vault folder for each media type and preview which notes Library recognizes.
+  - Save titles as editable Markdown files with Obsidian properties.
+  - Save new media notes as ordinary Markdown and properties without plugin blocks.
+  - Use existing title notes alongside newly imported files.
+  - Edit properties, write reviews and add your own headings, links and notes.
+- **Metadata and artwork**
+  - Preview changes to an existing title before refreshing its metadata.
+  - Correct a movie match or link a book to an Open Library record.
+  - Display saved Rotten Tomatoes scores and filter your collection by score.
+  - Refresh TV series details, season guides and episode information. Optionally check TMDB for new episodes each day.
+  - Recalculate release phases from saved dates for movies, shows and games.
+  - Choose movie and TV posters and banners, season posters and game covers.
+  - Embed movie stills from TMDB and save selected game screenshots as local attachments.
+  - Preview and save selected sections of a Wikipedia article in a title note.
+- **Interactive Library pages**
+  - **Library home**
+    - Switch the collection counts between **All** and **Not started**. Search all four collections from Home.
+    - Resume a show, book or game. See the next unfinished title in playlists you follow.
+    - Check new episodes and upcoming releases. Browse recent additions, finishes and the Highlighted lately shelf.
+    - Compare finishes with the same point last year and see how many hours of film you watched.
+    - Select a month to see what you finished or revisit the same month in past years.
+  - **Collection indexes**
+    - Switch collections, search within one collection or select a section count to jump to its heading.
+    - Browse the queue, backlog, favourites, playlists and completed titles.
+    - Resume active shows, books and games at the top of new indexes. Movies opens without a second Queue preview.
+    - Collapse counts and shelves independently. Each page remembers your choices on this device.
+  - **Movies**
+    - Browse Queue and revisit films in Watched, including films you’ve queued again.
+    - Add a film directly to the queue, backlog or index.
+    - Use **Have you seen these?** to record when and where you watched imported films.
+  - **TV**
+    - See active shows in Watching, ordered by recent activity.
+    - Check watched and total episode counts, then open a show to continue.
+    - Revisit inactive shows in Waiting on you.
+  - **Books**
+    - See reading progress bars based on the current page and the book’s page count.
+    - Turn on **Wishlist for books and games** to separate books you want to borrow or buy from your backlog.
+    - Open Catch up to fill in missing dates and grades for finished books.
+  - **Games**
+    - Browse Playing, Queue and Backlog. Enable Wishlist to track games you want to get.
+    - Filter the backlog by estimated length. Choose Evening, Weekend, A few weeks or Long.
+    - Record an outcome for games with playtime but no result. Return to skipped games later.
+  - **Yearly recap**
+    - Open a recap such as **Your 2026** and switch to earlier or later years with recorded finishes.
+    - Compare finish totals by collection and find your busiest month. See your first and last titles after two finishes.
+    - See a top pick per collection from your graded finishes. `Year Rank` takes priority only for titles released in the recap year.
+    - Search that year’s reviews for a favourite line and save it on the recap with a link to the source.
+  - **Reviews**
+    - Search review text across all four collections and combine media, grade and year filters.
+    - Include quick notes and TV episode reviews, or browse full reviews alone.
+    - Expand a review, open its original note or follow the link to Margins.
+  - **Margins**
+    - Search your annotations on book highlights by text, year or topic.
+    - Show only questions or open the source book.
+    - Turn an annotation and its highlight into a separate Markdown note, or reopen the linked note.
+  - **Theaters**
+    - Choose **Add theater…** during a watch, search by name or city and create a linked venue note.
+    - Compare visits with distinct films and check the latest visit for each movie.
+    - Open a map for a saved address or log a watch with the theater already selected.
+- **Library sidebar and activity views**
+  - **Now**
+    - Open the sidebar from the ribbon to see the first five titles across all four queues.
+    - Open a queued title, review recent changes or undo a supported edit from the current session.
+  - **Timeline**
+    - Browse dated activity across collections and filter by year and medium.
+    - Compare the number of entries with the number of distinct titles.
+    - Open an entry to inspect that title’s history and return to the filtered timeline.
+  - **Title history**
+    - Search for a title or start from the current note.
+    - Review watches, episodes, reading sessions or playthroughs with the dates and details you recorded.
+  - **Waiting on you**
+    - Find shows and games with no activity date or more than 30 days since their last activity.
+    - Continue a title, mark it finished, return it to the backlog, drop it or decide later.
+  - **Saved items**
+    - Find a saved search or playlist by name, details or query text.
+    - Run a saved search against your current library and narrow the results by title or file path.
+    - Open a playlist or copy the current results into a new playlist in the same order.
+- **Interactive title notes**
+  - View artwork, credits, release details, status, grade and progress in the note header.
+  - Start the next action directly from a movie, show, season, episode, book or game.
+  - Change status, set a grade or mark a favourite with Quick actions.
+  - Capture a quick note or edit a review separately from the activity log.
+  - Type `@` in the editor to find and insert a title link.
+  - Open a title card from a link under the cursor.
+  - Follow links to catalog entries, reviews and reference sites.
+  - Open actions from file menus and supported links.
+  - Use the same note in Reading view and Live Preview.
+- **Search and discovery**
+  - Search your whole library or narrow the search to one media type.
+  - Filter by title, creator, genre, year, decade, status, grade, favourite or playlist.
+  - Use media-specific filters for cast, runtime, scores, networks, page count, platforms and playtime.
+  - Sort results and group them by a property.
+  - Combine filters, exclude matches and search within year or number ranges.
+  - Select a name, year, runtime or score in a title header to open a filtered library search.
+  - Save a named search, reopen it with current results and refine its filters.
+  - Export supported searches to an Obsidian Base or embed a view in a note.
+  - Browse related titles in Connections by creator, franchise, year and other shared details.
+  - Switch Connections between cards and a table. Pin titles or hide suggestions on eligible movies, shows and games.
+  - See provider recommendations under More like this on eligible completed movies, shows and games.
+- **Playlists**
+  - Create playlists of movies, whole TV shows, books or games.
+  - Copy the current results of a search or saved search into a playlist once.
+  - Preview the playlist name, file path, title count and order before creating it.
+  - Create a playlist from Quick actions or a title note with that title as the first item.
+  - Add titles from a playlist or link a title to an existing playlist from its note.
+  - Reorder titles and remove members from editable playlists while keeping the title notes.
+  - Follow a playlist on Home to see its next unfinished title.
+  - Copy a playlist as a title list, with or without grades.
+  - Write a Quick note on a playlist, mark it complete or reopen it without changing any title’s status.
+- **Custom views for Obsidian Bases**
+  - **Library posters**
+    - Browse a cover grid with title, year and a detail of your choice.
+    - Choose the property shown as a badge. Show or hide progress bars and favourite hearts.
+    - Put downloaded games first or keep the Base’s sort order.
+    - Edit a title from its poster or select several titles to change them together.
+  - **Library up next**
+    - See queue positions, next steps and reading progress, with unranked titles listed separately.
+    - Drag a title, use the keyboard or choose a move from the row menu to reorder an eligible queue.
+    - Tidy queue positions or use **Playlist order** to keep the Base’s sort order and hide move controls.
+  - **Library watch timeline**
+    - Browse activity by month, newest first, including repeat watches and rereads.
+    - Choose a date property for each media type and a separate one for TV episodes.
+    - Jump to a month in an ungrouped timeline or expand Undated to see entries without usable dates.
+  - **Library chart**
+    - Count notes, total a numeric property or calculate an average.
+    - Group by one property, split by another and group dates by month or year.
+    - Read values in the built-in table or use the optional Charts plugin for bars, horizontal bars and lines.
+  - **Library best of the year**
+    - Filter a Base to a year and compare ranked and unranked titles.
+    - Insert a title by grade, move it to a specific place or remove its rank.
+    - Tidy ties and gaps, save the order in `Year Rank` and undo a ranking change.
+  - **Library upcoming releases**
+    - Browse releases from today onward in a calendar and an agenda.
+    - Select a date to highlight its titles, jump to the next release or expand No date yet.
+    - Choose a date property or use `First Aired` for TV and `Release Date` for other titles.
+- **Movie tracking**
+  - Log first watches and rewatches with dates, grades and viewing notes.
+  - Record a service, format or theater. Reuse recent names or forget a suggestion.
+  - Log a watch from a theater note and browse films you’ve seen there.
+  - Keep a film review alongside separate notes for each viewing.
+  - Review previously imported films and mark which ones you’ve seen.
+- **TV tracking**
+  - Browse shows, season guides and individual episode notes.
+  - Find the next unwatched episode and continue watching.
+  - Mark episodes watched or unwatched and correct a saved date on an episode note.
+  - Grade and favourite individual episodes in a season guide.
+  - Cycle a show’s status and resume watching.
+  - Review individual episodes and grade seasons.
+  - Mark an entire season watched, finished or abandoned.
+  - Edit show and season dates and check for newly aired episodes.
+- **Book tracking**
+  - Record the current page, reading progress and dated reading notes.
+  - Log a finish, correct a finish date or start a reread.
+  - Keep separate grades and dates for successive reads.
+  - Save a passage with an optional annotation and turn it into a separate note.
+  - Fill in missing finish dates and grades for completed books.
+- **Game tracking**
+  - Track the primary platform, download status and estimated length.
+  - Start a playthrough, log dated sessions and track hours played.
+  - Edit playthrough dates, finish, abandon or discard a run.
+  - Play a game again and keep previous playthroughs.
+  - Sort games with recorded playtime that still need a status.
+- **History and bulk actions**
+  - Log activity from anywhere in the vault.
+  - Review one title’s history or browse activity across the library.
+  - Revisit shows and games that have been inactive for a while.
+  - Change status, add to a queue or toggle favourites for multiple titles at once.
+  - Add a selection of movies, books or games to a compatible playlist.
+  - Copy selected titles with or without grades.
+  - Reorder queues and tidy their positions.
+  - Review recent changes and undo supported edits, including batches.
+- **Visual note templates**
+  - Arrange sections in media notes and collection indexes.
+  - Show or hide Quick note and Summary at the top of a note.
+  - Include your own Markdown in new notes.
+  - Set a default layout for future notes of each type.
+  - Select existing notes, compare before and after, and skip conflicts.
+  - Keep hand-arranged sections in place during routine updates.
+- **Commands and display settings**
+  - Search Page actions for commands available on the open note, including in Source mode.
+  - Open supported Library actions through `obsidian://jack-library` links.
+  - Use direct commands and assign Obsidian hotkeys with note controls hidden.
+  - Choose the shortcuts in **Jump to section** and put them in order.
+  - Enable 44 collection section commands, including **Games: Playlists** and **Movies: Search**. The five main Open commands are available by default.
+  - Choose the Apple or Obsidian appearance and turn off animations on this device.
+  - Choose whether to show titles and use text or icons in note headers.
+  - Choose which header links appear for each media type.
+  - Show automatic headers and widgets independently of interactive Library blocks.
+  - Prefill the first finish date with today or the title’s release date.
+- **Maintenance and integrations**
+  - Run Checkup to find possible duplicates, missing artwork and unusual grades.
+  - Dismiss Checkup findings and revisit them later.
+  - Compare duplicates, keep both copies or redirect links before moving an eligible duplicate to Trash.
+  - Review suggested repairs and recover unsaved drafts where available.
+  - Move an eligible title note to Trash after confirmation.
+  - Set the metadata cache duration and manage service credentials per device.
+
+</details>
+
+## Sources
+
+| What you’re looking up | Source | What you need |
+| --- | --- | --- |
+| Movies, TV shows, seasons, episodes, cast and artwork | [TMDB](https://www.themoviedb.org/) | One [TMDB API key](docs/setup/services.md#movies-and-tv) for both Movies and TV |
+| Video games, platforms, covers and screenshots | [IGDB](https://www.igdb.com/) | A [Twitch client ID and client secret](docs/setup/services.md#games) from the same application |
+| Books and covers | [Open Library](https://openlibrary.org/) | No account or API key. Library starts at most [one catalog request per second](docs/setup/services.md#books). |
+| Background articles | [Wikipedia](https://www.wikipedia.org/) and [Wikidata](https://www.wikidata.org/) | No API key |
+| Movie theaters | [OpenStreetMap](https://www.openstreetmap.org/copyright) via Nominatim and Overpass | No API key |
+
+You can link an existing Obsidian secret or enter a new key during setup. Link credentials on each device where you use the catalog.
+
+Catalog searches can send what you type to the provider. Pasting a Letterboxd or Goodreads link can load that page. Opening a note can fetch artwork, articles or recommendations. Automatic checks for new TV episodes are off by default. [See which requests Library makes and what it saves locally.](docs/setup/privacy.md)
+
+## Installation
+
+Library 1.0.0 requires **Obsidian 1.11.4 or later**. Install it from GitHub in each vault where you want to use it.
+
+1. Open **Releases** on this repository and select **1.0.0**. Under **Assets**, download `main.js`, `manifest.json` and `styles.css` from that release.
+2. In your vault, create `.obsidian/plugins/jack-library/`. If you use a custom configuration folder, substitute its name for `.obsidian`.
+3. Put all three files directly inside `jack-library`. Restart Obsidian.
+4. Open **Settings → Community plugins**, turn on community plugins if prompted and enable **Library**.
+5. In **Set up your library**, choose the collections you want, select their folders and connect your catalogs. You can create the collection pages together or skip them. To reopen setup, run **Library: Set up collections**.
+
+**Upgrading from the private 1.0.2 build?** The first public release restarts version numbering at **1.0.0**. [Back up your installation](docs/setup/install.md#update-an-existing-installation) and keep the `jack-library` folder. Library reuses your settings, and Obsidian keeps hotkeys for commands whose IDs haven’t changed. To use hotkeys for individual collection sections, turn on **Settings → Library → Collections → Collection section commands**.
+
+## Documentation
+
+The [Library manual](docs/README.md) walks you through setup and your first import. It’s a rough, AI-assisted draft. One of my first priorities is to rewrite it myself. If a step is wrong or a screenshot is out of date, please open an issue and tell me which page you were on.
+
+- [Set up folders](docs/setup/folders.md) and [get your API keys](docs/setup/services.md)
+- [Add a title](docs/import/add.md), [import a list](docs/import/lists.md) or [update existing notes](docs/import/updates.md)
+- [Search syntax](docs/search/syntax.md), [saved searches](docs/search/saved.md) and [playlists](docs/library/playlists.md)
+- [Custom Base views](docs/bases/views.md), [note templates](docs/customize/templates.md) and [appearance](docs/customize/appearance.md)
+- [Commands](docs/reference/commands.md), [settings](docs/reference/settings.md) and [properties](docs/reference/properties.md)
+- [Try the Friday Night example vault](docs/examples/README.md) or [troubleshoot a problem](docs/help/troubleshooting.md)
+
+## Roadmap
+
+### My immediate priorities
+
+- **Write all of the documentation myself.**
+- **Add custom template syntax.** I want to let you place individual properties anywhere in your text using a syntax inspired by Templater and Media DB. The current visual editor works at the section level.
+- **Make more of Library customizable.** Start with status names, frontmatter properties and the controls each widget displays.
+
+### Features I’d like to bring to Library
+
+- **Plex, Radarr and Sonarr.** Browse and manage a Plex library from a note, queue a download, watch its progress and start playback in Plex or Infuse.
+- **People and Company Notes**
+  - Rich and dynamic notes for people and associated organizations, including directors, game development studios, authors, consoles, publishing companies and more.
+- **Readwise.** Sync book highlights and reading progress automatically.
+- **More media types.** Keep notes on podcasts, YouTube videos and articles.
+- **Research with AI agents.** Configure a research task for a title and review the findings and sources in its note.
+
+### Things I want to add
+
+- Sync game libraries and progress with Steam, PlayStation Network and Xbox.
+- Give every interactive component its own customization options.
+- Use one Add interface to search across media types.
+
+## Contributing
+
+**Notice something wrong?** Open an issue with the steps to reproduce it, what you expected and what happened. Please include your Obsidian version, platform and Library build from **Settings → Library → About**. For anything that could expose a key or damage a vault, [follow the private reporting instructions](SECURITY.md).
+
+**Have a feature request?** Open an issue and tell me what you’d like to do in your vault. If it makes sense for Library, I’ll add it to the roadmap.
+
+**Want to fix or add something yourself?** I’m always looking for help. [Build and test the plugin](CONTRIBUTING.md), then open a pull request. I’ll read every one.
+
+## A note on AI
+
+I do not know how to code. My technical skills, such as they are, are entirely self-taught. Every line of code in this plugin was generated by large language models from Google, Anthropic and OpenAI. The vast majority was written by Anthropic’s Opus family of models, with a pivotal final week of development led by OpenAI’s GPT-6.3 Astra.
+
+I can give you a lot of qualifiers. I can tell you that I made the final call on every product, design and architectural decision. I’ve been working on Library for months, and on similar, simpler tools for years. I’ve used Obsidian since the beta, and I’ve spent a lot of time studying its API and how other plugins work.
+
+Ultimately, I built Library for myself because the tool I wanted didn’t exist.
+
+My professional background is in digital media and research. I’m very familiar with the fear, trepidation and skepticism that many people justifiably feel about generative AI. I completely understand why someone might dismiss Library or decide against using it because of how I built it.
+
+I hope that putting the code here and continuing to work on it gives you a chance to audit it, ask questions, take it apart and adapt whatever you find useful for your own vault.
+
+## Credits
+
+Thank you to the Obsidian team and the plugin developers whose work I’ve learned from over the years. [Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks), [Dataview](https://github.com/blacksmithgu/obsidian-dataview) and [Media DB](https://github.com/mProjectsCode/obsidian-media-db-plugin) were especially useful references for organizing the manual.
+
+Library uses [Lucide](https://lucide.dev/) icons and the [YAML](https://eemeli.org/yaml/) parser. Theater data © OpenStreetMap contributors. This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+[MIT license](LICENSE) · [Credits and third-party licenses](NOTICES.md) · [Release notes](CHANGELOG.md)

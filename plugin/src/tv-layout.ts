@@ -1,0 +1,1 @@
+export function stripTvLegacyControls(text:string):string{return text.replace(/```(?:meta-bind-button|dataviewjs)\n[\s\S]*?```\n?/gu,'').replace(/`INPUT\[[^`\n]*\]`/gu,'').replace(/^\*\*(?:Overall Rating|Date Started|Date Completed|Started|Favorite)\*\*[ \t]*\n\s*(?=\n|$)/gmu,'').replace(/^> \[!note-toolbar[^\n]*\n(?:>[^\n]*\n)*/gmu,'');}

@@ -1,0 +1,170 @@
+.library-ab-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 16px; padding:12px 0; margin-bottom:0; border-block:1px solid var(--background-modifier-border); }
+.library-ab-value { font-size:20px; font-weight:600; line-height:1.2; font-variant-numeric:tabular-nums; }
+.library-ab-label { font-size:12px; font-weight:500; color:var(--text-muted); }
+.library-ab-rank { font-size:11px; color:var(--text-muted); line-height:16px; height:16px; margin-top:4px; overflow:hidden; }
+.library-ab-margins { container-type:inline-size; }
+.library-ab-margins h2 { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:20px; margin:0 0 12px; }
+.library-ab-segments { display:inline-flex; padding:4px; background:var(--background-secondary); border-radius:8px; }
+.library-ab-segments button { border:0; box-shadow:none; background:transparent; color:var(--text-muted); border-radius:6px; font-size:13px; min-height:28px; }
+.library-ab-segments button[aria-pressed="true"] { background:var(--background-primary); color:var(--text-normal); }
+.library-ab-margins .library-ab-segments button:focus-visible { outline:2px solid var(--lib-ring,var(--text-normal)); outline-offset:-2px; }
+.library-ab-margins input::placeholder { color:var(--lib-quiet,color-mix(in srgb,var(--text-muted) 65%,var(--text-normal))); opacity:1; }
+.library-ab-margins .search-input-container { display:block; width:100%; max-width:none; margin-bottom:8px; }
+.library-ab-margins .search-input-container input { box-sizing:border-box; width:100%; max-width:none; }
+.library-ab-list { border:1px solid var(--background-modifier-border); border-radius:12px; overflow:hidden; }
+.library-ab-entry { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; padding:12px 16px; border-top:1px solid var(--background-modifier-border); }
+.library-ab-entry:first-child { border-top:0; }
+.library-ab-entry button.library-slotbox-control:not(.is-kept,:hover,:focus-visible) { color:var(--lib-quiet,var(--text-muted)); }
+@container (width > 600px) {
+ .library-ab-entry .library-slotbox-control .library-visually-hidden { position:static; width:auto; height:auto; margin:0 0 0 4px; overflow:visible; clip-path:none; }
+}
+.library-ab-note { font-size:15px; font-weight:500; line-height:1.5; }
+.library-ab-entry :is(.library-ab-note,.library-ab-quote,.library-ab-note-input) { white-space:pre-wrap; overflow-wrap:anywhere; }
+.library-ab-note-blocks { display:flex; flex-direction:column; gap:8px; }
+.library-ab-quote { font-size:14px; color:var(--text-muted); border-left:2px solid var(--background-modifier-border); padding-left:12px; margin-top:4px; }
+.library-ab-quote.is-alone { margin-top:0; color:var(--text-normal); font-size:15px; border-left-color:var(--color-purple); }
+.library-ab-more { display:block; width:100%; min-height:36px; border:0; border-top:1px solid var(--background-modifier-border); border-radius:0; box-shadow:none; background:transparent; color:var(--text-muted); font-size:13px; }
+@container (max-width:600px) {
+ .library-ab-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .library-ab-segments button,.library-ab-more,.library-ab-entry .library-slotbox-control { min-height:44px; min-width:44px; }
+ .library-ab-margins .search-input-container input { height:44px; font-size:16px; }
+ .library-ab-entry { padding:12px; }
+}
+/* Keep the inline control’s expanded hit area inside its grid cell. */
+.is-mobile .library-ab-entry button.library-slotbox-control { min-height:44px; min-width:44px; }
+.is-mobile .library-ab-entry button.library-slotbox-control::before { inset:0; }
+
+.library-ab-original { display:none !important; }
+
+/* The native mobile Markdown search rule subtracts160px; this module owns the full row. */
+.is-mobile .mod-root .workspace-leaf-content[data-type="markdown"] .library-ab-margins .search-input-container { width:100%; }
+
+.library-ab-document { display:block; color:var(--text-muted); font-size:13px; margin-top:8px; }
+.library-ab-document-original { height:0 !important; min-height:0 !important; margin:0 !important; padding:0 !important; border:0 !important; overflow:hidden !important; visibility:hidden; }
+
+button.library-ab-note { display:block; width:100%; text-align:left; padding:4px 0; height:auto; border:0; box-shadow:none; background:transparent; }
+.library-ab-margins .library-ab-entry button.library-ab-add-note { display:inline-flex; align-items:center; width:auto; text-align:left; padding:4px 0; height:auto; border:0; border-radius:var(--folio-radius-s); background:transparent; color:var(--text-muted); font-size:var(--folio-type-13); transition:color var(--folio-motion-fade) var(--folio-ease); }
+.library-ab-margins .library-ab-entry button.library-ab-add-note:not(:focus-visible) { box-shadow:none; }
+.library-ab-margins .library-ab-entry button.library-ab-add-note:is(:hover,:active) { background:transparent; border:0; transform:none; color:var(--text-normal); }
+.library-ab-margins button:is(.library-ab-note,.library-ab-add-note)[hidden] { display:none; }
+.library-ab-draft { display:flex; flex-wrap:wrap; gap:8px; margin-block:8px; align-items:center; }
+.library-ab-draft [role=status] { width:100%; color:var(--lib-quiet,var(--text-normal)); font-size:var(--folio-type-13); }
+.library-ab-draft button { min-height:44px; }
+.library-ab-draft textarea { max-height:35vh; overflow:auto; }
+textarea.library-ab-note-input { width:100%; box-sizing:border-box; min-height:44px; height:var(--library-note-height,44px); resize:none; font-size:16px; }
+@container (max-width:600px) { button.library-ab-note,.library-ab-add-note { min-height:44px; min-width:44px; } }
+
+.library-article-chips { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.library-article-subjects { display:contents; }
+.library-article-chips .library-header-chip { flex-shrink:0; min-height:32px; }
+.library-article-subject.is-missing { text-decoration:underline dotted; }
+.library-article-related { margin-top:20px; }
+.library-article-related-head { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.library-article-related-head h2 { margin:0; }
+.library-article-sort { margin-left:auto; font-size:13px; }
+.library-article-related-list { border:1px solid var(--background-modifier-border); border-radius:12px; overflow:hidden; }
+.library-article-related-row { padding:12px 16px; border-top:1px solid var(--background-modifier-border); }
+.library-article-related-row:first-child { border-top:0; }
+.library-article-related-row a { display:block; font-size:15px; }
+.library-article-related-facts { color:var(--text-muted); font-size:13px; }
+.is-mobile .library-article-chips .library-header-chip,.is-mobile .library-article-sort,.is-mobile .library-article-related .library-ab-segments button { min-height:44px; }
+
+button.library-ab-note[hidden],.library-article-subjects [hidden] { display:none; }
+
+/* Only Book margin widgets receive an appearance. Keep the passage, the
+   complete annotation and the separate linked-note action distinguishable. */
+.library-ab-margins:is([data-folio-appearance=apple], [data-folio-appearance=obsidian]):not([data-library-plain], [data-library-plain] *, .markdown-source-view:not(.is-live-preview) *) {
+  --margin-link: color-mix(in srgb, var(--link-color) 70%, var(--text-normal));
+  --margin-tint: var(--background-secondary);
+  --margin-radius: var(--folio-radius-l);
+  &[data-folio-appearance=obsidian] {
+    --margin-tint: transparent;
+    --margin-radius: var(--button-radius);
+    & .library-ab-entry .library-ab-note { padding-inline: 0; }
+    & .library-ab-entry button.library-ab-note:hover { background: var(--background-modifier-hover); }
+  }
+  & > h2:has(> .library-ab-segments) {
+    font-size: var(--folio-type-18);
+    font-weight: var(--font-semibold, 600);
+    flex-wrap: wrap;
+  }
+  & .library-ab-segments { flex-wrap: wrap; }
+  & .library-ab-list {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+  & .library-ab-entry {
+    padding: 16px 0;
+    gap: 12px;
+    border-color: var(--lib-line);
+    align-items: start;
+    & > div:first-child { display: contents; }
+    & > div:first-child > * { grid-column: 1 / -1; min-width: 0; }
+    & > div:first-child > .library-ab-quote {
+      grid-area: 1 / 1;
+      font-size: var(--folio-type-18);
+      line-height: 1.55;
+      margin: 0;
+      border-inline-start: 3px solid var(--margin-link);
+      padding-inline-start: 16px;
+      color: var(--text-normal);
+    }
+    & > .library-slotbox-control {
+      grid-area: 1 / 2;
+      align-self: start;
+      min-width: 44px;
+      min-height: 44px;
+      color: var(--lib-quiet);
+      &.is-kept { color: var(--margin-link); }
+    }
+    & .library-ab-note {
+      padding: 12px 16px;
+      border-radius: var(--margin-radius);
+      background: var(--margin-tint);
+      color: var(--text-normal);
+      font-size: var(--folio-type-15);
+      line-height: 1.5;
+      font-weight: var(--font-normal, 400);
+      height: auto;
+      max-height: none;
+      text-align: start;
+    }
+    & button.library-ab-add-note { justify-self: start; gap: 4px; min-width: 44px; color: var(--margin-link); }
+  }
+  & :is(button, input):is(:focus-visible, .library-keyboard :focus) {
+    outline: 2px solid var(--lib-ring);
+    outline-offset: -2px;
+  }
+  & :is(button, input) { min-width: 44px; min-height: 44px; }
+  & .search-input-container input { font-size: 16px; }
+  & button.library-ab-more {
+    border-radius: 0;
+    color: var(--margin-link);
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+/* An original belongs to this paragraph only. Reveal it if the replacement
+   is withdrawn while Reading retains the section. */
+.library-book-highlight-original:has(~ .library-book-highlight .library-ab-entry) { display: none !important; }
+.library-book-highlight:is([data-folio-appearance=apple], [data-folio-appearance=obsidian]):not([data-library-plain], [data-library-plain] *, .markdown-source-view:not(.is-live-preview) *) {
+  & .library-ab-entry { padding-block: 8px; }
+  & .library-ab-note { display: block; }
+  & .library-ab-note[hidden] { display: none; }
+  & .library-book-annotation {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: var(--margin-link);
+    font-size: var(--folio-type-13);
+    font-weight: var(--font-semibold, 600);
+    margin-bottom: 8px;
+    & > span { display: inline-flex; }
+    & > span:last-child { margin-inline-start: auto; color: var(--lib-quiet); }
+    & svg { width: 16px; height: 16px; }
+  }
+}

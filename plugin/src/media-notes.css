@@ -1,0 +1,840 @@
+/* The Movie breadcrumb already has a full tap row. Leave the editable
+   filename and the choice to use it as the only title intact. */
+@media (max-width:520px) {
+  body:is(.is-mobile,.is-phone).show-inline-title :is(.markdown-reading-view,.markdown-source-view.is-live-preview).library-has-header
+    :is(.title-wrapper,.inline-title):not([data-library-plain] *, .markdown-embed *):has(
+      + .library-auto-header > .library-header[data-library-header-kind=movie]:not(.is-inline-title-only):is(
+        [data-folio-appearance=apple], [data-folio-appearance=obsidian]
+      ) > nav.library-header-crumbs
+    ) {
+    --inline-title-margin-bottom: 0px;
+  }
+}
+
+/* The six enrolled headers in Reading and Live Preview. Authored prose
+   and generated media sections stay outside this layout. */
+.library-header.library-ui:is(
+  [data-library-header-kind=movie],
+  .library-title-panel:is([data-library-header-kind=book], [data-library-header-kind=game],
+    [data-library-header-kind=tv-show], [data-library-header-kind=tv-season], [data-library-header-kind=tv-episode])
+):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]):not(:where([data-library-plain], [data-library-plain] *, .markdown-source-view:not(.is-live-preview) *)) {
+  --note-rule: var(--background-modifier-border);
+  --note-quiet: var(--lh-movie-quiet);
+  --note-link: var(--lh-movie-link);
+  row-gap: var(--fv-space-3);
+
+  &[data-folio-appearance=apple] {
+    --note-rule: var(--fv-separator);
+    & .library-header-cover:not(.is-typographic) { box-shadow: var(--fv-elevation-1); }
+  }
+  &[data-folio-appearance=obsidian] {
+    & button.library-header-chip.is-status::before { background: var(--fv-tone-solid, var(--text-muted)); }
+    & button.library-header-chip.is-favorite.is-on:enabled { color: color-mix(in srgb, var(--color-pink) 48%, var(--text-normal)); }
+  }
+
+  /* Only defer to Obsidian when its inline title is enabled. */
+  & .library-header-title { display: -webkit-box; }
+  &[data-library-header-kind=tv-show] .library-header-year { display: inline; }
+  body.show-inline-title &.is-inline-title-only .library-header-title { display: none; }
+  /* Keep the single-year fact available when the host title replaces the heading. */
+  body:not(.show-inline-title) & .library-header-facts .lh-fact.lh-single-year,
+  &:not(.is-inline-title-only) .library-header-facts .lh-fact.lh-single-year { display: none; }
+
+  /* A path back, then identity. The last ancestor and the current episode
+     code have different jobs from the secondary facts below them. */
+  & .library-header-crumbs {
+    justify-content: flex-start;
+    align-items: center;
+    color: var(--note-quiet);
+    font-weight: var(--fv-weight-medium);
+    & .lh-sep { color: var(--note-quiet); }
+    & > :last-child { font-weight: var(--fv-weight-semibold); }
+  }
+  & > nav.library-header-crumbs {
+    height: auto;
+    min-height: 44px;
+    margin-block: calc(-1 * var(--lh-movie-pad)) 0;
+    & a { min-width: 44px; margin: 0; padding-block: var(--fv-space-1); justify-content: center; }
+    & .lh-crumb.is-name { min-width: 44px; }
+    & .lh-crumb:only-child a { justify-content: start; }
+    & .lh-crumb-label { white-space: normal; overflow-wrap: anywhere; }
+    & .lh-crumb.is-name a { line-height: 1.3; }
+    & + :is(.library-header-id, .library-header-banner) { margin-top: calc(-1 * var(--fv-space-2)); }
+  }
+  /* Default to a full-width primary, including on landscape phones. */
+  & .library-header-actions {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    &:empty { display: none; }
+    & > button.library-header-primary {
+      flex: 1 1 100%;
+      min-width: 0;
+      min-height: 44px;
+      height: auto;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      font-size: var(--folio-type-15);
+      line-height: 1.25;
+      justify-content: center;
+      padding: var(--fv-space-2) var(--fv-space-3);
+      & .lh-btn-icon { display: none; }
+    }
+  }
+  /* A single edge-to-edge banner, with the poster crossing its lower edge.
+     The title and actions always begin on the note's own paper. */
+  &:has(.lh-record-options) {
+    --lh-movie-pad: var(--fv-space-5);
+    --note-paper: var(--background-primary);
+    --note-overlap: 48px;
+    --note-inset: var(--fv-space-4);
+    --note-cover: 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-bottom: 0;
+    &[data-folio-appearance=apple] {
+      --note-paper: var(--fv-surface-card);
+    }
+    &[data-folio-appearance=obsidian] { --lh-movie-pad: var(--fv-space-3); }
+    & > nav.library-header-crumbs { margin-bottom: 0; }
+    & > .library-header-banner {
+      margin: 0 calc(-1 * var(--lh-movie-pad));
+      height: 148px;
+      &::after { content: none; }
+      &:first-child { margin-top: calc(-1 * var(--lh-movie-pad)); }
+      & img { object-position: 50% 3%; }
+    }
+    &[data-library-header-kind^=tv-] .library-header-banner img { object-position: 50% 8%; }
+    &[data-library-header-kind=tv-episode] .library-header-banner img { object-position: 50% 6%; }
+    & .library-header-id {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-rows: auto auto auto auto;
+      gap: 0 var(--fv-space-4);
+      align-items: center;
+      justify-items: stretch;
+      text-align: start;
+      padding-bottom: var(--fv-space-3);
+      & > * { min-width: 0; }
+      & > .library-header-text { display: contents; }
+      & .library-header-cover {
+        grid-area: 1 / 1 / 5;
+        width: var(--note-cover);
+        align-self: start;
+        border-radius: var(--folio-radius-m);
+        --note-shadow: var(--fv-elevation-poster);
+        box-shadow: var(--note-shadow);
+        &.is-typographic {
+          --note-shadow: 0 0 transparent;
+          background: var(--fv-surface-fill);
+          color: var(--note-quiet);
+          & :is(.lh-typo-title, .lh-typo-year) { display: none; }
+          & .lh-typo-icon { position: static; color: inherit; }
+        }
+      }
+      & .library-header-title {
+        grid-area: 1 / 2;
+        margin: 0;
+        font-size: var(--folio-type-20);
+        line-height: 1.2;
+        letter-spacing: -.03em;
+        text-wrap: balance;
+        overflow-wrap: anywhere;
+      }
+      & .library-header-year {
+        font-size: var(--folio-type-15);
+        font-weight: var(--fv-weight-regular);
+        color: var(--note-quiet);
+        letter-spacing: -.015em;
+        white-space: nowrap;
+      }
+      & :is(.library-header-crumbs, .lh-record-byline) {
+        grid-area: 2 / 2 / auto / -1;
+        margin: 0;
+        min-width: 0;
+        font-size: var(--folio-type-15);
+        line-height: 1.35;
+        letter-spacing: -.015em;
+        overflow-wrap: anywhere;
+        font-weight: var(--fv-weight-semibold);
+        color: var(--text-normal);
+        & a { margin: 0; padding: 0; color: inherit; }
+        & > span { min-width: 0; }
+      }
+      /* Keep each credit and its Find action together when the byline wraps. */
+      & .lh-record-byline {
+        & .lh-credit {
+          display: inline-flex;
+          align-items: center;
+          vertical-align: middle;
+          max-width: 100%;
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        & .lh-credit > :not(.is-icon, .lh-credit-separator) { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+        & button.lh-find.is-icon { flex: none; }
+        & .lh-credit-separator { white-space: pre; }
+      }
+      & .library-header-facts, & .lh-record-scores {
+        grid-area: 3 / 2 / auto / -1;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: start;
+        row-gap: 0;
+        align-items: baseline;
+        margin: 0;
+        font-size: var(--folio-type-14);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.5;
+        letter-spacing: -.012em;
+        color: var(--note-quiet);
+        &:empty { display: none; }
+      }
+      & .lh-record-scores {
+        grid-row: 4;
+        column-gap: var(--fv-space-3);
+        & .library-header-score { flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; }
+        & .lh-score-value { color: var(--text-normal); font-weight: var(--fv-weight-semibold); }
+      }
+      & .lh-record-options {
+        grid-area: 1 / 3;
+        display: flex;
+        align-self: start;
+        justify-self: end;
+        margin: calc(-1 * var(--fv-space-2)) calc(-1 * var(--fv-space-2)) 0 0;
+        & button {
+          margin: 0;
+          width: 44px;
+          height: 44px;
+          padding: 0;
+          justify-content: center;
+          color: var(--note-quiet);
+          &::before { content: none; }
+          & svg { width: 18px; height: 18px; }
+          &.is-on, &.is-on .lh-chip-icon { color: var(--note-link); }
+          & .lh-chip-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+        }
+      }
+    }
+    & .library-header-banner + .library-header-id {
+      padding-top: var(--note-inset);
+      & .library-header-cover {
+        margin-top: calc(-1 * (var(--note-overlap) + var(--note-inset)));
+        box-shadow: 0 0 0 4px var(--note-paper), var(--note-shadow);
+      }
+    }
+    &[data-library-header-kind=game] {
+      --note-cover: 104px;
+      --note-overlap: 32px;
+      & .library-header-banner { height: 152px; }
+      & .library-header-banner img { object-position: 50% 15%; }
+      & .library-header-cover { aspect-ratio: 1; }
+    }
+    &[data-library-header-kind=book] {
+      --note-cover: 112px;
+      & .library-header-cover { aspect-ratio: 353/500; align-self: center; }
+      & .library-header-title { align-self: end; margin-bottom: var(--fv-space-2); }
+      & .lh-record-byline { padding-block: var(--fv-space-2); }
+      & .library-header-facts { margin-top: var(--fv-space-2); align-self: start; }
+    }
+    &[data-folio-appearance=obsidian] .library-header-id a.internal-link { color: var(--note-link); text-decoration: underline; }
+    &[data-folio-appearance=obsidian] button.lh-record-lead .lh-record-name { color: var(--note-link); }
+    &[data-folio-appearance=apple] .library-header-id a.internal-link { font-weight: inherit; }
+    & .library-header-id .library-header-crumbs { font-size: var(--folio-type-13); }
+    & button:is(.library-header-chip, .library-header-more, .library-header-tool, .library-header-navbtn, .lh-record-lead) {
+      height: auto;
+      min-height: 44px;
+      min-width: 44px;
+      padding: var(--fv-space-1);
+      margin: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      color: var(--text-normal);
+      font-size: var(--folio-type-14);
+      font-weight: var(--fv-weight-medium);
+      line-height: 1.35;
+      &::after { content: none; }
+      &.is-on { color: var(--note-link); }
+      &.is-status { max-width: 100%; flex-wrap: wrap; }
+      &.is-status::before { flex-shrink: 0; }
+      & .lh-chip-when { opacity: 1; white-space: normal; flex-wrap: wrap; min-width: 0; }
+      & .lh-btn-icon svg { color: inherit; }
+      & .lh-tool-label { font-size: var(--folio-type-14); color: inherit; }
+      &:disabled { color: var(--note-quiet); }
+    }
+    & .library-header-actions > button.library-header-primary {
+      width: 100%;
+      margin: 0;
+      background-image: none;
+      border-radius: var(--folio-radius-m);
+      font-weight: var(--fv-weight-semibold);
+    }
+    &[data-folio-appearance=obsidian] .library-header-actions > button.library-header-primary { border-radius: var(--folio-radius-s); }
+    & .library-header-chips, & .library-header-progress, & .lh-record-counts {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 var(--fv-space-2);
+      font-size: var(--folio-type-14);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+      color: var(--note-quiet);
+    }
+    & .library-header-chips { justify-content: space-between; }
+    & .lh-episode-position {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0 var(--fv-space-2);
+      grid-column: 1 / -1;
+      margin-top: var(--fv-space-3);
+      border-top: 1px solid var(--note-rule);
+      font-size: var(--folio-type-13);
+      color: var(--note-quiet);
+      & a { min-height: 44px; display: inline-flex; align-items: center; color: var(--note-link); }
+    }
+    & .lh-episode-position .library-header-chips { justify-content: start; }
+    & .library-header-chips:not(:has(> :not([hidden]))) { display: none; }
+    & .library-header-id :is(.library-header-progress,.lh-record-counts):not(.lh-record-lead *) { margin-top: var(--fv-space-2); }
+    & .lh-progress-label { font-size: var(--folio-type-14); color: var(--text-normal); font-weight: var(--fv-weight-semibold); }
+    & .lh-progress-percent { margin-inline-start: auto; }
+    & .lh-bar { flex-basis: 100%; order: 1; height: 6px; background: var(--note-rule); }
+    & .lh-bar > div { background: var(--note-link); }
+    & .library-header-id > .lh-record-lead {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      gap: 0 var(--fv-space-3);
+      align-items: center;
+      width: 100%;
+      padding: var(--fv-space-3) 0 0;
+      border-radius: 0;
+      border-top: 1px solid var(--note-rule);
+      text-align: start;
+      font-size: var(--folio-type-14);
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+      &:not(:has(img)) { grid-template-columns: minmax(0,1fr) auto auto; }
+      & img { width: 80px; height: 45px; border-radius: var(--folio-radius-m); object-fit: cover; }
+      & .lh-record-counts { grid-column: auto; font-weight: var(--font-normal); }
+      & .lh-record-copy { text-wrap: pretty; font-size: var(--folio-type-13); color: var(--note-quiet); font-weight: var(--font-normal); }
+      & .lh-record-detail::before { content: " · "; }
+      & .lh-record-name { display: block; font-size: var(--folio-type-15); color: var(--text-normal); font-weight: var(--fv-weight-semibold); }
+      & .lh-btn-icon { color: var(--note-quiet); }
+    }
+    & .lh-record-controls {
+      container-type: inline-size;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0 var(--fv-space-3);
+      padding-block: var(--fv-space-1);
+      & > * { min-width: 0; max-width: 100%; }
+      & > :is(.library-header-chips,.library-header-actions,.library-header-nav,.lh-record-progress) { flex-basis: 100%; }
+      & > .library-header-actions { margin-block: var(--fv-space-2); }
+      & .lh-record-strip { width: 100%; }
+      & .lh-record-cell { align-content: start; }
+      & .library-header-tools {
+        flex: 1 1 100%;
+        display: flex;
+        align-items: stretch;
+        justify-content: space-evenly;
+        flex-wrap: wrap;
+        order: 0;
+        gap: 0 var(--fv-space-2);
+        &:not(:has(> :not([hidden]))) { display: none; }
+        & > button {
+          flex: 1 1 auto;
+          position: relative;
+          flex-direction: row;
+          justify-content: center;
+          gap: var(--fv-space-1);
+          padding-inline: var(--fv-space-1);
+          &[hidden] { display: none; }
+        }
+        /* Stack the icon above the label to fit three 44px targets per
+           row. Keep a group of four balanced in two pairs. */
+        @container (width < 320px) {
+          &:has(> :nth-child(3 of :not([hidden])), > [data-tool="Note"]:not([hidden])) > button {
+            flex-direction: column;
+            min-width: max(44px, 25%);
+            padding: 0;
+            & .lh-btn-icon svg { width: var(--fv-space-4); height: var(--fv-space-4); }
+            & .lh-tool-label {
+              font-size: var(--folio-type-13);
+              @container (width < 240px) { font-size: var(--folio-type-12); }
+            }
+          }
+          &:has(> :nth-child(4 of :not([hidden])):last-child) > button { flex-basis: 40%; }
+        }
+        /* Leave room for the fifth tool and optional screenshot chooser
+           when the primary first moves alongside them. */
+        @container (620px <= width < 720px) {
+          body:not(.is-mobile):not(.is-phone) &:has(> :nth-child(5 of :not([hidden]))) > button {
+            flex-direction: column;
+            padding-block: 0;
+          }
+        }
+      }
+      & .library-header-nav {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: var(--fv-space-2);
+        margin: 0;
+        border-top: 1px solid var(--note-rule);
+      }
+      & button.library-header-navbtn {
+        justify-content: flex-start;
+        min-width: 0;
+        color: var(--note-link);
+        text-align: start;
+        &.is-next { justify-content: flex-end; text-align: end; }
+        &:only-child { grid-column: 1 / -1; }
+        & .lh-nav-label { white-space: normal; max-width: none; overflow-wrap: anywhere; line-height: 1.3; }
+      }
+    }
+    &[data-library-header-kind^=tv-] .library-header-tools {
+      & > button { flex: 1 1 44px; }
+      &:has(> [data-tool^="Review "]) > button { flex-basis: auto; }
+      @container (max-width: 380px) {
+        & > button.library-header-tool {
+          padding-inline: 0;
+          & .lh-tool-label { font-size: var(--folio-type-13); }
+        }
+      }
+      & > button:not([hidden]) + button:not([data-tool="Note"])::before {
+        content: "";
+        position: absolute;
+        left: calc(-1 * var(--fv-space-1));
+        width: 1px;
+        height: var(--fv-space-4);
+        background: var(--note-rule);
+      }
+    }
+    &[data-library-header-kind=movie] .library-header-chips {
+      gap: 0 var(--fv-space-3);
+      padding-inline-start: var(--note-status-inset, 0px);
+    }
+
+    /* Measure the space inside the panel, even in a split or zoomed pane. */
+    @container (min-width:620px) {
+      body:not(.is-mobile):not(.is-phone) & {
+        /* Let the poster span the personal row. Its height no longer adds
+           a blank strip below short credits. Keep the next row full width. */
+        & .library-header-id {
+          padding-bottom: var(--fv-space-1);
+          & .lh-record-options { grid-row: 1 / 3; }
+          & .library-header-title { margin-bottom: var(--fv-space-1); }
+          & :is(.library-header-crumbs, .lh-record-byline) { grid-column: 2; }
+          &:not(:has(.library-header-text > .lh-record-counts)) {
+            & .library-header-cover { grid-row: 1 / 6; }
+            & > :is(.library-header-chips, .lh-episode-position),
+            & .library-header-text > .library-header-progress {
+              grid-area: 5 / 2 / auto / -1;
+              margin-top: var(--fv-space-1);
+            }
+          }
+        }
+        &[data-library-header-kind=book] .library-header-id {
+          & .lh-record-byline { padding-block: var(--fv-space-1); }
+          & .library-header-facts { margin-top: var(--fv-space-1); }
+        }
+        & .library-header-progress .library-header-chips { justify-content: flex-start; }
+        &[data-library-header-kind=game] .library-header-progress .lh-progress-label { margin-inline-start: auto; }
+        /* Movie status belongs to the following controls. Let the poster
+           share that button height only while the status row is present. */
+        &[data-library-header-kind=movie]:has(.lh-record-controls > .library-header-chips > button:not([hidden])) {
+          & .library-header-cover { margin-bottom: -44px; }
+          & .lh-record-controls { --note-status-inset: calc(var(--note-cover) + var(--fv-space-4)); }
+        }
+        & .lh-record-controls > .library-header-tools {
+          flex: 1 1 0;
+          justify-content: flex-start;
+          & > button { flex: 0 1 auto; }
+        }
+        & .lh-record-controls > .library-header-actions {
+          flex: 0 1 auto;
+          margin-inline-start: auto;
+          & > button.library-header-primary {
+            flex: 0 1 auto;
+            width: auto;
+            min-width: 10em;
+            padding-inline: var(--fv-space-5);
+          }
+        }
+      }
+    }
+
+    /* External sources only. In icon mode the hit areas supply the spacing. */
+    & > .library-header-links {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0 var(--fv-space-4);
+      margin: 0;
+      border-top: 1px solid var(--note-rule);
+      color: var(--note-quiet);
+      &[hidden] { display: none; }
+      & svg { display: block; width: 16px; height: 16px; }
+      & a.external-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        margin: 0;
+        padding: 0;
+        color: inherit;
+        font-size: var(--folio-type-13);
+        line-height: 1.35;
+        font-weight: var(--fv-weight-medium);
+        text-decoration: none;
+      }
+      &.is-icon-links {
+        column-gap: 0;
+        color: color-mix(in srgb, var(--text-normal) 75%, var(--note-quiet));
+        & > a.external-link {
+          border-radius: var(--folio-radius-s);
+          &:is(:focus-visible, .library-keyboard :focus) { outline-offset: calc(-1 * var(--fv-space-1)); }
+          &:active { background: var(--background-modifier-hover); }
+          @media (hover:hover) {
+            &:hover { background: var(--background-modifier-hover); text-decoration: none; }
+          }
+        }
+        & .lh-link-icon {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          color: inherit;
+          font-size: var(--folio-type-12);
+          font-weight: var(--fv-weight-bold);
+          line-height: 1;
+          white-space: nowrap;
+          & svg { width: var(--fv-space-5); height: var(--fv-space-5); }
+        }
+        & :is([aria-label="Wikipedia"], [aria-label="Goodreads"]) .lh-link-icon {
+          font: var(--fv-weight-medium) var(--folio-type-20)/1 ui-serif, serif;
+        }
+        & [aria-label="TMDB"] .lh-link-icon {
+          gap: var(--fv-space-1);
+          &::after {
+            content: "";
+            width: var(--fv-space-2);
+            height: var(--fv-space-1);
+            border-radius: var(--fv-radius-pill);
+            background: currentColor;
+          }
+        }
+        & :is([aria-label="IMDb"], [aria-label="IGDB"], [aria-label="Rotten Tomatoes"], [aria-label="Metacritic"]) .lh-link-icon {
+          box-sizing: border-box;
+          min-width: var(--fv-space-6);
+          min-height: var(--fv-space-5);
+          padding-inline: var(--fv-space-1);
+          border: 1.5px solid currentColor;
+          border-radius: var(--folio-radius-s);
+          font-size: var(--folio-type-11);
+        }
+        & [aria-label="IGDB"] .lh-link-icon { border-bottom-left-radius: 0; }
+        & [aria-label="Rotten Tomatoes"] .lh-link-icon {
+          position: relative;
+          border-radius: var(--fv-radius-pill);
+          &::before {
+            content: "";
+            position: absolute;
+            bottom: 100%;
+            width: var(--fv-space-2);
+            height: var(--fv-space-1);
+            border-radius: var(--fv-radius-pill) 0;
+            background: currentColor;
+          }
+        }
+        /* Keep the original initials if the system suppresses decorative shapes. */
+        @media (forced-colors: none) {
+          & :is([aria-label="Metacritic"], [aria-label="Letterboxd"], [aria-label="Open Library"]) .lh-link-icon > span { display: none; }
+          & [aria-label="Metacritic"] .lh-link-icon {
+            height: var(--fv-space-6);
+            border-radius: var(--fv-radius-pill);
+            &::before { content: "M"; font-size: var(--folio-type-12); }
+          }
+          & [aria-label="Letterboxd"] .lh-link-icon {
+            position: relative;
+            width: var(--fv-space-3);
+            height: var(--fv-space-3);
+            border-radius: var(--fv-radius-pill);
+            background: currentColor;
+            &::before, &::after {
+              content: "";
+              position: absolute;
+              inset: 0;
+              border-radius: inherit;
+              border: 1.5px solid currentColor;
+              transform: translateX(-75%);
+            }
+            &::after { transform: translateX(75%); }
+          }
+          & [aria-label="Open Library"] .lh-link-icon {
+            width: var(--fv-space-5);
+            height: var(--fv-space-4);
+            &::before, &::after {
+              content: "";
+              flex: 1;
+              box-sizing: border-box;
+              height: 100%;
+              border: 1.5px solid currentColor;
+              border-radius: 0 var(--folio-radius-s) 0 0;
+              transform: skewY(10deg);
+            }
+            &::after {
+              border-left: 0;
+              border-radius: var(--folio-radius-s) 0 0 0;
+              transform: skewY(-10deg);
+            }
+          }
+        }
+      }
+    }
+    & :is(button, a):is(:focus-visible, .library-keyboard :focus) {
+      outline: 2px solid var(--lib-ring);
+      outline-offset: 2px;
+    }
+    @media (hover:hover) {
+      & button:is(.library-header-navbtn, .library-header-tool, .library-header-more, .library-header-chip, .lh-record-lead):enabled:hover {
+        background: var(--background-modifier-hover);
+      }
+      & .library-header-links a:hover { color: var(--note-link); text-decoration: underline; }
+    }
+    @container (min-width:521px) {
+      body:is(.is-mobile,.is-phone) & .library-header-id :is(.lh-record-byline, .library-header-crumbs, .library-header-facts) a {
+        display: inline-flex;
+        min-height: 44px;
+        min-width: 44px;
+        align-items: center;
+        max-width: 100%;
+      }
+      &[data-library-header-kind^=tv-] { --note-overlap: 32px; }
+      &[data-library-header-kind=book] .library-header-id { grid-template-rows: 1fr auto 1fr auto; }
+    }
+    @container (max-width:520px) {
+      & { --lh-movie-pad: var(--fv-space-3); --note-cover: 76px; --note-overlap: 24px; --note-inset: var(--fv-space-3); }
+      & > .library-header-banner { height: 100px; }
+      & .library-header-id {
+        column-gap: var(--fv-space-3);
+        & .library-header-cover { grid-row: 1 / 3; }
+        & .library-header-title { grid-column: 2 / -1; font-size: var(--folio-type-18); }
+        & :is(.lh-record-byline, .library-header-crumbs) { grid-column: 2; }
+        & :is(.lh-record-byline, .library-header-crumbs, .library-header-facts) a {
+          display: inline-flex;
+          min-height: 44px;
+          min-width: 44px;
+          align-items: center;
+          max-width: 100%;
+        }
+        & .lh-record-options { grid-row: 2; align-self: center; margin-top: 0; }
+        & .library-header-facts, & .lh-record-scores { grid-column: 1 / -1; }
+        & .library-header-facts { margin-top: var(--fv-space-1); }
+      }
+      body:is(.is-mobile,.is-phone) &[data-library-header-kind=movie] {
+        --note-overlap: 32px;
+        margin-bottom: var(--fv-space-3);
+        & .library-header-id {
+          /* Put the spare height from the poster outside the title/credit
+             pair, and clear its four-pixel frame before the first fact. */
+          & .library-header-title { align-self: end; }
+          &:not(:has(.lh-record-byline)) .lh-record-options { align-self: start; }
+          & .lh-record-byline { min-height: 44px; align-content: center; }
+          & :is(.library-header-facts, .lh-record-scores, .library-header-score) { align-items: center; }
+          & .library-header-facts { margin-top: 4px; }
+          & .lh-score-value { white-space: nowrap; }
+          & :is(.library-header-facts, .lh-record-scores) button.lh-find { min-width: 44px; min-height: 44px; }
+          &:has(.library-movie-genre, .library-header-facts button.lh-find, .lh-record-scores button.lh-find) { padding-bottom: 0; }
+
+          /* Share the poster and title columns only when a single runtime
+             leaves room for the score. Keep full rows at large text sizes. */
+          @container (width > 310px) and (width > 19em) {
+            &:has(.lh-record-scores):has(.library-header-facts > .lh-fact:not([hidden]) button.lh-find):not(:has(.library-header-facts > .lh-fact:nth-child(2 of .lh-fact:not([hidden])))) {
+              & .library-header-facts { grid-area: 3 / 1 / auto / 2; }
+              & .lh-record-scores { grid-area: 3 / 2 / auto / -1; margin-top: 4px; }
+            }
+          }
+        }
+      }
+      /* Live Preview adds its own block spacing. Keep our contribution
+         fixed so typing in the first line cannot move the editor. */
+      body:is(.is-mobile,.is-phone) .markdown-source-view.is-live-preview
+        .library-auto-header > &[data-library-header-kind=movie] { margin-bottom: var(--fv-space-1); }
+      & .library-header-id .library-header-crumbs { gap: 0 var(--fv-space-1); }
+      /* Leave room for both breadcrumb links before sharing their line. */
+      @container (width < 338px) {
+        &[data-library-header-kind=tv-episode] .library-header-id:has(.lh-sep) {
+          & .library-header-crumbs { grid-column: 2 / -1; }
+          & .lh-record-options { grid-area: 3 / 1; margin: 0; justify-self: center; align-self: start; }
+          & :is(.library-header-facts, .lh-record-scores) { grid-column: 2 / -1; margin-top: 0; }
+        }
+      }
+      &[data-library-header-kind=game] {
+        --note-cover: 80px;
+        --note-overlap: 16px;
+        & .library-header-banner { height: 116px; }
+      }
+      &[data-library-header-kind=book] {
+        --note-cover: 92px;
+        & .library-header-id {
+          & .library-header-cover { grid-row: 1 / 5; align-self: start; }
+          & .library-header-title { margin-bottom: 0; }
+          & .lh-record-byline { padding-block: 0; }
+          & :is(.library-header-facts, .lh-record-scores) { grid-column: 2 / -1; margin-top: 0; }
+          @container (width < 320px) {
+            &:first-child:not(:has(.lh-record-byline)) .library-header-cover { align-self: center; }
+            /* Books without a byline can put the buttons below short facts. */
+            &:not(:has(.lh-record-byline)) .lh-record-options { grid-area: 4 / 2 / auto / -1; justify-self: start; }
+            &:not(:has(.lh-record-byline)):has(.library-header-title.is-long, .lh-fact + .lh-fact) {
+              & .library-header-cover { margin-bottom: 44px; }
+              & .lh-record-options { grid-area: 1 / 1 / 5; margin: 0; justify-self: center; align-self: end; }
+            }
+          }
+        }
+      }
+      /* The poster and its two controls share the first column. The two
+         identity rows grow to the taller side before the facts start. */
+      & .library-header-id:has(.lh-record-byline) {
+        grid-template-columns: max(88px, var(--note-cover)) minmax(0, 1fr);
+        & .library-header-cover {
+          grid-row: 1 / 3;
+          margin-bottom: 48px;
+          justify-self: center;
+          align-self: start;
+        }
+        & .lh-record-options { grid-area: 1 / 1 / 3; margin: 0; justify-self: center; align-self: end; }
+        & .library-header-title { align-self: end; }
+        & .lh-record-byline {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr);
+          grid-column: 2 / -1;
+          align-self: start;
+          & .lh-credit { display: flex; min-height: 44px; }
+          & .lh-credit-separator { display: none; }
+          & button.lh-find { min-height: 44px; }
+          & button.lh-find.is-icon { width: 44px; height: 44px; flex: 0 0 44px; }
+        }
+      }
+      &[data-library-header-kind=book] .library-header-id:has(.lh-record-byline) {
+        & :is(.library-header-facts, .lh-record-scores) { grid-column: 1 / -1; }
+      }
+      /* Preserve the shorter inline layout when the credit needs no loupe
+         and there is still room beside both controls at this text size. */
+      @container (width > 320px) and (width > 21em) {
+        & .library-header-id:has(.lh-record-byline:not(.is-wide-credit)) {
+          grid-template-columns: auto minmax(0, 1fr) auto;
+          & .library-header-cover { margin-bottom: 0; }
+          & .lh-record-options { grid-area: 2 / 3; justify-self: end; align-self: center; }
+          & .lh-record-byline { grid-column: 2; }
+        }
+        &[data-library-header-kind=book] .library-header-id:has(.lh-record-byline:not(.is-wide-credit)) {
+          & .library-header-cover { grid-row: 1 / 5; }
+          & :is(.library-header-facts, .lh-record-scores) { grid-column: 2 / -1; }
+        }
+      }
+      & .library-header-id > .lh-record-lead {
+        grid-template-columns: auto minmax(0,1fr) auto;
+        &:not(:has(img)) { grid-template-columns: minmax(0,1fr) auto; }
+        & :is(img,.lh-btn-icon) { grid-row: 1 / 3; }
+        & img { grid-column: 1; }
+        & .lh-record-copy { grid-area: 1 / -3; }
+        & .lh-btn-icon { grid-column: -2; }
+        & .lh-record-counts { grid-area: 2 / -3; font-size: var(--folio-type-13); }
+      }
+      & > .library-header-links { column-gap: var(--fv-space-3); }
+    }
+    /* Keep the full title column on narrow panes. The buttons fit under
+       the poster, and the later facts can reclaim the full line below. */
+    @container (max-width:270px) {
+      &:not([data-library-header-kind=book]) .library-header-id:not(:has(.lh-record-byline)) {
+        display: flow-root;
+        & .library-header-cover {
+          float: inline-start;
+          margin-inline-end: var(--fv-space-3);
+        }
+        & .library-header-crumbs {
+          margin-inline-start: calc(var(--note-cover) + var(--fv-space-3));
+        }
+        & .lh-record-options {
+          float: inline-start;
+          clear: inline-start;
+          width: var(--note-cover);
+          justify-content: center;
+          margin: 0;
+          margin-inline-end: var(--fv-space-3);
+        }
+        & .library-header-facts { margin: 0; }
+        & > :not(.library-header-cover, .library-header-text) { clear: both; }
+        & .library-header-text > :is(.library-header-progress, .lh-record-counts) { clear: both; }
+      }
+      &:is([data-library-header-kind=movie], [data-library-header-kind=tv-show]) .library-header-id:not(:has(.lh-record-byline)) {
+        & .library-header-facts {
+          display: block;
+          word-spacing: var(--fv-space-2);
+          & .lh-fact { display: inline-block; vertical-align: top; word-spacing: normal; }
+          & .lh-fact:has(a) { display: inline; }
+        }
+      }
+    }
+  }
+  --record-next: color-mix(in srgb, var(--color-blue) 46%, var(--text-normal));
+  --record-seen: color-mix(in srgb, var(--color-green) 36%, var(--text-normal));
+  & .lh-record-day {
+    color: var(--note-quiet);
+    font-size: var(--folio-type-13);
+    font-variant-numeric: tabular-nums;
+  }
+  & .lh-record-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--fv-space-1);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--folio-type-13);
+    line-height: 1.25;
+  }
+  & .lh-record-cell {
+    min-width: 0;
+    flex: 1 1 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0 var(--fv-space-1);
+    padding-block-start: var(--fv-space-1);
+    border-top: 4px solid var(--note-rule);
+    color: var(--note-quiet);
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+    &.is-seen { border-color: var(--color-green); color: var(--record-seen); }
+    &.is-next { border-color: var(--color-blue); color: var(--record-next); }
+    & svg { width: 12px; height: 12px; display: block; }
+    & .lh-record-heart svg { fill: currentColor; color: color-mix(in srgb, var(--color-pink) 56%, var(--text-normal)); }
+    & .lh-record-number { font-weight: var(--font-bold); }
+    & .lh-record-day { margin-inline-start: var(--fv-space-1); }
+  }
+  & .lh-record-strip:has(> :nth-child(5)) .lh-record-day { display: none; }
+  & .lh-record-strip.is-ticks {
+    flex-wrap: nowrap;
+    gap: var(--fv-space-half);
+    & .lh-record-cell { padding: 0; }
+    & .is-next { border-top-style: double; }
+  }
+  @container (max-width: 520px) {
+    & .lh-record-cell { flex-basis: 48px; }
+    & .lh-record-cell .lh-record-day {
+      margin: 0;
+      flex-basis: 100%;
+      text-align: center;
+      font-size: var(--folio-type-12);
+    }
+  }
+}

@@ -1,0 +1,93 @@
+
+
+.library-selecting{position:relative}
+.library-selecting :is(.library-poster,.fp-flow-item,.library-queue-row) :is(.library-card-more,.library-card-queue){visibility:hidden}
+.library-selecting :is(.library-poster,.fp-flow-item,.library-queue-row).is-selectable{-webkit-user-select:none;user-select:none;cursor:pointer}
+.library-selecting .is-selectable :is(.library-poster-cover,.library-queue-cover,.fp-cover){position:relative}
+.library-selecting .is-selectable:not(.is-selected) :is(.library-poster-cover,.fp-cover)::after{content:'';position:absolute;top:6px;left:6px;z-index:2;width:22px;height:22px;box-sizing:border-box;border:2px solid var(--text-on-accent);border-radius:var(--folio-radius-pill);background:var(--background-modifier-cover);box-shadow:0 0 2px rgba(0,0,0,.5)}
+.library-selecting .library-queue-row.is-selectable:not(.is-selected) .library-queue-cover::after{content:'';position:absolute;top:4px;left:4px;z-index:2;width:16px;height:16px;box-sizing:border-box;border:2px solid var(--text-on-accent);border-radius:var(--folio-radius-pill);background:var(--background-modifier-cover);box-shadow:0 0 2px rgba(0,0,0,.5)}
+.library-ui .is-selected :is(.library-poster-cover,.fp-cover),.is-selected>.fp-cover{outline:3px solid var(--interactive-accent);outline-offset:-3px}
+/* Choosing owns the cover edge, including when the keyboard-focus rule is active. */
+.library-selecting .library-ui a.library-poster.is-selectable.is-selected .library-poster-cover{outline:3px solid var(--interactive-accent);outline-offset:-3px}
+.library-selecting .library-ui a.library-poster.is-selectable:not(.is-selected) .library-poster-cover{outline:none}
+.library-select-mark{position:absolute;top:6px;left:6px;z-index:2;display:grid;place-items:center;width:22px;height:22px;border-radius:var(--folio-radius-pill);background:var(--interactive-accent);color:var(--text-on-accent);box-shadow:0 0 2px rgba(0,0,0,.4)}
+.library-select-mark>svg{width:14px;height:14px;stroke-width:3}
+.library-queue-cover>.library-select-mark{top:4px;left:4px;width:16px;height:16px}
+.library-queue-cover>.library-select-mark>svg{width:11px;height:11px}
+.library-selecting .library-bases-view a.library-queue-row:is(:hover,:focus-visible,:active) .library-queue-title{color:var(--text-normal)}
+.library-queue-row.is-selected{background:color-mix(in srgb,var(--interactive-accent) 12%,transparent)}
+
+.bases-toolbar button.library-section-select{flex:0 0 auto;height:28px;min-height:0;margin-inline-start:auto;margin-inline-end:0;padding:0 8px;border:0;border-radius:var(--folio-radius-m);background:transparent;box-shadow:none;color:var(--text-accent);font-size:var(--folio-type-13);font-weight:var(--font-medium,500)}
+.bases-toolbar button.library-section-select[aria-pressed="true"]{background:var(--background-modifier-hover)}
+.bases-toolbar button.library-section-select:active{transform:scale(.97)}
+/* Keep intrinsic control widths: Select wraps onto the next row when the row is full. */
+:where(.folio-hub) .bases-header:has(.library-section-select){height:auto}
+/* Overlay scrollbars keep their hit area even when clientWidth includes the full viewport. */
+:where(.folio-hub) .bases-header .bases-toolbar:has(> .library-section-select-row){box-sizing:border-box;max-width:100%;height:auto;flex-wrap:wrap;column-gap:4px;row-gap:4px;padding-inline:8px calc(8px + max(16px,var(--scrollbar-width,16px)));overflow:visible}
+:where(.folio-hub) .bases-header .bases-toolbar:has(> .library-section-select-row)>*{flex-shrink:0}
+:where(.folio-hub) .bases-header .bases-toolbar:has(> .library-section-select-row)>.bases-toolbar-views-menu{flex:1 0 auto;min-width:max-content}
+.is-mobile :where(.folio-hub) .bases-header .bases-toolbar:has(> .library-section-select-row)>.bases-toolbar-views-menu{flex:1 0 auto;min-width:max-content}
+:where(.folio-hub) .bases-header .bases-toolbar>.library-section-select-row{display:flex;justify-content:flex-end;flex:0 0 auto;min-width:max-content;margin-inline-start:auto;margin-inline-end:0}
+.is-mobile :where(.folio-hub) .bases-toolbar>.library-section-select-row{flex-basis:100%;margin-inline-start:0}
+
+/* Outside a hub, let the native toolbar lay out its own controls. Only Select shrinks. */
+.bases-toolbar>.library-section-select-row.is-base-action{display:flex;align-items:center;justify-content:center;flex:1 1 44px;min-inline-size:44px;max-inline-size:72px;container:library-base-select / inline-size}
+.bases-toolbar>.is-base-action>button.library-section-select{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;height:44px;min-width:44px;min-height:44px;margin:0;padding:0}
+.library-section-select-icon{display:inline-flex}
+.library-section-select-icon svg{width:18px;height:18px}
+.library-section-select-label{display:none}
+@container library-base-select (min-width:64px){
+    .library-section-select-icon{display:none}
+    .library-section-select-label{display:inline}
+}
+
+.library-select-bar{position:absolute;left:50%;bottom:16px;z-index:30;display:flex;align-items:center;gap:4px;width:max-content;max-width:calc(100% - 24px);padding:8px;border:1px solid var(--background-modifier-border);border-radius:var(--folio-radius-l);background:var(--background-primary);box-shadow:var(--shadow-l);transform:translateX(-50%)}
+.library-select-bar[hidden],.library-select-action[hidden]{display:none}
+.library-select-head{display:contents}
+.library-select-count{order:-1;min-width:88px;padding:0 8px;color:var(--text-normal);font-size:var(--folio-type-13);font-weight:var(--font-semibold,600);font-variant-numeric:tabular-nums;white-space:nowrap}
+.library-select-actions{display:flex;align-items:center;gap:4px;min-width:0}
+.library-select-bar button{display:inline-flex;align-items:center;gap:4px;height:32px;margin:0;padding:0 8px;border:0;border-radius:var(--folio-radius-m);background:transparent;box-shadow:none;color:var(--text-normal);font-size:var(--folio-type-13);white-space:nowrap;cursor:pointer;transition:transform var(--folio-motion-press) var(--folio-ease),opacity var(--folio-motion-fade) var(--folio-ease)}
+.library-select-bar button:disabled{opacity:.4;cursor:default}
+.library-select-bar button:not(:disabled):active{transform:scale(.97)}
+.library-select-bar button svg{width:16px;height:16px}
+.library-select-bar button>span:first-child:has(svg){display:inline-flex}
+.library-select-action[aria-pressed="true"] svg{color:var(--color-pink);fill:currentColor}
+.library-select-bar button.library-select-done,
+.library-select-bar button.library-select-done:is(:hover,:focus){color:var(--text-normal);color:color-mix(in srgb,var(--text-accent) 52%,var(--text-normal));font-weight:var(--font-semibold,600)}
+@media (hover:hover){.library-select-bar button:not(:disabled):hover{background:var(--background-modifier-hover)}}
+.library-select-bar button:focus-visible{outline:2px solid color-mix(in srgb,var(--text-accent) 70%,transparent);outline-offset:-2px}
+
+/* Measure the natural desktop row before fitting it to its owning pane. */
+.library-select-bar.is-measuring{max-width:none}
+body:not(.is-mobile) .library-select-bar:has(>.library-select-actions-media){bottom:calc(8px + var(--status-bar-height,32px))}
+
+/* Narrow panes and phones share the same controls and reading order. */
+:is(.is-mobile .library-select-bar,.library-select-bar.is-compact){
+    left:8px;right:8px;display:block;width:auto;max-width:none;padding:4px 8px 8px;transform:none;
+    &[hidden]{display:none}
+    & .library-select-head{display:flex;align-items:center;justify-content:space-between;min-height:44px;flex-wrap:wrap}
+    & .library-select-count{order:0;min-width:0;padding:0 4px;font-size:var(--folio-type-15);white-space:normal;overflow-wrap:anywhere}
+    & button.library-select-done{min-width:44px;height:44px;margin-inline-start:auto;padding:0 8px;font-size:var(--folio-type-15)}
+    & .library-select-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+    & button.library-select-action{flex-direction:column;justify-content:center;gap:4px;height:auto;min-width:44px;min-height:56px;padding:4px;line-height:1.15;white-space:normal;text-align:center}
+    & button.library-select-action svg{width:20px;height:20px}
+    &:has(>.library-select-actions-media){container:library-select-media / inline-size}
+    & .library-select-actions-media{
+        grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr));
+        &:where(:has(>[hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+        @container library-select-media (width < 400px){
+            &:where(:not(:has(>[hidden]))){grid-template-columns:repeat(3,minmax(0,1fr))}
+        }
+        @container library-select-media (width < 280px){grid-template-columns:repeat(2,minmax(0,1fr))}
+        @container library-select-media (width < 92px){grid-template-columns:minmax(0,1fr)}
+        & button.library-select-action{align-self:stretch;justify-content:flex-start}
+        & button.library-select-action>span:last-child{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+    }
+}
+.is-mobile .library-select-bar{bottom:calc(8px + var(--safe-area-inset-bottom,0px))}
+.is-mobile.is-floating-nav .library-select-bar{bottom:calc(8px + var(--safe-area-inset-bottom,0px) + var(--navbar-height,0px))}
+.is-mobile .library-select-bar button.library-select-action{font-size:var(--folio-type-11)}
+
+.library-select-bar.is-arriving{animation:folio-arrive var(--folio-motion-fade) var(--folio-ease)}
+.is-mobile .bases-toolbar button.library-section-select{height:44px;font-size:var(--folio-type-15)}
+@media (prefers-reduced-motion:reduce){.library-select-bar.is-arriving{animation:none}}

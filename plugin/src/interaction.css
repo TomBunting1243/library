@@ -1,0 +1,312 @@
+
+
+
+
+
+
+
+
+/* The thumb of a segmented control: a small, close shadow, never the theme's wide --shadow-s. */
+body{--folio-shadow-thumb:0 1px 2px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.05)}
+body.theme-dark{--folio-shadow-thumb:0 1px 2px rgba(0,0,0,.4)}
+body{--folio-motion-press:80ms;--folio-motion-fade:120ms;--folio-motion-move:160ms;--folio-motion-settle:240ms;--folio-ease:cubic-bezier(.2,.8,.2,1)}
+@keyframes folio-pulse{from{opacity:.55}to{opacity:1}}
+@keyframes folio-spin{to{transform:rotate(360deg)}}
+@keyframes folio-arrive{from{opacity:0}to{opacity:1}}
+@keyframes folio-drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes folio-settle{from{opacity:.35;transform:scale(.96)}to{opacity:1;transform:none}}
+
+/* Press: buttons are covered by the .library-ui root below; these are the non-button controls. */
+:is(.library-header,.library-auto-header) .library-header-chip,.fp-hub .fp-hub-segment,.library-season-card,.library-company-cover,
+.library-poster,.library-figures>summary{transition:transform var(--folio-motion-press) var(--folio-ease),background-color var(--folio-motion-fade) var(--folio-ease),color var(--folio-motion-fade) var(--folio-ease)}
+:is(.library-header,.library-auto-header) .library-header-chip:not(:disabled):active,.fp-hub .fp-hub-segment:active{transform:scale(.97)}
+.library-company-cover:active .library-company-art{transform:scale(.97)!important;transition-duration:var(--folio-motion-press)}
+
+@container (max-width:560px){.library-ui .fp-hub-segments button.fp-hub-segment:not(:disabled):active{transform:none}}
+/* Game length: a second ledger using the status segment layout. */
+.library-ui .fp-hub-lengths{border-top:1px solid var(--background-modifier-border);margin-top:12px;padding-top:12px}
+.library-ui .fp-hub-lengths>.fp-hub-segments{border-top:0}
+.library-ui .fp-hub-length-heading{display:flex;gap:8px;margin-bottom:8px;font-size:13px;font-weight:500;color:var(--text-muted)}
+.library-ui .fp-hub-length-total{font-weight:400;color:var(--text-muted)}
+/* Keep the existing Log sheet's 96px numeric width beside the native lookup button. */
+.library-quick-sheet .library-qs-length input[type="number"]{width:96px;min-width:0;flex:0 0 96px}
+
+/* Rows press as a fill (a whole-row scale reads as a wobble). */
+.library-now button.library-now-row:active{background:var(--background-modifier-active-hover)!important}
+
+.library-poster:active:not(:has(.library-card-more:active,.library-card-queue:active)) .library-poster-cover{transform:scale(.97)!important;transition-duration:var(--folio-motion-press)}
+
+/* Hover (desk only). */
+@media (hover:hover){
+
+  :is(.library-header,.library-auto-header) .library-header-chip:not(:disabled):hover{filter:none;box-shadow:inset 0 0 0 999px rgba(0,0,0,.04)}
+  .theme-dark :is(.library-header,.library-auto-header) .library-header-chip:not(:disabled):hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.06)}
+  .library-company-cover .library-company-art{transition:transform var(--folio-motion-move) var(--folio-ease)}
+  .library-company-cover:hover .library-company-art{transform:translateY(-2px)}
+}
+
+
+
+.library-ui button:not(.library-now-row){transition:transform var(--folio-motion-press) var(--folio-ease),background-color var(--folio-motion-fade) var(--folio-ease),color var(--folio-motion-fade) var(--folio-ease)}
+.library-ui button:not(:disabled):not(.library-now-row):active{transform:scale(.97)}
+.library-ui :is(button,a,[tabindex],input,select,textarea,summary):focus-visible,.library-ui:is([tabindex],summary):focus-visible,
+body.library-keyboard .library-ui :is(button,a,[tabindex],input,select,textarea,summary):focus{outline:2px solid color-mix(in srgb,var(--interactive-accent) 70%,transparent);outline-offset:2px;box-shadow:none;border-radius:var(--folio-radius-s)}
+.library-ui :is(.library-ep-row,.library-sheet-ep-name,button.library-now-row):focus-visible,
+body.library-keyboard .library-ui :is(.library-ep-row,.library-sheet-ep-name,button.library-now-row):focus{outline-offset:-2px;border-radius:0}
+
+
+.library-ui a.fp-flow-item:focus-visible,body.library-keyboard .library-ui a.fp-flow-item:focus,.fp a.fp-flow-item:focus-visible{outline:none}
+
+
+.library-figures>summary:active,.library-chart-chip:active{transform:scale(.97);transition:transform var(--folio-motion-press) var(--folio-ease)}
+
+
+
+/* Solid and lifted, so toolbar icons under it don't show through its words; it drops in from where it stays. */
+.notice.library-toast{align-items:center;min-height:44px;min-width:var(--library-toast-settled-width,0);padding:4px 4px 4px 14px;border-radius:12px;background:linear-gradient(var(--background-modifier-message),var(--background-modifier-message)),var(--background-primary);box-shadow:0 4px 16px rgba(0,0,0,.24),0 0 0 .5px rgba(255,255,255,.08);animation:folio-drop var(--folio-motion-move) var(--folio-ease)}
+.notice.library-toast>.notice-message{display:flex;flex:1 1 auto;align-items:center;gap:8px;min-width:0}
+.library-toast-label{flex:1 1 auto;min-width:0;padding:9px 0;font-size:13px;line-height:18px;overflow-wrap:anywhere}
+.library-toast-icon{display:flex;flex:none}
+.library-toast-icon svg{width:16px;height:16px}
+.library-toast-icon.is-done{color:var(--color-green)}
+.library-toast-icon.is-failed{color:var(--color-red)}
+.notice.library-toast button.library-toast-action{flex:none;height:36px;min-width:44px;margin:0;padding:0 10px;border:0;border-radius:8px;background:transparent;box-shadow:none;color:color-mix(in srgb,var(--text-accent) 60%,white);font-size:13px;font-weight:600;cursor:pointer;transition:background-color var(--folio-motion-fade) var(--folio-ease),transform var(--folio-motion-press) var(--folio-ease)}
+.notice.library-toast button.library-toast-action:not(:disabled):active{transform:scale(.97)}
+.notice.library-toast button.library-toast-action:disabled{opacity:.5;cursor:default}
+.notice.library-toast button.library-toast-action:focus-visible{outline:2px solid color-mix(in srgb,var(--text-accent) 70%,transparent);outline-offset:-2px}
+@media (hover:hover){.notice.library-toast button.library-toast-action:not(:disabled):hover{background:rgba(255,255,255,.1)}}
+.notice.library-toast:is(.is-done,.is-failed)>.notice-message{animation:folio-arrive var(--folio-motion-fade) var(--folio-ease)}
+.is-mobile .notice.library-toast button.library-toast-action{height:44px}
+.is-phone .notice.library-toast{max-width:none;min-height:54px;padding-right:2px}
+.is-phone .notice.library-toast :is(.library-toast-label,.library-toast-action){font-size:15px}
+@media (prefers-reduced-motion:reduce){.notice.library-toast{animation:none}.notice.library-toast button.library-toast-action{transition:none}.notice.library-toast button.library-toast-action:not(:disabled):active{transform:none}.notice.library-toast:is(.is-done,.is-failed)>.notice-message{animation:none}}
+
+
+
+
+@media (prefers-reduced-motion:reduce){
+  :is(.library-ui,.fp,.jp,.jui,.media-lens,.library-home,.library-header,.library-auto-header,.library-now,.library-ep-rows,.library-season-grid,.library-live-widget,.library-figures,.library-research,.library-companies,.library-shots,.library-section-layout,.modal.library-add-sheet,.library-playlist-modal,.modal.library-ui),[data-library-source],
+  :is(.library-ui,.fp,.jp,.jui,.media-lens,.library-home,.library-header,.library-auto-header,.library-now,.library-ep-rows,.library-season-grid,.library-live-widget,.library-figures,.library-research,.library-companies,.library-shots,.library-section-layout,.modal.library-add-sheet,.library-playlist-modal,.modal.library-ui) :is(*,*::before,*::after){transition:none!important;animation:none!important}
+  :is(.library-ui,.fp,.jp,.jui,.media-lens,.library-home,.library-header,.library-auto-header,.library-now,.library-ep-rows,.library-season-grid,.library-live-widget,.library-figures,.library-research,.library-companies,.library-shots,.library-section-layout,.modal.library-add-sheet,.library-playlist-modal,.modal.library-ui) :is(button,a,[tabindex],summary,input,.library-season-card,.library-poster,.library-company-cover,.library-header-chip,.fp-hub-segment,.fp-flow-item,.jp-card,.lhm-item,.library-shot-tile):is(:active,:hover),
+  :is(.library-ui,.fp,.jp,.jui,.media-lens,.library-home,.library-header,.library-auto-header,.library-now,.library-ep-rows,.library-season-grid,.library-live-widget,.library-figures,.library-research,.library-companies,.library-shots,.library-section-layout,.modal.library-add-sheet,.library-playlist-modal,.modal.library-ui) :is(.library-season-card,.library-poster,.library-company-cover,.fp-flow-item,.jp-card,.lhm-item,.library-shot-tile,.media-lens-item):is(:active,:hover) :is(*,*::before),
+  :is(.library-season-card,.library-section-layout>button,.library-live-edit,.library-card-more):is(:active,:hover),.library-season-card:is(:active,:hover)::before{transform:none!important}
+}
+
+/* Manual title matches use a trailing action instead of the kit row's value and chevron. */
+.library-kit.library-manual-matches .fd-row.is-bare { grid-template-columns: minmax(0, 1fr) auto; }
+.library-manual-matches .fd-card__body > .fd-btn--secondary { justify-self: start; }
+@container (max-width: 320px) {
+    .library-kit.library-manual-matches .fd-row.is-bare { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+}
+
+
+body.is-mobile .modal.library-mobile-sheet{position:fixed;left:var(--library-sheet-left,0px);right:auto;bottom:auto;top:calc(var(--library-sheet-top,0px) + env(safe-area-inset-top,0px));width:var(--library-sheet-width,100%);max-width:none;min-height:0;height:calc(var(--library-sheet-height,100dvh) - env(safe-area-inset-top,0px));max-height:calc(var(--library-sheet-height,100dvh) - env(safe-area-inset-top,0px));margin:0!important;border-radius:var(--folio-radius-l,12px) var(--folio-radius-l,12px) 0 0;display:flex;flex-direction:column;overflow:hidden;animation:none!important;transition:none!important;box-sizing:border-box}
+.is-mobile .modal.library-mobile-sheet[data-sheet-size="task"]{height:calc(var(--library-sheet-height,100dvh) - env(safe-area-inset-top,0px))}
+.is-mobile .modal.library-mobile-sheet>.modal-content{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding:12px;max-height:none}
+.is-mobile .modal.library-mobile-sheet>.modal-title,.is-mobile .modal.library-mobile-sheet>.modal-header,.is-mobile .modal.library-mobile-sheet>.library-qs-identity{flex:none}
+.is-mobile .modal.library-mobile-sheet>.library-mobile-sheet-footer{position:static;flex:none;align-self:stretch;box-sizing:border-box;width:auto;max-width:none;margin:0;padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--background-modifier-border);background:var(--modal-background,var(--background-primary));z-index:2}
+.is-mobile .modal.library-mobile-sheet>.library-mobile-sheet-footer::before{display:none}
+.is-mobile .modal.library-mobile-sheet :is(button,.dropdown,.modal-header-button){min-height:44px}
+.is-mobile .modal.library-mobile-sheet :is(input,textarea){font-size:16px}
+@media(prefers-reduced-motion:reduce){.modal.library-mobile-sheet,.modal.library-mobile-sheet *{animation:none!important;transition:none!important}}
+.is-mobile .modal.library-mobile-sheet.jp-modal>.modal-content{overflow:hidden;flex:1 1 auto;height:auto!important}
+.is-mobile .modal.library-mobile-sheet .jp{min-height:0;height:100%;max-height:100%;overflow:hidden}
+.is-mobile .modal.library-mobile-sheet .jp-step-body{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.is-mobile .modal.library-mobile-sheet .jp-foot{background:var(--modal-background,var(--background-primary));border-top:1px solid var(--background-modifier-border);padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+/* SuggestModal keeps its own native input and result semantics. */
+.is-mobile .modal.library-mobile-sheet :is(.prompt-input-container,.prompt-instructions){flex:none}
+.is-mobile .modal.library-mobile-sheet :is(.prompt-results,.suggestion-container){min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;flex:1 1 auto}
+.is-mobile .modal.library-mobile-sheet :is(.modal-close-button,.modal-header-button){min-width:44px}
+.is-mobile .modal.library-mobile-sheet.library-add-sheet.has-step>.modal-header-button{display:flex}
+/* Higher specificity than JackPicker's late injected legacy CSS. */
+body.is-mobile .modal.library-mobile-sheet.jp-modal.is-compact{align-self:auto;width:var(--library-sheet-width,100%);max-width:none;height:calc(var(--library-sheet-height,100dvh) - env(safe-area-inset-top,0px));max-height:calc(var(--library-sheet-height,100dvh) - env(safe-area-inset-top,0px));margin:0!important;border-radius:var(--folio-radius-l,12px) var(--folio-radius-l,12px) 0 0}
+body.is-mobile .modal.library-mobile-sheet.library-add-sheet.has-step :is(.modal-close-button,.modal-header-button){display:flex;min-width:44px;min-height:44px}
+.modal-container.library-sheet-suspended{pointer-events:none}
+/* A child sheet sits on its parent, under one scrim. */
+.modal-container.library-sheet-stacked>.modal-bg{opacity:0!important}
+/* The shared phone swipe moves from any eligible surface; the grabber remains a visible affordance. */
+.library-sheet-grabber{display:none}
+body.is-mobile .modal.library-mobile-sheet>.library-sheet-grabber{display:block;flex:none;position:absolute;top:0;left:calc(50% - 48px);width:96px;height:20px;z-index:3;cursor:grab}
+body.is-mobile .modal.library-mobile-sheet>.library-sheet-grabber::after{content:'';display:block;width:36px;height:5px;margin:6px auto 0;border-radius:var(--folio-radius-pill,999px);background:var(--text-faint);opacity:.45}
+body.is-mobile .modal.library-mobile-sheet .library-sheet-grabber{touch-action:none}
+body.is-mobile .modal.library-mobile-sheet :is(button,.checkbox-container){min-width:44px}
+
+
+body.is-mobile .modal.library-mobile-sheet textarea{min-height:min(44px,var(--library-sheet-field-max-height,44px));max-height:var(--library-sheet-field-max-height,100%);resize:none;overflow-y:auto;box-sizing:border-box}
+body.is-mobile .modal.library-mobile-sheet.library-quick-note-modal>.modal-content{display:flex;flex-direction:column;overflow:hidden}
+/* The whole sheet is the page: no grey slab, no ring, only the words and the caret. */
+body.is-mobile .modal.library-mobile-sheet.library-quick-note-modal .library-quick-note-input{flex:1 1 auto;height:0;min-height:min(44px,var(--library-sheet-field-max-height,44px));margin:0;padding:4px 0;border:0;border-radius:0;background:transparent;box-shadow:none;line-height:1.5}
+body.is-mobile .modal.library-mobile-sheet.library-quick-note-modal .library-quick-note-input:is(:focus,:focus-visible){outline:none;box-shadow:none}
+
+/* A touch answers with Library's own press states, never the system's grey flash. */
+:is(.library-ui,.fp,.jp,.jui,.media-lens,.library-home,.library-header,.library-auto-header,.library-now,.library-ep-rows,.library-season-grid){-webkit-tap-highlight-color:transparent}
+
+/* A question, not a form: the words sit in the middle of the sheet and the answers under the thumb, the one that acts first. */
+body.is-mobile .modal.library-mobile-sheet.library-confirm-sheet>.modal-content{display:flex;flex-direction:column;justify-content:center;padding-inline:24px;text-align:center}
+body.is-mobile .modal.library-mobile-sheet.library-confirm-sheet>.modal-content p{overflow-wrap:anywhere;margin:0;font-size:var(--folio-type-18);line-height:1.35;color:var(--text-normal)}
+body.is-mobile .modal.library-confirm-sheet>.library-mobile-sheet-footer button.mod-warning{background:var(--color-red);color:var(--text-on-accent)}
+body.is-mobile .modal.library-confirm-sheet>.library-mobile-sheet-footer button:not(.mod-warning,.mod-cta){background:transparent;box-shadow:none}
+
+/* The episode sheet's words read as Folio, not as note headings. */
+.library-episode-detail h3{margin:18px 0 4px;font-family:var(--font-interface);font-size:var(--folio-type-13);font-style:normal;font-weight:var(--font-semibold,600);letter-spacing:0;color:var(--text-muted)}
+.library-episode-detail .library-finish-group{padding-inline:16px;border-radius:var(--folio-radius-l);background:var(--setting-items-background,var(--background-primary))}
+.library-episode-detail p{margin:0 0 8px;font-size:var(--folio-type-15);line-height:1.5}
+body .modal.library-episode-detail .library-finish-group>.setting-item{margin-block:0;padding-block:12px!important;border-radius:0}
+.library-episode-detail .library-finish-group .setting-item-control{font-size:var(--folio-type-15);color:var(--text-muted);font-variant-numeric:tabular-nums}
+
+/* The catch-up sheets (one-at-a-time.ts): the finish sheet's composition with a count beside its heading, and the quiet row
+   that opens one, a hairline under the hub's ledger. A choice is a plain button at the 44pt the phone asks for; only Save
+   carries the accent. Titles change in a fade, never a slide. */
+.library-attention{margin-top:8px;border-top:1px solid var(--background-modifier-border)}
+button.library-attention-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:auto;min-height:36px;padding:6px 0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--text-muted);font-size:var(--folio-type-13);font-weight:var(--font-medium,500);text-align:left;white-space:normal;cursor:pointer;transition:color var(--folio-motion-fade) var(--folio-ease)}
+button.library-attention-row+button.library-attention-row{border-top:1px solid var(--background-modifier-border)}
+.library-attention-chevron{display:inline-flex;flex:none;color:var(--text-faint)}
+.library-attention-chevron svg{width:14px;height:14px}
+@media (hover:hover){button.library-attention-row:hover{color:var(--text-normal);background:none}}
+@media (pointer:coarse){button.library-attention-row{min-height:44px}}
+.library-one-count{margin-left:8px;color:var(--text-muted);font-size:var(--folio-type-13);font-weight:var(--font-normal,400);font-variant-numeric:tabular-nums}
+.library-one-page{display:flex;flex-direction:column;gap:16px}
+.library-one-body{display:flex;flex-direction:column;gap:12px}
+/* B design check, 10 Nov: compact identity; only the page scrolls above the fixed footer. */
+.modal.library-seen{display:flex;flex-direction:column;overflow:hidden}
+.modal.library-seen>.modal-content.library-finish{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;max-height:none;overflow:hidden}
+.modal.library-seen>.modal-content.library-finish>.library-one-page{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:12px}
+.modal.library-seen>.modal-content.library-finish>.library-finish-error{flex:none}
+.modal.library-seen>.modal-content.library-finish>.library-finish-actions{position:static;flex:none;width:auto;margin:0;padding:12px 0 0}
+.modal.library-seen>.modal-content.library-finish>.library-finish-actions::before{display:none}
+.modal.library-seen .library-finish-item{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;text-align:start;gap:12px}
+.modal.library-seen .library-finish-art{width:72px}
+.modal.library-seen .library-finish-identity h3{font-size:var(--folio-type-18);font-weight:600;line-height:1.25;letter-spacing:0}
+.modal.library-seen .library-finish-meta{margin-top:4px;font-size:var(--folio-type-13);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modal.library-seen .library-qs-group .setting-item.has-quick-dates{flex-wrap:wrap;row-gap:0}
+body:not(.is-mobile) .modal.library-seen .library-quick-dates{padding-block-end:var(--fd-space-2)}
+.is-mobile .modal.library-seen .modal-header{padding-right:44px}
+.is-mobile .modal.library-reader-triage .library-finish-actions,
+.is-mobile .modal.library-seen .library-finish-actions{flex-direction:row}
+.is-mobile .modal.library-reader-triage .library-finish-actions button,
+.is-mobile .modal.library-seen .library-finish-actions button{flex:1 1 0;min-width:0;min-height:44px}
+@media (prefers-reduced-motion:no-preference){.library-one-page.is-opening>*{animation:library-one-in var(--folio-motion-fade) var(--folio-ease)}}
+@keyframes library-one-in{from{opacity:0}}
+.library-one-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.library-one-choices button{height:auto;min-height:44px;padding:8px 12px;font-size:var(--folio-type-14);white-space:normal}
+.library-one-done{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 0;text-align:center}
+.library-one-done-controls{width:100%;min-width:0}
+.modal.library-seen:has(.library-one-done) .library-finish-actions{flex-wrap:wrap}
+.is-mobile .modal.library-seen:has(.library-one-done) .library-finish-actions{flex-direction:column}
+.is-mobile .modal.library-seen:has(.library-one-done) .library-finish-actions button{flex:auto;white-space:normal}
+.library-one-done-icon{display:inline-flex;color:var(--color-green)}
+.library-one-done-icon svg{width:28px;height:28px}
+.library-one-done-text{font-size:var(--folio-type-15);font-weight:var(--font-medium,500)}
+.is-mobile .library-one-at-a-time .library-finish-actions button:not(.mod-cta){min-height:44px}
+/* On the phone the toast sits at the top, where a catch-up sheet shows the next title: there it comes down above the buttons, under the thumb. */
+.is-mobile:has(.modal.library-one-at-a-time) .notice-container{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 140px)}
+
+/* Note-command SuggestModal roots are native prompts, rather than .modal elements. */
+.is-mobile :is(.library-note-picker,.library-playlist-suggest) .suggestion-item{min-height:44px}
+.is-mobile :is(.library-note-picker,.library-playlist-suggest) input{font-size:16px}
+
+.library-reader-triage-summary{font-size:var(--folio-type-14);color:var(--text-normal)}
+.library-reader-triage-quiet{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
+.is-mobile .library-reader-triage-quiet button{min-height:44px}
+@media(hover:hover){:is(button.library-see-all,.is-mobile button.library-see-all):hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}.library-now button.library-now-see:hover{background:var(--background-modifier-hover)}}
+
+/* A document may also host Folio Views and ordinary Obsidian panes. Limit the
+   override to Library-owned controls, even inside native sheets and notices.
+   Layered important rules also beat the Kit's important entrance animations. */
+@layer library-motion {
+  html[data-library-reduced-motion] :where(
+    .library-ui, .library-kit, .library-document-editor, .library-mobile-sheet, .library-toast, [data-library-settings],
+    .library-queue-ghost, .library-theater-create-status, .library-person.is-making, .library-playlist,
+    .library-section-more, .library-see-all, .library-chart-chip, .library-stalled-choice, .library-attention-row,
+    .library-has-header .callout.is-collapsible:not([data-callout="dossier"],[data-callout="pick"]) .callout-fold .svg-icon,
+    .jp-modal[data-folio-appearance], .jack-interface-modal[data-folio-appearance],
+    .library-add-sheet, .library-playlist-modal, .library-one-page, .library-bases-view,
+    .library-section-layout, .library-section-select, .library-section-select-row,
+    .library-now, .library-home, .library-header, .library-auto-header,
+    .library-chart-foot, .library-dashboard-error, .library-tv-episode-review,
+    .library-live-widget, .library-quick-note-host, .library-review-host, .library-title-wiki-host,
+    .library-credits-crew, .library-credits-cast, .library-credits-more, .library-companies,
+    .library-connections, .library-ep-rows, .library-season-grid, .library-shots, .library-research,
+    .library-plays-stats-wrap, .library-marginalia, .library-ab-margins, .library-slotbox-control,
+    .library-figures, .library-note-chart, .library-more-like, .library-select-bar,
+    .library-note-picker, .library-confirm-sheet, .library-shots-modal, .library-list-candidate,
+    .library-game-platform-picker, .library-book-update-picker, .library-tv-episode-picker,
+    .library-wrap-line-picker, .library-connections-hide, .library-theater-film-picker,
+    .library-highlight-picker, .library-checkup-trash-confirm, .library-title-wiki-picker,
+    .library-add-tv-completion, .media-lens.jui[data-folio-appearance],
+    .fp-host[data-folio-appearance] > .fp:is(.fp-hub-host,.fp-lens-host,.library-wrap,.library-reviews)
+  ) {
+    &, &::before, &::after, & *, & *::before, & *::after {
+      transition: none !important;
+      animation: none !important;
+      scroll-behavior: auto !important;
+    }
+    &:is(.library-section-more,.library-section-select,.library-see-all,.library-slotbox-control,.library-chart-chip):active,
+    & :is(button,a,summary,.library-season-card,.library-poster,.library-company-cover,.fp-flow-item,.jp-card,.lhm-item,.library-shot-tile):is(:active,:hover):not(.is-dragging),
+    & :is(.library-poster,.library-company-cover,.fp-flow-item,.lhm-item):is(:active,:hover) :is(.library-poster-cover,.library-company-art,.fp-cover,.library-card-more,.library-card-queue),
+    & .library-season-card:is(:hover,:active)::before,
+    & .library-season-card:is(:hover,:active) .library-season-poster,
+    & .mh-shelf__item:is(:hover,:active) .mh-shelf__art,
+    & .jp-card:is(:hover,:active,.is-active) .jp-cover,
+    & .fp-season:hover .fp-cover,
+    & .media-lens-item:hover .media-lens-cover,
+    & :is(.library-sheet-ep-row input.task-list-item-checkbox,.lhm-tile,.library-list-row,.library-chart-chip,.library-header-chip,.fp-hub-segment,.library-ep-action,[data-rule]):active {
+      transform: none !important;
+    }
+  }
+  html[data-library-reduced-motion] :is([data-library-source], .modal-container:has(> .library-mobile-sheet) > .modal-bg) {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* The filename distinguishes copies even when both are in the same folder. */
+.library-checkup-card > button.library-checkup-folder {
+  display: block;
+  height: auto;
+  padding: 4px 0;
+  color: var(--text-normal);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.4;
+}
+.library-checkup-folder > span {
+  display: block;
+  font-size: var(--folio-type-13);
+  font-weight: normal;
+  color: color-mix(in srgb, var(--text-muted) 60%, var(--text-normal));
+}
+.library-checkup-folder > strong { font-weight: var(--font-semibold, 600); }
+.library-checkup-trash-confirm .modal-content p { overflow-wrap: anywhere; }
+.library-checkup-trash-confirm.library-mobile-sheet > .modal-content { gap: 8px; }
+
+/* Retain the host hue and focus outline. Leave forced colors to the host. */
+@media (forced-colors: none) {
+  .modal:is(.library-ui, .library-confirm-sheet) button:is(.mod-warning, .mod-destructive),
+  body.is-mobile .modal.library-confirm-sheet > .library-mobile-sheet-footer button.mod-warning {
+    background: color-mix(in srgb, var(--color-red) 76%, black);
+    color: white;
+    &:is(:hover, :focus, :active) {
+      background: color-mix(in srgb, var(--color-red) 68%, black);
+      color: white;
+    }
+  }
+  .library-note-picker .suggestion-item.mod-warning .suggestion-title {
+    color: color-mix(in srgb, var(--text-warning, var(--color-orange)) 36%, var(--text-normal));
+  }
+  :is(.library-finish-error, .library-checkup-error, .library-document-error, .library-art-error,
+      .library-list-error, .library-slotbox-error),
+  .library-mobile-sheet .library-finish-error[id^="library-tv-draft-"],
+  .modal.library-finish-modal .library-movie-log-actions > .library-finish-error,
+  .library-media-add .library-add-error,
+  .library-qs-delete .setting-item-name {
+    color: color-mix(in srgb, var(--text-error) 45%, var(--text-normal));
+  }
+}
+
+.library-picker-icon{display:grid}
+.library-picker-tokens{display:contents}
+/* Obsidian mounts these menus outside the originating picker. */
+.library-picker-facet-count{color:var(--text-faint);font-variant-numeric:tabular-nums}
+.library-add-facet-count{color:var(--text-muted);font-variant-numeric:tabular-nums}
+.library-nav-menu-count{color:inherit;font-variant-numeric:tabular-nums}

@@ -1,0 +1,115 @@
+
+
+
+
+.library-kit > form.library-hub-name > .fd-actions { margin-block-start: var(--fd-space-3); }
+
+:is(.library-hub-action, .library-list-add) .library-playlist-destination { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+
+.library-kit.mh-hub { display: grid; gap: var(--fd-space-4); }
+.library-kit .mh-card > .fd-card__body { gap: 0; }
+
+/* Top: title and facts on the left, actions on the right; on a phone the actions go under the facts. */
+.library-kit .mh-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--fd-space-3) var(--fd-space-5); padding-bottom: var(--fd-space-3); }
+.library-kit .mh-copy { display: grid; gap: var(--fd-space-1); min-width: 0; }
+.library-kit .mh-title { font-size: var(--fd-type-20); font-weight: var(--fd-weight-heavy); letter-spacing: var(--fd-tracking-title); line-height: 1.2; color: var(--fd-text); }
+.library-kit .mh-facts { font-size: var(--fd-type-14); color: var(--fd-text-muted); }
+.library-kit .mh-facts .fd-skel { width: 12em; }
+body.show-inline-title .library-kit .mh-title { display: none; }
+@container (max-width: 520px) {
+  .library-kit .mh-top { display: grid; justify-content: stretch; align-items: start; }
+  .library-kit .mh-actions .fd-btn { flex: 1 1 auto; }
+  .library-kit .mh-actions .fd-btn--primary { flex-grow: 2; }
+}
+
+/* The count row sits under a hairline, with its trailing link at the far end; on a phone the ledger takes the full width. */
+.library-kit .mh-ledger { margin: 0 calc(var(--fd-card-pad) * -1); padding: var(--fd-space-1) var(--fd-card-pad); border-top: var(--fd-hairline); }
+.library-kit .mh-counts .mh-trail { margin-left: auto; margin-right: calc(var(--fd-space-2) * -1); }
+.library-kit .mh-trail .mh-trail__icon { align-self: center; color: var(--fd-text-muted); }
+.library-kit .fd-skel.mh-skel-count { width: 2em; height: 1em; }
+@container (max-width: 440px) {
+  .library-kit .mh-ledger { padding-block: 0; }
+  .library-kit .mh-counts .mh-trail { margin: 0; }
+  .library-kit .mh-trail .mh-trail__icon { order: 1; }
+}
+
+/* Waiting on you: the kit's attention rows, edge to edge under the ledger. */
+.library-kit .mh-waiting { margin-top: 0; }
+.library-kit .mh-card .fd-section { margin-top: 0; padding-top: var(--fd-space-3); }
+.library-kit .mh-state { padding-top: var(--fd-space-2); border-top: var(--fd-hairline); margin: 0 calc(var(--fd-card-pad) * -1); padding-inline: var(--fd-card-pad); }
+
+/* ---------- Shelf (drawn from Library's hub strip, .fp-flow) ---------- */
+.library-kit .mh-shelf {
+  --mh-item: 104px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: var(--mh-item); gap: var(--fd-space-3);
+  margin: 0 calc(var(--fd-card-pad) * -1); padding: var(--fd-space-half) var(--fd-card-pad) var(--fd-space-1);
+  overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--fd-card-pad); scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, var(--fd-text) calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, var(--fd-text) calc(100% - 40px), transparent);
+}
+.library-kit .mh-shelf::-webkit-scrollbar { display: none; }
+.library-kit .mh-shelf.is-at-end { -webkit-mask-image: none; mask-image: none; }
+.library-kit .mh-shelf.is-square { --mh-item: 120px; }
+.library-kit .mh-shelf.is-wide { --mh-item: 200px; }
+.library-kit .mh-shelf.is-round { --mh-item: 96px; }
+@container (max-width: 479px) {
+  .library-kit .mh-shelf { --mh-item: calc((100cqi - 24px) / 3); }
+  .library-kit .mh-shelf.is-wide { --mh-item: calc((100cqi - 12px) / 1.6); }
+}
+.library-kit .mh-counts > div.fd-count { align-items: center; }
+.library-kit.mh-hub .mh-counts .fd-count.is-zero {
+  opacity: 1;
+  & :is(.fd-count__value,.fd-count__label) { color: var(--lib-quiet, var(--fd-text-muted)); }
+}
+.library-kit .mh-shelf__item { position: relative; display: grid; gap: var(--fd-space-1); align-content: start; min-width: 0; color: var(--fd-text); text-decoration: none; scroll-snap-align: start; cursor: pointer; }
+.library-kit .mh-shelf__art { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; border-radius: var(--fd-radius-m); background: var(--fd-fill); color: var(--fd-text-muted); transition: transform var(--fd-motion-move) var(--fd-ease); }
+.library-kit .mh-shelf.is-square .mh-shelf__art { aspect-ratio: 1; }
+.library-kit .mh-shelf.is-wide .mh-shelf__art { aspect-ratio: 16 / 9; }
+.library-kit .mh-shelf.is-round .mh-shelf__art { aspect-ratio: 1; border-radius: var(--fd-radius-pill); }
+.library-kit .mh-shelf__art::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--fd-border); pointer-events: none; }
+.library-kit .mh-shelf__art img { width: 100%; height: 100%; object-fit: cover; }
+/* The caption already names the title on every shelf. */
+.library-kit.mh-hub .mh-shelf__art.is-typographic { place-items: center; padding: 0; box-shadow: none; }
+.library-kit .mh-shelf__typo { display: none; }
+.library-kit .mh-shelf__glyph { color: var(--fd-text-muted); }
+.library-kit .mh-shelf__badge { position: absolute; right: var(--fd-space-1); bottom: var(--fd-space-1); padding: 0 var(--fd-space-1); border-radius: var(--fd-radius-s); background: color-mix(in srgb, var(--fd-text) 78%, transparent); color: var(--fd-surface); font-size: var(--fd-type-11); font-weight: var(--fd-weight-medium); line-height: 18px; font-variant-numeric: tabular-nums; }
+.library-kit .mh-shelf__bar { position: absolute; left: var(--fd-space-2); right: var(--fd-space-2); bottom: var(--fd-space-2); height: 4px; overflow: hidden; border-radius: var(--fd-radius-pill); background: color-mix(in srgb, var(--fd-surface) 55%, transparent); }
+.library-kit .mh-shelf__bar > span { display: block; width: var(--mh-progress, 0); height: 100%; border-radius: inherit; background: var(--fd-good); }
+.library-kit .mh-shelf__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; margin-top: var(--fd-space-1); font-size: var(--fd-type-13); font-weight: var(--fd-weight-strong); line-height: 1.3; }
+.library-kit .mh-shelf__meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: var(--fd-type-12); line-height: 1.35; color: var(--fd-text-muted); }
+/* The fact under the name is one line. */
+.library-kit .mh-shelf__meta.is-fact { -webkit-line-clamp: 1; line-clamp: 1; }
+/* Every tile keeps its column's width, whatever its words. */
+.library-kit .mh-shelf__item { grid-template-columns: minmax(0, 1fr); width: 100%; max-width: var(--mh-item); }
+.library-kit .mh-shelf-head .fd-skel { width: 9em; }
+.library-kit .mh-shelf.is-loading .mh-shelf__art { background: none; }
+.library-kit .mh-shelf.is-loading .mh-shelf__art .fd-skel { border-radius: inherit; }
+.library-kit .mh-shelf.is-loading .fd-skel--line { width: 90%; }
+.library-kit .mh-shelf.is-loading .fd-skel.is-short { width: 60%; }
+@media (hover: hover) { .library-kit .mh-shelf__item:hover .mh-shelf__art { transform: translateY(-2px); } }
+.library-kit .mh-shelf__item:active .mh-shelf__art { transform: scale(var(--fd-press-scale)); transition-duration: var(--fd-motion-press); }
+.library-kit .mh-shelf__item:focus-visible { outline: none; }
+.library-kit .mh-shelf__item:focus-visible .mh-shelf__art { outline: 2px solid var(--fd-focus); outline-offset: 2px; }
+
+/* This year: the kit's stat grid under a section head with its link at the far end. */
+.library-kit .mh-year .fd-section__head { align-items: center; }
+.library-kit .mh-year-link { margin-left: auto; min-height: 0; }
+/* A name in a stat tile wraps to two lines, then an ellipsis, inside the tile's padding. */
+.library-kit .mh-year .fd-stat { min-width: 0; }
+.library-kit .mh-year .mh-stat-name .fd-stat__value { display: block; }
+.library-kit .mh-year .mh-stat-name .fd-measure { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin: 0; }
+.library-kit .mh-year .mh-stat-name .fd-measure__value { white-space: normal; overflow-wrap: anywhere; }
+.library-kit .mh-card > .fd-card__body > .mh-year:last-child .fd-stats { margin-bottom: calc(var(--fd-card-pad) * -1); }
+
+/* Find: field, filter chips, month groups of art rows. */
+.library-kit .mh-find .fd-card__body { gap: var(--fd-space-3); }
+.library-kit .mh-results { display: grid; }
+.library-kit .mh-group { display: flex; align-items: baseline; gap: var(--fd-space-2); padding: var(--fd-space-4) 0 var(--fd-space-2); }
+.library-kit .mh-group:first-child { padding-top: var(--fd-space-1); }
+.library-kit .mh-group__label { font-size: var(--fd-type-14); font-weight: var(--fd-weight-strong); color: var(--fd-text); }
+.library-kit .mh-group__count { font-size: var(--fd-type-13); color: var(--fd-text-muted); }
+.library-kit .mh-results > .fd-btn--quiet.is-block { margin-top: var(--fd-space-2); }
+.library-kit .mh-results .fd-row__lead { position: relative; overflow: hidden; }
+.library-kit .mh-results .fd-row__lead.is-round { border-radius: var(--fd-radius-pill); }
+.library-kit .mh-results .fd-row__lead .mh-row-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.library-kit .mh-results .fd-row__lead.has-art > .fd-icon { visibility: hidden; }
+.library-kit .mh-results .fd-row__lead.has-art::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--fd-border); }

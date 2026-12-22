@@ -1,0 +1,351 @@
+/* Only the elements bound by Library receive these values. Some owned controls
+   live in native toolbars or notices, outside the Kit's .library-ui wrapper. */
+:where(.library-ui, .media-lens.jui, .library-bases-view, .library-section-layout,
+       .library-section-select, .library-section-select-row, .library-now,
+       .library-chart-foot, .library-dashboard-error, .library-tv-episode-review,
+       .library-live-widget, .library-quick-note-host, .library-review-host, .library-title-wiki-host,
+       .library-credits-crew, .library-credits-cast, .library-credits-more, .library-companies,
+       .library-connections, .library-ep-rows, .library-season-grid,
+       .library-plays-stats-wrap, .library-marginalia, .library-ab-margins, .library-slotbox-control,
+       .library-figures > summary, .library-note-chart, .library-more-like,
+       .library-note-picker, .library-confirm-sheet, .library-shots-modal, .library-list-candidate,
+       .library-game-platform-picker, .library-book-update-picker, .library-tv-episode-picker,
+       .library-wrap-line-picker, .library-connections-hide, .library-theater-film-picker,
+       .library-highlight-picker, .library-checkup-trash-confirm, .library-title-wiki-picker,
+       .library-add-tv-completion):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]),
+/* A dashboard host may also contain an unrelated board. Put inherited Kit
+   values on the generated view itself so those siblings keep their own scale. */
+.fp-host:is([data-folio-appearance=apple], [data-folio-appearance=obsidian])
+  > .fp:is(.fp-hub-host, .fp-lens-host, .library-wrap, .library-reviews, .library-home:has(> .lhm-hub)) {
+  --lib-quiet: color-mix(in srgb, var(--text-muted) 65%, var(--text-normal));
+  --lib-ring: color-mix(in srgb, var(--interactive-accent) 44%, var(--text-normal));
+  --lib-line: var(--background-modifier-border);
+  --lib-row: var(--background-modifier-hover);
+  --lib-panel: transparent;
+  --lib-raised: none;
+  --folio-radius-l: var(--radius-s);
+  --lib-button: var(--interactive-normal);
+  --folio-radius-s: var(--button-radius);
+  --lib-button-shadow: var(--input-shadow);
+  &[data-folio-appearance=apple], .fp-host[data-folio-appearance=apple] > & {
+    --lib-line: var(--fv-separator, color-mix(in srgb, var(--text-normal) 14%, transparent));
+    --lib-row: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-primary));
+    --lib-panel: var(--fv-surface-card, var(--background-primary));
+    --lib-raised: var(--fv-elevation-1, var(--shadow-s));
+    --folio-radius-l: var(--fv-radius-l, 16px);
+    --lib-button: var(--fv-surface-control, var(--background-primary));
+    --folio-radius-s: var(--fv-radius-control, 14px);
+    --lib-button-shadow: var(--fv-elevation-control, var(--input-shadow));
+  }
+}
+
+/* These named dialogs own their surface. Do not repaint a parent modal when
+   only one of its children is a Library widget. Add and Log have their own rules. */
+:is(.modal, .prompt):is(
+  .library-ui:is(.library-list-add, .library-playlist-add, .library-playlist-suggest,
+    .library-checkup, .library-art-modal, .library-lens-sheet, .library-marginalia-sheet,
+    .library-slotbox-sheet, .library-theater-add, .library-card-sheet, .library-month-jump),
+  .library-note-picker, .library-confirm-sheet, .library-shots-modal, .library-list-candidate,
+  .library-game-platform-picker, .library-book-update-picker, .library-tv-episode-picker,
+  .library-wrap-line-picker, .library-connections-hide, .library-theater-film-picker,
+  .library-highlight-picker, .library-checkup-trash-confirm, .library-title-wiki-picker,
+  .library-add-tv-completion
+):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) {
+  background-color: var(--background-primary);
+  color: var(--text-normal);
+  &:not(.library-mobile-sheet) {
+    border-radius: var(--fv-radius-m, 12px);
+    box-shadow: var(--shadow-l);
+  }
+  &[data-folio-appearance=apple] {
+    background-color: color-mix(in srgb, var(--background-secondary) 64%, var(--background-primary));
+    background-image: none;
+    &:not(.library-mobile-sheet) {
+      border-radius: var(--fv-radius-card, 20px);
+      corner-shape: var(--fv-corner-shape, round);
+      box-shadow: var(--fv-elevation-3, var(--shadow-l));
+    }
+    & .modal-button-container { border-color: var(--lib-line); }
+    & :is(input[type=text], input[type=search], textarea):not(.prompt-input) { border-radius: var(--fv-radius-m, 12px); }
+  }
+  &.library-mobile-sheet > .modal-header {
+    height: auto;
+    padding-inline: calc(var(--page-side-padding, 16px) + 48px);
+    & .modal-title { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  }
+  & .suggestion-item { border-radius: var(--folio-radius-s); }
+  & .suggestion-item.is-selected { background-color: var(--lib-row); color: var(--text-normal); }
+  & :is(.suggestion-note, .setting-item-description, .modal-description) { color: var(--lib-quiet); }
+  & :is(.modal-button-container, .library-finish-actions) > button:not(.mod-cta,.mod-warning,.mod-destructive,.mod-plain,.clickable-icon) {
+    border-radius: var(--folio-radius-s);
+    background: var(--lib-button);
+    box-shadow: var(--lib-button-shadow);
+    color: var(--text-normal);
+  }
+  & :is(input,textarea)::placeholder { color: var(--lib-quiet); opacity: 1; }
+  & :is(button,input,textarea,select,a):is(:focus-visible,.library-keyboard :focus) { outline: 2px solid var(--lib-ring); outline-offset: 2px; }
+  & :is(.prompt-input,.library-list-text):is(:focus-visible,.library-keyboard :focus) { outline-offset: -3px; }
+}
+
+/* Dashboards use the generated card, never the surrounding note. The Home hub
+   is intentionally separate from wraps, margins and review lists. */
+.fp-host:is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) {
+  & > .fp-lens-host > .fp-lens,
+  & > :is(.library-wrap,.library-reviews) .fp-card {
+    background: var(--lib-panel);
+    border-color: var(--lib-line);
+    border-radius: var(--folio-radius-l);
+    box-shadow: var(--lib-raised);
+  }
+  /* A split section sits among authored paragraphs. Only a complete overview gets a group. */
+  & > .fp-hub-host > .fp-hub {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-inline: 0;
+  }
+  &[data-folio-appearance=apple] > .fp-hub-host > .fp-hub:not(.fp-hub-section) {
+    background: var(--lib-panel);
+    border: 1px solid var(--lib-line);
+    border-radius: 16px;
+    padding-inline: clamp(12px, 3%, 20px);
+  }
+  &[data-folio-appearance=obsidian] > .fp-hub-host > .fp-hub:not(.fp-hub-section) {
+    border-block-end: 1px solid var(--lib-line);
+  }
+  & > :is(.fp-hub-host, .fp-lens-host, .library-wrap, .library-reviews) {
+    & :is(.lhm-count, .fp-hub-count, .lhm-month, .fp-season-meta) { color: var(--lib-quiet); }
+    & :is(.fp-hub-segments, .library-year-segmented, .lhm-list, .lhm-flow) { border-radius: var(--folio-radius-l); border-color: var(--lib-line); }
+    & :is(.fp-hub-segment, .lhm-row, .library-wrap-line, .lhm-clear) { border-radius: var(--folio-radius-s); }
+    & :is(.fp-hub-segment, .lhm-row, .library-wrap-line):hover { background-color: var(--lib-row); }
+    & :is(a,button):is(:focus-visible,.library-keyboard :focus) { outline: 2px solid var(--lib-ring); outline-offset: 2px; }
+  }
+}
+.media-lens.jui:is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) {
+  & > .jui-card { background: var(--lib-panel); border-color: var(--lib-line); border-radius: var(--folio-radius-l); box-shadow: var(--lib-raised); }
+  /* Generated status rows sit under the note's own heading. Saved searches keep their cards. */
+  & > .jui-card.library-hub-status-list {
+    background: transparent;
+    border: 0;
+    border-block-start: 1px solid var(--lib-line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  & .media-lens-empty { color: var(--lib-quiet); }
+  & :is(a,button):focus-visible { outline: 2px solid var(--lib-ring); outline-offset: 2px; }
+}
+.library-now.library-ui:is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) {
+  & :is(.library-now-list, .library-now-timed-list) {
+    background: var(--lib-panel);
+    border: 1px solid var(--lib-line);
+    border-radius: 16px;
+    box-shadow: none;
+  }
+  &[data-folio-appearance=obsidian] :is(.library-now-list, .library-now-timed-list) {
+    border-inline: 0;
+    border-radius: 0;
+  }
+  & .library-now-cover { border-radius: var(--radius-s); box-shadow: none; }
+  &[data-folio-appearance=apple] .library-now-cover { border-radius: 8px; }
+  & .library-now-cover:has(> svg) { background: transparent; }
+  & .library-now-options { color: var(--lib-quiet); border-radius: var(--folio-radius-s); }
+  & :is(.library-now-time,.library-now-meta,.library-now-section-title,.library-now-empty) { color: var(--lib-quiet); }
+  & .library-now-see { border-radius: var(--folio-radius-s); }
+  & button:is(:focus-visible,.library-keyboard :focus) { outline: 2px solid var(--lib-ring); outline-offset: -3px; }
+}
+:is(.library-dashboard-error, .library-chart-foot, .library-chart.library-ui):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) {
+  border-radius: var(--folio-radius-l);
+  border-color: var(--lib-line);
+  &:is(.library-dashboard-error, .library-chart-foot) {
+    padding: var(--fv-space-3, 12px);
+    background: var(--lib-panel);
+    color: var(--lib-quiet);
+    border-inline-start: 3px solid var(--lib-ring);
+    overflow-wrap: anywhere;
+  }
+  &.library-chart { background-color: var(--lib-panel); box-shadow: var(--lib-raised); }
+}
+
+/* Preserve the measured row heights, scroll windows and keyboard order in
+   Bases. The Layout group and Select controls live outside the result list. */
+.library-bases-view:is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) {
+  & :is(.library-poster-cover, .library-timeline-cover, .library-queue-cover) {
+    border-radius: var(--radius-s);
+    box-shadow: none;
+  }
+  &[data-folio-appearance=apple] .library-poster-cover { border-radius: 12px; }
+  &[data-folio-appearance=apple] :is(.library-timeline-cover, .library-queue-cover) { border-radius: 6px; }
+  & :is(.library-bases-group-count, .library-poster-meta, .library-timeline-meta, .library-queue-meta) { color: var(--lib-quiet); }
+  & .library-timeline-jump { border-radius: var(--folio-radius-s); }
+  & :is(.library-queue-row, .library-timeline-row) { border-color: var(--lib-line); }
+  & :is(.library-queue-row, .library-timeline-row):hover { background-color: var(--lib-row); }
+  & :is(button, a, [tabindex="0"]):is(:focus-visible,.library-keyboard :focus) {
+    outline: 2px solid var(--lib-ring);
+    outline-offset: -2px;
+  }
+}
+:is(.library-select-bar.library-ui, .library-section-layout):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) {
+  border-radius: var(--folio-radius-l);
+  border-color: var(--lib-line);
+  background: var(--background-secondary);
+  box-shadow: var(--lib-raised);
+  & button { border-radius: var(--folio-radius-s); }
+  & button[aria-pressed=true] { color: var(--text-normal); background: var(--lib-button); box-shadow: var(--lib-button-shadow); }
+  & button:is(:focus-visible,.library-keyboard :focus) { outline: 2px solid var(--lib-ring); outline-offset: -2px; }
+  &[data-folio-appearance=apple] {
+    background: var(--lib-panel);
+    @supports (color: color-mix(in srgb, currentColor 76%, transparent)) {
+      @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+        background: var(--fv-material-thick, color-mix(in srgb, var(--background-primary) 88%, transparent));
+      }
+    }
+  }
+}
+
+/* Reading and Live Preview share generated controls. In a Review, only the
+   grade button changes. The paragraph, links and author formatting stay native. */
+:is(.library-review-host, .library-live-widget.is-review):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) {
+  & button.library-review-grade {
+    border-radius: var(--folio-radius-s);
+    background-color: var(--lib-row);
+    color: var(--text-normal);
+    &:is(:focus-visible,.library-keyboard :focus) { outline: 2px solid var(--lib-ring); outline-offset: -2px; }
+  }
+}
+/* The mobile grade uses the same inset focus treatment in both looks. */
+:is(.library-quick-note-host,.library-title-wiki-host,.library-more-like,.library-ep-rows,
+    .library-season-grid,.library-plays-stats-wrap,.library-marginalia,.library-ab-margins,
+    .library-live-widget:is(.is-quicknote,.is-title-wiki,.is-more-like,.is-episodes,.is-seasons)
+):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) {
+  &:is(.library-ep-rows), & :is(.library-ep-rows, .library-ab-list, .library-marginalia-list, .library-plays-stats) {
+    border-color: var(--lib-line);
+    border-radius: var(--folio-radius-l);
+    background-color: var(--lib-panel);
+    box-shadow: var(--lib-raised);
+  }
+  & :is(.library-title-wiki, .library-ab-segments, .library-more-like-cover, .library-season-poster) {
+    border-radius: var(--folio-radius-s);
+    border-color: var(--lib-line);
+  }
+  & :is(.library-more-like-cover,.library-season-poster,.library-title-wiki) { box-shadow: var(--lib-raised); }
+  &.library-quick-note > .callout[data-callout=quick-note],
+  &.is-quicknote .library-quick-note > .callout[data-callout=quick-note] {
+    border-radius: var(--folio-radius-l);
+    box-shadow: var(--lib-button-shadow);
+  }
+  & :is(.library-ab-segments button[aria-pressed=true], .library-title-wiki-keep, .library-ab-more) {
+    border-radius: var(--folio-radius-s);
+    background-color: var(--lib-button);
+    box-shadow: var(--lib-button-shadow);
+    color: var(--text-normal);
+  }
+  & :is(.library-title-wiki-fetched,.library-season-count,.library-more-like-year,.library-marginalia-meta,.library-ep-meta) { color: var(--lib-quiet); }
+  & :is(button,summary,.library-ep-row):is(:focus-visible,.library-keyboard :focus) { outline: 2px solid var(--lib-ring); outline-offset: -2px; }
+  &.library-ab-margins input::placeholder { color: var(--lib-quiet); opacity: 1; }
+  @media (max-width: 430px) {
+    .is-mobile & .library-ep-row:not(.is-play) .library-ep-title { grid-column: 2 / 4; }
+    & .library-ep-row:not(.is-play) .library-ep-title span:last-child { white-space: normal; overflow-wrap: anywhere; }
+  }
+  @media (max-width: 360px) {
+    .is-mobile & .library-ep-row:not(.is-play):has(> .library-ep-still:not(.is-square)) {
+      grid-template-columns: 64px minmax(0,1fr) max-content 44px;
+      column-gap: 5px;
+      & > .library-ep-still { width: 64px; }
+    }
+  }
+}
+:is(.library-credits-cast,.library-credits-crew,.library-companies,.library-connections):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) {
+  & :is(.library-credit, .library-connections-more, .library-company-art) { border-radius: var(--folio-radius-s); }
+  & .library-company-art { box-shadow: var(--lib-raised); }
+  & .library-connections-table-wrap { border-color: var(--lib-line); border-radius: var(--folio-radius-l); }
+  /* Leave room inside the tint for both the name and the role. Take the
+     padding from the grid gaps so the cast list keeps its reading rhythm. */
+  &.library-credits-cast { row-gap: 2px; column-gap: 12px; }
+  & .library-credit {
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: var(--folio-radius-m);
+    overflow-wrap: anywhere;
+  }
+  & .library-credit:is(:hover, :focus-within) { background-color: var(--lib-row); }
+  & .library-credit-name a.library-person.internal-link:is(:hover, :focus-visible) {
+    color: var(--text-normal);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  & :is(.library-credits-row, .library-facts) > :is(dt, dd) { border-color: var(--lib-line); }
+  & :is(dt,.library-credit-role,.library-company-roles,.library-company-count) { color: var(--lib-quiet); }
+  & :is(a,button):is(:focus-visible,.library-keyboard :focus) { outline: 2px solid var(--lib-ring); outline-offset: 1px; }
+}
+:is(button.library-tv-episode-review,button.library-section-select,button.library-slotbox-control,
+    button.library-credits-more,.library-figures > summary
+):is([data-folio-appearance=apple], [data-folio-appearance=obsidian]),
+.library-section-select-row:is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) > button.library-section-select {
+  border-radius: var(--folio-radius-s);
+  color: var(--text-normal);
+  &.library-section-select { background: transparent; box-shadow: none; }
+  &.library-section-select:is(:hover,[aria-pressed=true]) { background: var(--lib-row); }
+  &.library-tv-episode-review {
+    background-color: var(--lib-button);
+    box-shadow: var(--lib-button-shadow);
+  }
+  &:is(.library-credits-more,summary) {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 5px 8px;
+    border-radius: var(--folio-radius-m);
+  }
+  &:is(.library-credits-more,.library-slotbox-control,summary):hover { background-color: var(--lib-row); }
+  &:is(:focus-visible,.library-keyboard :focus) { outline: 2px solid var(--lib-ring); outline-offset: 2px; }
+}
+
+/* A native notice may be shared with other plugins. Inherit its message color
+   and style only the elements created by the Library notice or Add service. */
+.library-toast-label[data-folio-appearance=apple],
+.jp-toast.library-add-toast[data-folio-appearance=apple] > span { font-weight: var(--font-medium, 500); }
+.library-toast-icon[data-folio-appearance=apple] { border-radius: var(--fv-radius-pill, 999px); background: color-mix(in srgb, currentColor 12%, transparent); }
+.library-toast-icon[data-folio-appearance=obsidian] { background: transparent; }
+.library-toast-label[data-folio-appearance=obsidian],
+.jp-toast.library-add-toast[data-folio-appearance=obsidian] > span { font-weight: var(--font-normal, 400); }
+.notice.library-toast button.library-toast-action:is([data-folio-appearance=apple], [data-folio-appearance=obsidian]),
+.jp-toast.library-add-toast:is([data-folio-appearance=apple], [data-folio-appearance=obsidian]) > button {
+  background: transparent;
+  color: inherit;
+  border-radius: var(--fv-radius-xs, 6px);
+  box-shadow: none;
+  font-weight: var(--font-semibold,600);
+  &:is([data-folio-appearance=apple],.library-add-toast[data-folio-appearance=apple] > button) {
+    background: color-mix(in srgb, currentColor 11%, transparent);
+    border-radius: var(--fv-radius-pill,999px);
+  }
+  &:enabled:hover { background: color-mix(in srgb, currentColor 17%, transparent); }
+  &:is(:focus-visible,.library-keyboard :focus) { outline: 2px solid currentColor; outline-offset: -3px; }
+}
+
+/* A confirmation belongs to its Add sheet until that sheet closes. Keep
+   the next selection and the original Undo on separate, reachable rows. */
+.modal.jp-modal.jp-sheet .jp > .jp-foot:has(> .jp-receipts) {
+  flex-wrap: wrap;
+  & > .jp-receipts {
+    flex: 1 1 100%; grid-column: 1/-1; min-width: 0; width: 100%;
+    max-height: clamp(48px, 16cqh, 124px); overflow: auto; overscroll-behavior: contain;
+  }
+  & .jp-message + .jp-message { border-top: 1px solid var(--background-modifier-border); }
+  & .jp-message :is(.jp-toast, .jp-progress) {
+    display: flex; align-items: center; gap: 6px; min-width: 0;
+    font-size: var(--folio-type-13); line-height: 1.35; color: var(--text-normal); text-align: start;
+    & > span { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+    & > button { flex: none; min-width: 44px; min-height: 34px; padding-inline: 8px; color: var(--text-normal); }
+  }
+  & .jp-summary > .jp-hint { display: none; }
+}
+.modal.jp-modal.jp-sheet .jp.is-compact > .jp-foot .jp-message .jp-toast > button { min-height: 44px; }
+@container add-canvas (min-width: 821px) {
+  .modal.jp-modal.jp-sheet[data-folio-appearance] .jp[data-media-kind].has-preview:not(.is-compact):not([hidden]) > .jp-foot:has(> .jp-receipts) {
+    row-gap: 2px;
+    & > .jp-receipts { grid-column: 1; grid-row: 1; }
+    & > .jp-summary { grid-row: 2; }
+    & > .jp-actions { grid-row: 1 / span 2; align-self: center; }
+  }
+}
