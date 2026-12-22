@@ -6,12 +6,23 @@ Library saves movies, TV shows, books and games as Markdown notes in Obsidian. Y
 
 ## 1. Install Library
 
-If you already have private version **1.0.2**, follow [Update an existing installation](setup/install.md#update-an-existing-installation) before replacing files. The public release restarts the version number at **1.0.0** and keeps the same plugin ID.
+Library requires **Obsidian 1.11.4** or later. Check your version under **Settings → About**.
 
-1. Check **Settings → About** in Obsidian. Library needs version **1.11.4** or later.
-2. Open [Public Beta 1 (1.0.0)](https://github.com/TomBunting1243/library/releases/tag/1.0.0). Under **Assets**, download `main.js`, `manifest.json` and `styles.css`.
-3. Create `.obsidian/plugins/jack-library/` inside your vault. Put the three files directly in that folder and restart Obsidian.
-4. In **Settings → Community plugins**, select **Turn on community plugins** if prompted, then enable **Library**.
+**With BRAT**
+
+1. Install and enable [BRAT](https://github.com/TfTHacker/obsidian42-brat) from **Settings → Community plugins → Browse**.
+2. In **Settings → BRAT**, select **+** beside **Beta plugin list** (**Add beta plugin**).
+3. Enter `TomBunting1243/library` in **Repository**, then press Tab or tap outside the field. No GitHub token is needed.
+4. Choose **Latest version** to follow updates or **1.0.0 (Prerelease)** to stay on this beta. Select **Add plugin**.
+5. If **Enable after installing the plugin** is off, enable **Library** in **Settings → Community plugins**.
+
+**Manual installation**
+
+1. Open [Public Beta 1 (1.0.0)](https://github.com/TomBunting1243/library/releases/tag/1.0.0). Under **Assets**, download `main.js`, `manifest.json` and `styles.css`.
+2. Create `.obsidian/plugins/jack-library/` inside your vault. Put the three files directly in that folder and restart Obsidian.
+3. In **Settings → Community plugins**, select **Turn on community plugins** if prompted, then enable **Library**.
+
+If Library is already installed, follow the [update instructions](setup/install.md#update-an-existing-installation).
 
 ## 2. Choose a media folder
 

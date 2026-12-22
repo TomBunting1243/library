@@ -259,15 +259,26 @@ Catalog searches can send what you type to the provider. Pasting a Letterboxd or
 
 ## Installation
 
-Library 1.0.0 requires **Obsidian 1.11.4 or later**. Install it from GitHub in each vault where you want to use it.
+Library 1.0.0 requires **Obsidian 1.11.4 or later**. Install it in each vault where you want to use it.
+
+**With BRAT**
+
+1. Install and enable [BRAT](https://github.com/TfTHacker/obsidian42-brat) from **Settings → Community plugins → Browse**.
+2. In **Settings → BRAT**, select **+** beside **Beta plugin list** (**Add beta plugin**).
+3. Enter `TomBunting1243/library` in **Repository**, then press Tab or tap outside the field. No GitHub token is needed.
+4. Choose **Latest version** to follow updates or **1.0.0 (Prerelease)** to stay on this beta. Select **Add plugin**.
+5. If **Enable after installing the plugin** is off, enable **Library** in **Settings → Community plugins**.
+
+**Manual installation**
 
 1. Open [Public Beta 1 (1.0.0)](https://github.com/TomBunting1243/library/releases/tag/1.0.0). Under **Assets**, download `main.js`, `manifest.json` and `styles.css` from that release.
 2. In your vault, create `.obsidian/plugins/jack-library/`. If you use a custom configuration folder, substitute its name for `.obsidian`.
 3. Put all three files directly inside `jack-library`. Restart Obsidian.
 4. Open **Settings → Community plugins**, turn on community plugins if prompted and enable **Library**.
-5. In **Set up your library**, choose the collections you want, select their folders and connect your catalogs. You can create the collection pages together or skip them. To reopen setup, run **Library: Set up collections**.
 
-**Upgrading from the private 1.0.2 build?** The first public release restarts version numbering at **1.0.0**. [Back up your installation](docs/setup/install.md#update-an-existing-installation) and keep the `jack-library` folder. Library reuses your settings, and Obsidian keeps hotkeys for commands whose IDs haven’t changed. To use hotkeys for individual collection sections, turn on **Settings → Library → Collections → Collection section commands**.
+In **Set up your library**, choose the collections you want, select their folders and connect your catalogs. You can create the collection pages together or skip them. To reopen setup, run **Library: Set up collections**.
+
+**Already using Library?** [Back up your installation](docs/setup/install.md#update-an-existing-installation) and keep the `jack-library` folder. Use one updater for Library in each vault. Library reuses your settings, and Obsidian keeps hotkeys for commands whose IDs haven’t changed. To use hotkeys for individual collection sections, turn on **Settings → Library → Collections → Collection section commands**.
 
 ## Documentation
 

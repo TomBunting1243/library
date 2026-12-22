@@ -17,11 +17,11 @@ First public GitHub release of Library for Obsidian. Requires Obsidian 1.11.4 or
 - Open Library home, Movies, TV, Books and Games from the command palette. Enable [Collection section commands](docs/reference/settings.md#collection-section-commands) in **Settings → Library** for 44 additional shortcuts, including **Games: Playlists** and **Movies: Search**.
 - Choose the Apple or Obsidian appearance. **No animations** reduces Library’s motion independently of your device preference.
 
-### Install or switch from a private build
+### Install or update
 
 Use the three release assets together. [Installation and recovery](docs/setup/install.md) explains where to place them.
 
-The plugin ID remains `jack-library` so existing settings and hotkeys can carry over. Private version 1.0.2 has a higher number. Back up the vault and settings, stop updates from the old repository and switch manually. Keep `data.json` in place. Use one installation per vault. If you assigned hotkeys to collection sections, turn on **Collection section commands** to use them. The switch defaults to off.
+The plugin ID is `jack-library`. Back up the vault before updating and keep `data.json` in place so your settings carry over. Obsidian keeps hotkeys for commands with the same IDs. Use one installation and one updater per vault. If you assigned hotkeys to collection sections, turn on **Collection section commands** to use them. The switch defaults to off.
 
 Earlier Google Books IDs, URLs and cover references remain in your notes. Library uses Open Library for new book requests. A previously linked Google Books key stays unused.
 

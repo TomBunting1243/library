@@ -1,12 +1,22 @@
 # Install or update Library
 
-Library 1.0.0 requires Obsidian 1.11.4 or later. Install it from the GitHub release in each vault where you want to use it. The plugin name in Obsidian is **Library**. Its folder name is `jack-library`.
+Library 1.0.0 requires Obsidian 1.11.4 or later. Install it in each vault where you want to use it. The plugin name in Obsidian is **Library**. Its folder name is `jack-library`.
 
 Library uses `DecompressionStream` to load parts of the plugin. On iPhone and iPad, keep the system software up to date for [WebKit support](https://webkit.org/blog/13966/webkit-features-in-safari-16-4/). On Android, keep Android System WebView up to date.
 
-## Install from a GitHub release
-
 If Library is already installed, [back up and update the existing installation](#update-an-existing-installation).
+
+## Install with BRAT
+
+1. Install and enable [BRAT](https://github.com/TfTHacker/obsidian42-brat) from **Settings → Community plugins → Browse**.
+2. In **Settings → BRAT**, select **+** beside **Beta plugin list** (**Add beta plugin**).
+3. Enter `TomBunting1243/library` in **Repository**, then press Tab or tap outside the field. No GitHub token is needed.
+4. Choose **Latest version** to follow updates or **1.0.0 (Prerelease)** to stay on this beta. Select **Add plugin**.
+5. If **Enable after installing the plugin** is off, enable **Library** in **Settings → Community plugins**.
+
+BRAT lists the repository under **Beta plugin list**. **Tracked version: latest** follows releases, including pre-releases. **Tracked version: 1.0.0 (frozen)** stays on this version until you choose a different one with **Change version and update settings**.
+
+## Install from a GitHub release
 
 1. In Obsidian, open **Settings → About** and check the app version. Under **Settings → Community plugins**, select **Turn on community plugins** if Obsidian is in Restricted mode. [Community plugins](https://help.obsidian.md/Extending+Obsidian/Community+plugins) run code with access to your vault.
 2. Open [Public Beta 1 (1.0.0)](https://github.com/TomBunting1243/library/releases/tag/1.0.0). Under **Assets**, download `main.js`, `manifest.json` and `styles.css` from the same release. GitHub’s **Source code** archives contain the development files.
@@ -41,12 +51,12 @@ Check **Settings → Community plugins → Library** on each device. In **Settin
 
 ## Update an existing installation
 
-If the existing plugin says **1.0.2**, installing **1.0.0** will look like a downgrade. The numbering restarted for the first public GitHub release. Both builds use `jack-library`. Keep one installation in that folder so Library can reuse your settings and Obsidian can retain hotkeys for commands with the same IDs. If you use an updater for the private build, stop it from replacing the public files.
+Keep one installation in the `jack-library` folder so Library can reuse your settings and Obsidian can retain hotkeys for commands with the same IDs. Use only one updater for that folder. If you switch update methods, remove Library from the previous updater’s list first.
 
-1. Finish or cancel any open edits. Let sync finish. Make a backup of the vault, including the configuration folder, before replacing files.
+1. Finish or cancel any open edits. Let sync finish. Make a backup of the vault, including the configuration folder, before updating.
 2. Switch **Library** off under **Settings → Community plugins**. Keep the current `jack-library` folder in place. Copy its `main.js`, `manifest.json` and `styles.css` together to a folder outside the vault.
-3. Replace only `main.js`, `manifest.json` and `styles.css`. Leave `data.json` and the vault’s `hotkeys.json` in place.
-4. Restart Obsidian, enable **Library** and confirm **1.0.0** under **Settings → Library → About → Version**. Check **Settings → Library → Collections → Media folders**, any saved [note templates](../customize/templates.md) and **Settings → Hotkeys**. Open an existing title and run **Library: Page actions…**.
+3. If BRAT tracks **Latest version**, select **Check and update plugin** beside `TomBunting1243/library` in **Settings → BRAT**. For a frozen version, use **Change version and update settings** to choose another release. If you update manually, replace only `main.js`, `manifest.json` and `styles.css` from the same release. Leave `data.json` and the vault’s `hotkeys.json` in place.
+4. Restart Obsidian, enable **Library** and confirm the installed version under **Settings → Library → About → Version**. Check **Settings → Library → Collections → Media folders**, any saved [note templates](../customize/templates.md) and **Settings → Hotkeys**. Open an existing title and run **Library: Page actions…**.
 
 If you assigned hotkeys to individual collection sections, turn on **Settings → Library → Collections → Collection section commands**. This switch starts off. To put new books and games on a wishlist, enable **Wishlist for books and games** in the same group. Existing Wishlist entries keep their status with the switch off. Check for **Using a saved key on this device** under **Metadata services** and [unlink any key](services.md#change-or-unlink-a-key) you no longer want Library to use.
 
