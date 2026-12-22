@@ -3,8 +3,6 @@ import {wishlistEnabled} from './wishlist';
 import type {HubShelf} from './document-hub';
 import {openCollectionItem, restoreCollection} from './collection-navigation';
 import {hubDisclosures} from './hub-disclosure';
-import {focusHubSearch} from './hub-search-focus';
-import {searchTarget} from './hub-search-heading';
 import {paintPosterSignals, posterSignals} from './poster-signals';
 import {thumbSource, type Thumbnails} from './thumbnails';
 import {MarkdownView, Notice, type App, type TFile} from 'obsidian';
@@ -106,19 +104,7 @@ export function renderHub(root: HTMLElement, file: TFile, def: MediaDef, deps: H
         void Promise.resolve().then(() => deps.runCommand(id, {targetFilePath: file.path}))
             .catch(() => { new Notice('Couldn’t open this hub · wait for syncing to finish, then try again'); });
     };
-    const jump = (heading: string) => {
-        const search = heading === 'Lenses';
-        if (search) {
-            const headings = app.metadataCache?.getFileCache(file)?.headings ?? [];
-            if (headings.some(item => item.heading === 'Search')) {
-                const view = app.workspace.getActiveViewOfType(MarkdownView);
-                if (view?.file === file) heading = searchTarget(file.path, view.getViewData(), headings);
-            }
-        }
-        if (def.key === 'tv' && search) jumpToHubHeading(app, file, heading);
-        else void app.workspace.openLinkText(`${file.path}#${heading}`, file.path);
-        if (search && file.path === def.hubNote) focusHubSearch(app, file, def.key, session);
-    };
+    const jump = (heading: string) => {void app.workspace.openLinkText(`${file.path}#${heading}`, file.path);};
     const path = file.path;
     const openWishlist = () => {
         if (!session() || !root.contains(card) || file.path !== path) return;
@@ -188,7 +174,7 @@ export function renderHub(root: HTMLElement, file: TFile, def: MediaDef, deps: H
         }
     }
 
-    // These controls jump to note sections; they do not select one panel of a radio group.
+    // Counts navigate to sections; Search opens this collection's search sheet.
     const destination = (parent:HTMLElement,label:string,classes:string,onClick:()=>void,count?:string,icon?:string,disabled=false) => {
         const control=button(parent,{kind:'quiet',label,disabled,signal,onClick});
         control.addClass('fp-hub-segment',...classes.split(' ').filter(Boolean));
@@ -214,7 +200,9 @@ export function renderHub(root: HTMLElement, file: TFile, def: MediaDef, deps: H
             destination(segments,entry.label,`is-${entry.tone}${count ? '' : ' is-zero'}`,
                 wishlist ? openWishlist : () => jump(entry.heading),count.toLocaleString(),undefined,!count);
         }
-        destination(segments,def.key === 'tv' ? 'Search TV shows' : 'Search ' + def.noun[1],'is-quiet',() => jump('Lenses'),undefined,'search');
+        destination(segments,def.key === 'tv' ? 'Search TV shows' : 'Search ' + def.noun[1],'is-quiet',() => {
+            if (session() && file.path === path && card.isConnected && root.contains(card)) deps.openLens?.(`kind:${def.key}`);
+        },undefined,'search',!deps.openLens);
         const sections = [...segments.querySelectorAll<HTMLElement>(':scope > .fp-hub-segment:not(.is-quiet)')];
         segments.dataset.sectionCount = String(rows.length ? sections.length : 0);
         if (rows.length) disclose('counts', 'Section counts', segments, sections);

@@ -1,3 +1,5 @@
+import {focusHubSearch} from '../src/hub-search-focus';
+import {searchTarget} from '../src/hub-search-heading';
 import {mountDashboardView, type DashboardDeps} from '../src/dashboard-views';
 import {libraryPageBytes} from '../src/library-pages';
 import {bindWishlist} from '../src/wishlist';
@@ -37,6 +39,43 @@ it('renders a yearly recap without marking or hiding highlighted writing in Live
     } finally {scope.unload();}
 });
 
+it.each(['movie','tv','book','game'] as const)('opens %s Collection Search from a heading-free index through its dashboard dispatcher', async medium => {
+    const {app,addFile,texts,writes} = createMockApp(), def = MEDIA[medium];
+    const file = addFile(def.hubNote, '# My collection\n') as unknown as TFile;
+    const openLens = vi.fn(), openLinkText = vi.fn();
+    Object.assign(app.workspace,{openLinkText});
+    const root = document.body.createDiv(), scope = new Component();
+    scope.load();
+    const deps = {app, api:{pages:{isPreview:() => false}}, index:{ready:Promise.resolve(), rows:() => [], on:() => () => {}}, openLens} as unknown as DashboardDeps;
+    try {
+        await mountDashboardView(root,file,'media-hub',{medium,section:'counts'},scope as never,deps);
+        const search = root.querySelector<HTMLButtonElement>('.fp-hub-segment.is-quiet')!;
+        expect(search.textContent).toBe(medium === 'tv' ? 'Search TV shows' : 'Search ' + def.noun[1]);
+        expect(search.disabled).toBe(false);
+        search.click();
+        expect(openLens).toHaveBeenCalledExactlyOnceWith('kind:' + medium,file,undefined);
+        expect(openLinkText).not.toHaveBeenCalled();
+        root.remove(); search.click();
+        document.body.append(root);
+        scope.unload(); search.click();
+        expect(openLens).toHaveBeenCalledTimes(1);
+        expect(texts.get(file.path)).toBe('# My collection\n');
+        expect(writes).toEqual([]);
+    } finally {scope.unload();}
+});
+
+it('disables the Search control without a collection dispatcher rather than opening a dead anchor', () => {
+    const {app,addFile} = createMockApp(), def = MEDIA.movie, file = addFile(def.hubNote, '# Index') as unknown as TFile;
+    const openLinkText = vi.fn();
+    Object.assign(app.workspace,{openLinkText});
+    const root = document.body.createDiv();
+    renderHub(root,file,def,{app,rows:[],cover:() => '',isPreview:() => false,runCommand:async () => undefined},'counts');
+    const search = root.querySelector<HTMLButtonElement>('.fp-hub-segment.is-quiet')!;
+    expect(search.disabled).toBe(true);
+    search.click();
+    expect(openLinkText).not.toHaveBeenCalled();
+});
+
 // Native preview resize restores the saved logical source line after asynchronous Base layout.
 it('updates the native resize restore along with the requested heading', () => {
     const file = {path: 'Library/TV/TV.md'} as TFile;
@@ -51,20 +90,22 @@ it('updates the native resize restore along with the requested heading', () => {
     expect(openLinkText).toHaveBeenCalledExactlyOnceWith(`${file.path}#Lenses`, file.path);
 });
 
-it.each(['tv', 'movie', 'book', 'game'] as const)('limits the saved-line repair to TV Lenses: %s', medium => {
+it.each(['tv', 'movie', 'book', 'game'] as const)('keeps status links and opens a scoped Search sheet even with a legacy anchor: %s', medium => {
     const def = MEDIA[medium], file = {path: def.hubNote} as TFile;
     const setEphemeralState = vi.fn(), openLinkText = vi.fn();
     const view = {file, getMode: () => 'preview', setEphemeralState};
     const app = {workspace: {getActiveViewOfType: () => view, openLinkText}, metadataCache: {getFileCache: () => ({headings: [...def.statuses.map(({heading}) => ({heading, level: 2})), {heading: 'Lenses', level: 2, position: {start: {line: 80}}}]})}} as unknown as App;
-    const root = document.createElement('div');
+    const openLens = vi.fn();
+    const root = document.body.createDiv();
     const rows = def.statuses.map((entry): MediaRow => ({file: {path: `fixture/${entry.status}.md`} as TFile, title: entry.status, status: entry.status, frontmatter: {Status: entry.status, 'Last Engaged': new Date().toISOString().slice(0, 10)}, year: null}));
-    renderHub(root, file, def, {app, rows, cover: () => '', isPreview: () => true, runCommand: async () => undefined});
+    renderHub(root, file, def, {app, rows, openLens, cover: () => '', isPreview: () => true, runCommand: async () => undefined});
     const buttons = [...root.querySelectorAll<HTMLButtonElement>('.fp-hub-segment')];
     expect(buttons.at(-1)?.textContent).toBe(medium === 'tv' ? 'Search TV shows' : 'Search ' + def.noun[1]);
     for (const button of buttons) button.click();
-    const headings = [...def.statuses.map(s => s.heading), ...(medium === 'tv' ? [] : ['Lenses'])];
+    const headings = def.statuses.map(s => s.heading);
     expect(openLinkText.mock.calls).toEqual(headings.map(heading => [`${file.path}#${heading}`, file.path]));
-    expect(setEphemeralState.mock.calls).toEqual(medium === 'tv' ? [[{subpath: '#Lenses', scroll: 80}]] : []);
+    expect(setEphemeralState).not.toHaveBeenCalled();
+    expect(openLens).toHaveBeenCalledExactlyOnceWith(`kind:${medium}`);
 });
 
 describe('hub counts agree with the in-motion shelf', () => {
@@ -76,7 +117,7 @@ describe('hub counts agree with the in-motion shelf', () => {
     });
     function draw(medium: keyof typeof MEDIA, rows: MediaRow[], heldUntil?: (path: string) => string) {
         const root = document.body.createDiv(), def = MEDIA[medium];
-        renderHub(root, {path: def.hubNote} as TFile, def, {app: selectionApp, rows, heldUntil, cover: () => '', isPreview: () => true, runCommand: async () => undefined});
+        renderHub(root, {path: def.hubNote} as TFile, def, {app: selectionApp, rows, heldUntil, openLens: vi.fn(), cover: () => '', isPreview: () => true, runCommand: async () => undefined});
         return root;
     }
     const segment = (root: HTMLElement, label: string) => [...root.querySelectorAll<HTMLButtonElement>(':scope .fp-hub > .fp-hub-segments > .fp-hub-segment')].find(button => button.querySelector('.fp-hub-label')?.textContent === label)!;
@@ -290,13 +331,7 @@ it.each(['source', 'other-file', 'missing-heading', 'no-active-view'] as const)(
     const openLinkText = vi.fn(), setEphemeralState = vi.fn();
     const view = {file: scenario === 'other-file' ? {path: 'Other.md'} : file, getMode: () => scenario === 'source' ? 'source' : 'preview', setEphemeralState};
     const app = {workspace: {getActiveViewOfType: () => scenario === 'no-active-view' ? null : view, openLinkText}, metadataCache: {getFileCache: () => scenario === 'missing-heading' ? null : {headings: [{heading: 'Lenses', position: {start: {line: 80}}}]}}} as unknown as App;
-    const root = document.createElement('div');
-    renderHub(root, file, MEDIA.tv, {app, rows: [], cover: () => '', isPreview: () => true, runCommand: async () => undefined});
-    const button = [...root.querySelectorAll<HTMLButtonElement>('.fp-hub-segment')].find(button => button.textContent === 'Search TV shows');
-    expect(button?.classList.contains('fd-btn')).toBe(true);
-    expect(button?.closest('.library-kit')).not.toBeNull();
-    expect(button?.getAttribute('role')).not.toBe('radio');
-    button!.click();
+    jumpToHubHeading(app, file, 'Lenses');
     expect(openLinkText).toHaveBeenCalledExactlyOnceWith(`${file.path}#Lenses`, file.path);
     expect(setEphemeralState).not.toHaveBeenCalled();
 });
@@ -307,16 +342,10 @@ it.each([
     ['movie', true, 'Lenses'],
 ] as const)('Search follows a matching Movies block (%s), preferring old anchors when present (%s)', (medium, legacy, expected) => {
     const file = {path: MEDIA.movie.hubNote} as TFile;
-    const openLinkText = vi.fn();
     const source = '## Search\n\n```library\nview media-library-lens {"medium":"' + medium + '"}\n```' + (legacy ? '\n\n## Lenses' : '');
-    const view = {file, getViewData: () => source};
     const headings = [{heading:'Search', level:2, position:{start:{line:0}}}];
     if (legacy) headings.push({heading:'Lenses', level:2, position:{start:{line:6}}});
-    const app = {workspace:{getActiveViewOfType: () => view, openLinkText}, metadataCache:{getFileCache: () => ({headings})}} as unknown as App;
-    const root = document.createElement('div');
-    renderHub(root, file, MEDIA.movie, {app, rows: [], cover: () => '', isPreview: () => true, runCommand: async () => undefined});
-    root.querySelector<HTMLButtonElement>('.fp-hub-segment.is-quiet')!.click();
-    expect(openLinkText).toHaveBeenCalledExactlyOnceWith(file.path + '#' + expected, file.path);
+    expect(searchTarget(file.path, source, headings)).toBe(expected);
 });
 
 it.each(['preview', 'source', 'cancel', 'different-pane'])('focuses a delayed scoped Search field unless superseded (%s)', scenario => {
@@ -334,7 +363,7 @@ it.each(['preview', 'source', 'cancel', 'different-pane'])('focuses a delayed sc
         expect(row.textContent).toBe('Search movies');
         expect(row.firstElementChild?.querySelector('.jui-glyph')).not.toBeNull();
         expect(root.querySelector('.fp-hub-section')).not.toBeNull();
-        row.click();
+        focusHubSearch(app, file, 'movie', () => true);
         const input = (medium: string) => host.createDiv({cls:'fp-lens-picker', attr:{'data-library-search-medium':medium}}).createEl('input',{cls:'jp-input'});
         const other = input('book');
         vi.advanceTimersByTime(100);
@@ -351,9 +380,10 @@ describe('media index disclosures', () => {
     const game = MEDIA.game, file = {path: game.hubNote} as TFile;
     const rows: MediaRow[] = [{file: {path: 'Game.md'} as TFile, title: 'Game', year: null,
         status: 'Backlog', frontmatter: {Status: 'Backlog', 'HLTB Main': 12}}];
+    const openLens = vi.fn();
     const render = (root: HTMLElement, app: App, section?: string, note = file) =>
         renderHub(root, note, game, {app, rows, cover: () => '', isPreview: () => true, runCommand: async () => {},
-            openLens: vi.fn(), attention: [{text: '1 waiting', open: vi.fn()}]}, section);
+            openLens, attention: [{text: '1 waiting', open: vi.fn()}]}, section);
     const toggle = (root: HTMLElement, key: string) => root.querySelector<HTMLButtonElement>(`[data-hub-section="${key}"]`)!;
 
     it('remembers independent choices across fresh full and arranged renders, leaving Search and actions available', () => {
@@ -378,7 +408,8 @@ describe('media index disclosures', () => {
         const search = root.querySelector<HTMLButtonElement>('.fp-hub-segments > .is-quiet:last-child')!;
         expect(search.closest('[hidden]')).toBeNull();
         search.click();
-        expect(app.workspace.openLinkText).toHaveBeenCalledWith(file.path + '#Lenses', file.path);
+        expect(openLens).toHaveBeenCalledWith('kind:game');
+        expect(app.workspace.openLinkText).not.toHaveBeenCalled();
         toggle(root, 'lengths').click();
         render(root, vault());
         expect(root.querySelector<HTMLElement>('.fp-hub-lengths')!.hidden).toBe(false);

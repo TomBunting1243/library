@@ -201,7 +201,7 @@ export async function mountDashboardView(root: HTMLElement, file: TFile, view: s
         const draw = () => {
             const indexed = index.rows(def.key);
             const rows = def.key === 'tv' ? withTvProgress(app, indexed, deps.readBookFolders, canOpen) : indexed;
-            return renderHub(root, file, def, {app, active: () => deps.active?.() !== false, openCreatedPlaylist: deps.openCreatedPlaylist, openListAdd: options => deps.openListAdd?.(options), openLens: deps.openLens ? (query, sort) => deps.openLens!(query, file, sort) : undefined, rows, heldUntil, attention: attention ? [...waitingAttention(rows), ...catchUpAttention()] : undefined, cover, coverFile: createCoverFiles(app, api), thumbnails: deps.thumbnails, isPreview: f => api.pages.isPreview(f), runCommand: (id, options) => api.commands.run(id, options), quickSheet: deps.quickSheet,
+            return renderHub(root, file, def, {app, active: () => !unloaded && deps.active?.() !== false, openCreatedPlaylist: deps.openCreatedPlaylist, openListAdd: options => deps.openListAdd?.(options), openLens: deps.openLens ? (query, sort) => deps.openLens!(query, file, sort) : undefined, rows, heldUntil, attention: attention ? [...waitingAttention(rows), ...catchUpAttention()] : undefined, cover, coverFile: createCoverFiles(app, api), thumbnails: deps.thumbnails, isPreview: f => api.pages.isPreview(f), runCommand: (id, options) => api.commands.run(id, options), quickSheet: deps.quickSheet,
             capturePlaylist: () => deps.readBookFolders && args.medium === def.key
                 ? capturePlaylistDestination(app, def.key, deps.readBookFolders) : undefined,
             captureLifecycle: () => deps.readBookFolders && args.medium === def.key

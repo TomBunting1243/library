@@ -39,7 +39,7 @@ Start after a space or at the beginning of a line. Library skips code, existing 
 
 ## Collection Search
 
-Open **Search** in the collection. Optional [collection section commands](../reference/settings.md#collection-section-commands) can open it from the palette. Standard pages use `## Lenses` in Source mode. A [custom index](../library/collections.md#jump-to-a-section) can use `## Search`. The number beside the collection name shows the matching titles and the total, such as **2 of 12**. A single number means all titles match.
+Choose **Search movies**, **Search TV shows**, **Search books** or **Search games** on the collection index. The search window shows titles from that collection. If your index also has an embedded search block, use [collection section commands](../reference/settings.md#collection-section-commands) to jump to it. The standard block sits under `## Lenses` in Source mode; a [custom index](../library/collections.md#jump-to-a-section) can use `## Search`. The number beside the collection name shows the matching titles and the total, such as **2 of 12**. A single number means all titles match.
 
 ![Greta Gerwig filter shows Little Women and Barbie, with Little Women in the preview](../images/search-collection.png)
 
