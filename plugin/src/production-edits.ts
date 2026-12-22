@@ -190,11 +190,12 @@ export class ProductionEdits {
         return fields => sessions.get(app) === session && !session.disposed && allowed(fields);
     }
     /** Pin before reading. The original postimage, not a new preference, owns Undo and compensation. */
-    static forwardGuard(app: App, file: TFile, operation?: 'queue', savedMovies?: ReadonlyMap<TFile, PublicationOwner>): (source?: string) => void {
+    static forwardGuard(app: App, file: TFile, operation?: 'queue' | 'order', published?: ReadonlyMap<TFile, PublicationOwner>): (source?: string) => void {
         const session = sessionFor(app);
         if (!session.readMediaFolders) return () => {};
-        const allowed = operation === 'queue' ? captureQueueTitle(app, file, session.readMediaFolders, () => savedMovies?.get(file)?.owns() === true)
-            : captureMediaWrite(app, file, session.readMediaFolders);
+        const owns = () => published?.get(file)?.owns() === true;
+        const allowed = operation === 'queue' ? captureQueueTitle(app, file, session.readMediaFolders, owns)
+            : captureMediaWrite(app, file, session.readMediaFolders, operation === 'order' ? owns : undefined);
         const check = (source?: string) => {
             const fields = source === undefined ? undefined
                 : /^\uFEFF?---\r?\n/u.test(source) ? splitMediaFrontmatter(source).fm : {};

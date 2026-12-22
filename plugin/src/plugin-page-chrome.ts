@@ -1,3 +1,4 @@
+import {resolveMediaFolder} from './media-folders';
 import {refreshLiveEditor} from './live-widgets';
 import {hasMovieGenres} from './movie-genre';
 import {isScopedMovieNote} from './movie-note-eligibility';
@@ -27,6 +28,33 @@ import {openWatchTheater} from './plugin-deps';
 import type * as TheaterChunk from './theater';
 import {beforeMarkdownLoad, editorViewOf} from './host-seams';
 import type LibraryPlugin from './main';
+
+export function watchTheaterChanges(plugin: Pick<LibraryPlugin, 'app' | 'register' | 'registerEvent' | 'readMediaFolderRevision'>, autoHeader: Pick<AutoHeader, 'invalidate'>) {
+    // Derived Theater pages refresh only for relevant movie/place changes, once per event batch.
+    let theaterRefresh = 0;
+    const refreshTheaters = (path: string) => {
+        // Use the same confirmed collection as the index. No saved selection means the default
+        // Movies folder; an explicit selection without Movies is intentionally disconnected.
+        try {
+            const movies = resolveMediaFolder(plugin.app.vault, 'movie', plugin.readMediaFolderRevision().selection);
+            if (!('folder' in movies) || (path !== movies.path && !path.startsWith(movies.path + '/'))) return;
+        } catch {return;} // Settings may be reloading; their confirmed revision invalidates open headers.
+        window.clearTimeout(theaterRefresh);
+        theaterRefresh = window.setTimeout(() => autoHeader.invalidate(candidate => {
+            const file = plugin.app.vault.getFileByPath(candidate);
+            return !!file && isTheaterFile(plugin.app, file);
+        }), 120);
+    };
+    plugin.registerEvent(plugin.app.metadataCache.on('changed', file => refreshTheaters(file.path)));
+    plugin.registerEvent(plugin.app.vault.on('delete', file => refreshTheaters(file.path)));
+    plugin.registerEvent(
+        plugin.app.vault.on('rename', (file, old) => {
+            refreshTheaters(old);
+            refreshTheaters(file.path);
+        })
+    );
+    plugin.register(() => window.clearTimeout(theaterRefresh));
+}
 
 /**
  * The page chrome on Library notes: the header that draws itself, Theater refreshes, episode invalidation, the
@@ -183,27 +211,7 @@ export function registerPageChrome(plugin: LibraryPlugin) {
             }
         };
     });
-    // Derived Theater pages refresh only for relevant movie/place changes, once per event batch.
-    let theaterRefresh = 0;
-    const refreshTheaters = (path: string) => {
-        const movieRoot = plugin.settings.mediaFolders?.paths.movie;
-        // AutoHeader already observes the edited file itself, including removal of its type.
-        if (!(movieRoot && (path === movieRoot || path.startsWith(movieRoot + '/')))) return;
-        window.clearTimeout(theaterRefresh);
-        theaterRefresh = window.setTimeout(() => autoHeader.invalidate(candidate => {
-            const file = plugin.app.vault.getFileByPath(candidate);
-            return !!file && isTheaterFile(plugin.app, file);
-        }), 120);
-    };
-    plugin.registerEvent(plugin.app.metadataCache.on('changed', file => refreshTheaters(file.path)));
-    plugin.registerEvent(plugin.app.vault.on('delete', file => refreshTheaters(file.path)));
-    plugin.registerEvent(
-        plugin.app.vault.on('rename', (file, old) => {
-            refreshTheaters(old);
-            refreshTheaters(file.path);
-        })
-    );
-    plugin.register(() => window.clearTimeout(theaterRefresh));
+    watchTheaterChanges(plugin, autoHeader);
 
     registerPostProcessorQuietly(plugin, referenceBodyProcessor(plugin.app), () => false);
     registerPostProcessorQuietly(plugin, hubTitleProcessor, () => false);

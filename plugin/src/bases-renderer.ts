@@ -5,7 +5,7 @@ import {libraryMotionReduced} from './motion-preference';
 import {stateLine} from './kit/state';
 import {showFailure} from './failure-notice';
 import {statusToneOf} from './status-tone';
-import {LEGACY_MEDIA_FOLDERS} from './media-folders';
+import {LEGACY_MEDIA_FOLDERS, resolveMediaFolder} from './media-folders';
 import {playlistSourceIssue, playlistSourceRoot} from './playlist-source';
 import {isWorkPlaylist, playlistFolderMedium, playlistFolder, playlistState} from './playlist-model';
 import {GRADES, type Medium} from './media-lens-schemas';
@@ -211,7 +211,9 @@ export class LibraryBasesRenderer {
             // a selected collection. Movie month logging still uses the standard Movie bridge.
             if (this.services.bookFolders && (binding.medium === 'book' || binding.medium === 'movie')) {
                 const {selection, revision} = this.services.bookFolders();
-                const medium = binding.medium, root = selection?.paths[medium];
+                const medium = binding.medium;
+                const resolved = resolveMediaFolder(this.app.vault, medium, selection);
+                const root = 'folder' in resolved ? resolved.path : undefined;
                 parts.push(['completion-root', root ?? null, revision]);
                 if (!root || this.services.index.scopedFolderPath(medium) !== root
                     || medium === 'movie' && root !== 'Library/Movies'

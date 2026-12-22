@@ -254,11 +254,12 @@ export class QueueJournal {
         try {
             if (!changes.length || new Set(changes.map(x => x.file)).size !== changes.length) throw Error('invalid queue changes');
             const scopedOrder = field && typeof books?.pinOrder === 'function';
+            const savedOrderTitles = scopedOrder ? new Map<TFile, PublicationOwner>() : undefined;
             const forward = changes.map(({file}) => {
                 if (ProductionEdits.usesScopedBooks(this.app) && file.path.toLowerCase().startsWith('projects/library system/media pages/')) {
                     throw Error('The selection changed. Review the notes and try again.');
                 }
-                const check = ProductionEdits.forwardGuard(this.app, file, scopedOrder ? undefined : 'queue', books?.savedMovies);
+                const check = ProductionEdits.forwardGuard(this.app, file, scopedOrder ? 'order' : 'queue', savedOrderTitles ?? books?.savedMovies);
                 return (source?: Planned) => {
                     check(source?.before);
                     if (field && source && !books && ProductionEdits.usesScopedBooks(this.app)
@@ -279,6 +280,7 @@ export class QueueJournal {
             const folder = sources.find(source => source.folder)?.folder;
             const checkForward = () => {
                 if (books && !books.active()) throw Error('Library: this selection is unavailable');
+                if (savedOrderTitles) for (const owner of savedOrderTitles.values()) if (!owner.owns()) throw new RestoreConflict('file changed');
                 forward.forEach((check, i) => {if (!sources[i].folder) check();});
                 if (folder) checkCurrentBookFolder(this.app.vault, folder);
                 for (const source of sources) {
@@ -315,6 +317,8 @@ export class QueueJournal {
                     done.push({...entry, book});
                 } else {
                     const saved = await this.publish(entry, verify, done, residual);
+                    // publish() already checked process acknowledgement and the exact on-disk postimage.
+                    if (saved.order && saved.owner) savedOrderTitles?.set(saved.file, saved.owner);
                     if (books?.savedMovies && saved.owner
                         && saved.path.slice(0, saved.path.lastIndexOf('/')) === LEGACY_MEDIA_FOLDERS.movie
                         && isScopedMovieNote(sourceFields(saved.before), saved.path)) {

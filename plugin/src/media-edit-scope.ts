@@ -68,10 +68,10 @@ export function capturePlaylistEdit(app: App, file: TFile, read?: () => MediaFol
     } catch {return denied;}
 }
 
-export function captureMediaWrite(app: App, file: TFile, read?: () => MediaFolderRevision): MediaEditGuard {
+export function captureMediaWrite(app: App, file: TFile, read?: () => MediaFolderRevision, savedOrder?: () => boolean): MediaEditGuard {
     const cached = (): Fields => app.metadataCache.getFileCache(file)?.frontmatter ?? {};
     if (declaresPlaylist(cached())) return capturePlaylistEdit(app, file, read);
-    const edit = captureMediaEdit(app, file, read);
+    const edit = captureMediaEdit(app, file, read, savedOrder && {kind: 'order', owns: savedOrder});
     return fresh => !declaresPlaylist(cached()) && (!fresh || !declaresPlaylist(fresh)) && edit(fresh);
 }
 
@@ -131,7 +131,7 @@ export function roleOf(path: string, fields: Fields): Role | null | false {
  * own role checks. Capture while the user sees a target, then check again inside
  * the mutation using the current frontmatter. Undo keeps the original receipt.
  */
-export function captureMediaEdit(app: App, file: TFile, read?: () => MediaFolderRevision, savedMovie?: () => boolean): MediaEditGuard {
+export function captureMediaEdit(app: App, file: TFile, read?: () => MediaFolderRevision, saved?: {kind: 'order' | 'favourite'; owns: () => boolean}): MediaEditGuard {
     if (!read) return unrelated;
     const {path, parent} = file;
     const fields = () => app.metadataCache.getFileCache(file)?.frontmatter ?? {};
@@ -153,8 +153,10 @@ export function captureMediaEdit(app: App, file: TFile, read?: () => MediaFolder
             try {
                 const now = read();
                 const cache = app.metadataCache.getFileCache(file);
-                // Only a verified, still-owned Favourite publication can outlive cache eviction.
-                const justSaved = !fresh && role === 'movie' && cache === null && savedMovie?.();
+                // Only an acknowledged, still-owned title write can bridge a missing cache.
+                // Favourite grants remain Movie-only. TV child roles never receive an order grant.
+                const justSaved = !fresh && cache === null && saved && (role === 'movie'
+                    || saved.kind === 'order' && (role === 'game' || role === 'tv-show')) && saved.owns();
                 if (now.revision !== original.revision || file.path !== path || file.parent !== parent
                     || app.vault.getFileByPath(path) !== file || (!justSaved && !matches(cache?.frontmatter ?? {}))
                     || (fresh && !matches(fresh))) return false;
@@ -171,7 +173,7 @@ export function captureQueueTitle(app: App, file: TFile, read: () => MediaFolder
     const fields = (): Fields => app.metadataCache.getFileCache(file)?.frontmatter ?? {};
     const initial = fields(), role = roleOf(path, initial);
     if (role === false || isTrackingFrontmatter(initial) || Object.hasOwn(initial, 'jack_preview_of')) return denied;
-    if (role) return captureMediaEdit(app, file, read, savedMovie);
+    if (role) return captureMediaEdit(app, file, read, savedMovie && {kind: 'favourite', owns: savedMovie});
     if (!isScopedBookNote(initial)) return denied;
     try {
         const root = captureBookFolderScope(app.vault, read);

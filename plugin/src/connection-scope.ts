@@ -23,7 +23,7 @@ const denied = () => new Error('The collection changed. Reopen Connections.');
 export function connectionScope(file: TFile, kind: Exclude<ConnectionKind, 'book'>, deps: ConnectionsDeps) {
     const {app, readMediaFolders: read, index} = deps;
     const medium = mediumOf(kind), initial = read?.();
-    const stock = LEGACY_MEDIA_FOLDERS[medium], settingsRevision = initial?.revision;
+    const stock = LEGACY_MEDIA_FOLDERS[medium], settingsRevision = initial?.revision, implicit = initial?.selection === undefined;
     const root = initial?.selection ? initial.selection.paths[medium] : stock;
     if (!root || !file.path.startsWith(root + '/')) throw denied();
     const local = root !== stock;
@@ -37,15 +37,18 @@ export function connectionScope(file: TFile, kind: Exclude<ConnectionKind, 'book
         // Legacy embedders have no selection reader or index contract.
         if (!read) return true;
         const now = read(), key = mediumOf(role);
-        if (now.revision !== settingsRevision || !index.isReady || index.mediaScopeRevision !== revision) return false;
+        if (now.revision !== settingsRevision || (now.selection === undefined) !== implicit
+            || !index.isReady || index.mediaScopeRevision !== revision) return false;
         const folder = resolveMediaFolder(app.vault, key, now.selection);
         if (!('folder' in folder) || folder.path !== expected || !parent || parent.path + '/' + target.name !== path
             || app.vault.getFolderByPath(parent.path) !== parent) return false;
-        if (now.selection) {
-            if (index.scopedFolderPath(key) !== expected || !index.isScopedMember(key, target)) return false;
-        } else if (index.scopedFolderPath(key) !== undefined) return false;
+        // Startup binds the production index to resolved folders, even with no saved selection.
+        const indexedRoot = index.scopedFolderPath(key);
+        if (indexedRoot !== undefined || now.selection !== undefined) {
+            if (indexedRoot !== folder.path || !index.isScopedMember(key, target)) return false;
+        }
         const fields = app.metadataCache.getFileCache(target)?.frontmatter ?? {};
-        if (!now.selection && mediaRow(target, resolveFrontmatter(fields))?.medium !== key) return false;
+        if (indexedRoot === undefined && mediaRow(target, resolveFrontmatter(fields))?.medium !== key) return false;
         return declaredTitle(fields, role) && (role === 'book' || roleOf(path, fields) === role);
     };
     const allows = (target: TFile) => {

@@ -201,7 +201,6 @@ export async function openWatchTheater(plugin: LibraryPlugin, file: obsidian.TFi
     }, signal, active, () => {
         if (!active()) return;
         const {selection} = plugin.readMediaFolderRevision();
-        if (!selection) return;
         const movies = resolveMediaFolder(plugin.app.vault, 'movie', selection);
         return 'folder' in movies ? movies.path : undefined;
     });

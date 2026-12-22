@@ -2,7 +2,12 @@
 
 ## 1.0.0 · Public Beta 1
 
-Requires Obsidian 1.11.4 or later. Check **Settings → Library → About → Version** for `build b7f85021`. If you installed an earlier copy of 1.0.0, [reinstall Public Beta 1](docs/setup/install.md#reinstall-public-beta-1).
+Requires Obsidian 1.11.4 or later. Check **Settings → Library → About → Version** for `build 78ceb678`. If you installed an earlier copy of 1.0.0, [reinstall Public Beta 1](docs/setup/install.md#reinstall-public-beta-1).
+
+### Fixes for existing libraries
+
+- Queue and ranking controls now recognize the standard collection folders without requiring a saved folder selection. After a confirmed save, transiently missing metadata no longer causes Library to undo its own order change.
+- Movie and Book completion timelines, Connections, and the existing-Movie theater picker recognize standard folders. Open theater pages refresh after relevant movie changes. Explicitly unassigned collections remain unassigned.
 
 ### Grades in Markdown-only notes
 

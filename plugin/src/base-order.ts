@@ -75,7 +75,8 @@ export function captureOrderScope(app: App, read: (() => MediaFolderRevision) | 
     member: (medium: Medium, file: TFile) => boolean): OrderScope | undefined {
     if (!read) return;
     const {vault} = app, {selection, revision} = read(), books = captureBookBatchScope(vault, read, active);
-    const roots = selection && resolveMediaFolders(vault, selection);
+    // A missing setting means the four default roots. An explicit selection may leave a medium unassigned.
+    const roots = resolveMediaFolders(vault, selection);
     return {
         ...books, active: () => active() && read().revision === revision,
         pinOrder(file, field) {
@@ -83,7 +84,7 @@ export function captureOrderScope(app: App, read: (() => MediaFolderRevision) | 
             const medium = orderMedium(path, app.metadataCache.getFileCache(file)?.frontmatter ?? {}, field);
             const changed = () => Error('The selection changed. Review the notes and try again.');
             if (!medium || !parent || !path.split('/').every(validComponent) || !path.endsWith('.md')
-                || revision < 0 || !Number.isSafeInteger(revision) || !roots) throw changed();
+                || revision < 0 || !Number.isSafeInteger(revision)) throw changed();
             const selected = roots[medium];
             if (!('folder' in selected)) throw changed();
             const {path: root, folder} = selected;
@@ -92,7 +93,7 @@ export function captureOrderScope(app: App, read: (() => MediaFolderRevision) | 
                 && folder.path === root && vault.getFolderByPath(root) === folder;
             const current = () => {
                 const now = read();
-                if (!active() || now.revision !== revision || !now.selection || !original()) return false;
+                if (!active() || now.revision !== revision || (now.selection === undefined) !== (selection === undefined) || !original()) return false;
                 const live = resolveMediaFolder(vault, medium, now.selection);
                 return 'folder' in live && live.path === root && live.folder === folder && member(medium, file)
                     && (medium === 'movie' ? isScopedMovieChild(file, live) : medium === 'game' ? isScopedGameChild(file, live)
