@@ -9,7 +9,7 @@ Library uses `DecompressionStream` to load parts of the plugin. On iPhone and iP
 If Library is already installed, [back up and update the existing installation](#update-an-existing-installation).
 
 1. In Obsidian, open **Settings → About** and check the app version. Under **Settings → Community plugins**, select **Turn on community plugins** if Obsidian is in Restricted mode. [Community plugins](https://help.obsidian.md/Extending+Obsidian/Community+plugins) run code with access to your vault.
-2. Open the Library repository on GitHub. Under **Releases**, open **1.0.0**. In **Assets**, download `main.js`, `manifest.json` and `styles.css` from the same release. GitHub’s **Source code** archives contain the development files.
+2. Open [Public Beta 1 (1.0.0)](https://github.com/TomBunting1243/library/releases/tag/1.0.0). Under **Assets**, download `main.js`, `manifest.json` and `styles.css` from the same release. GitHub’s **Source code** archives contain the development files.
 3. In the vault folder, open `.obsidian/plugins`. On macOS, press Command-Shift-period to show hidden files in Finder. On Windows, turn on **View → Show → Hidden items** in File Explorer. If you changed the vault’s [configuration folder](https://help.obsidian.md/data-storage), use that folder in place of `.obsidian`.
 4. Create `plugins` if it’s missing. Inside it, create `jack-library`. Place the three downloads directly inside it.
 

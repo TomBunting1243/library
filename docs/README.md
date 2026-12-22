@@ -9,7 +9,7 @@ Library saves movies, TV shows, books and games as Markdown notes in Obsidian. Y
 If you already have private version **1.0.2**, follow [Update an existing installation](setup/install.md#update-an-existing-installation) before replacing files. The public release restarts the version number at **1.0.0** and keeps the same plugin ID.
 
 1. Check **Settings → About** in Obsidian. Library needs version **1.11.4** or later.
-2. Open the Library repository on GitHub. In **Releases → 1.0.0 → Assets**, download `main.js`, `manifest.json` and `styles.css`.
+2. Open [Public Beta 1 (1.0.0)](https://github.com/TomBunting1243/library/releases/tag/1.0.0). Under **Assets**, download `main.js`, `manifest.json` and `styles.css`.
 3. Create `.obsidian/plugins/jack-library/` inside your vault. Put the three files directly in that folder and restart Obsidian.
 4. In **Settings → Community plugins**, select **Turn on community plugins** if prompted, then enable **Library**.
 

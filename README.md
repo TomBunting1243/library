@@ -1,4 +1,4 @@
-# Library
+# Library for Obsidian
 
 Library is a plugin for Obsidian that lets you search for **movies, television shows, video games and books**, add them to your vault as detailed Markdown notes and organize them into a library.
 
@@ -261,7 +261,7 @@ Catalog searches can send what you type to the provider. Pasting a Letterboxd or
 
 Library 1.0.0 requires **Obsidian 1.11.4 or later**. Install it from GitHub in each vault where you want to use it.
 
-1. Open **Releases** on this repository and select **1.0.0**. Under **Assets**, download `main.js`, `manifest.json` and `styles.css` from that release.
+1. Open [Public Beta 1 (1.0.0)](https://github.com/TomBunting1243/library/releases/tag/1.0.0). Under **Assets**, download `main.js`, `manifest.json` and `styles.css` from that release.
 2. In your vault, create `.obsidian/plugins/jack-library/`. If you use a custom configuration folder, substitute its name for `.obsidian`.
 3. Put all three files directly inside `jack-library`. Restart Obsidian.
 4. Open **Settings → Community plugins**, turn on community plugins if prompted and enable **Library**.
@@ -271,7 +271,7 @@ Library 1.0.0 requires **Obsidian 1.11.4 or later**. Install it from GitHub in e
 
 ## Documentation
 
-The [Library manual](docs/README.md) walks you through setup and your first import. It’s a rough, AI-assisted draft. One of my first priorities is to rewrite it myself. If a step is wrong or a screenshot is out of date, please open an issue and tell me which page you were on.
+The [Library manual](https://tombunting1243.github.io/library/) walks you through setup and your first import. It’s a rough, AI-assisted draft. One of my first priorities is to rewrite it myself. If a step is wrong or a screenshot is out of date, please open an issue and tell me which page you were on.
 
 - [Set up folders](docs/setup/folders.md) and [get your API keys](docs/setup/services.md)
 - [Add a title](docs/import/add.md), [import a list](docs/import/lists.md) or [update existing notes](docs/import/updates.md)

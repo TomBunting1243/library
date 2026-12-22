@@ -57,4 +57,4 @@ shasum -a 256 -c ../../release/1.0.0.sha256
 
 A checksum mismatch means the files differ. Compare the source revision, dependency lock, line endings, Node version and compressor before installing. The checksums describe the reviewed files. Obtain them from a trusted copy of the tag.
 
-For a new release, match the version in both manifests, the package and its lockfile. Build in a clean checkout, verify the installed package, then record the reviewed checksums. The tag and GitHub release title must match the version exactly, without a leading `v`. The [check workflow](.github/workflows/check.yml) has read-only access. The maintainer attaches the three verified files to the release.
+For a new release, match the version in both manifests, the package and its lockfile. Build in a clean checkout, verify the installed package, then record the reviewed checksums. Use the exact version as the tag, without a leading `v`. Include the version in the GitHub release title and mark beta releases as pre-releases. The [check workflow](.github/workflows/check.yml) has read-only access. The maintainer attaches the three verified files to the release.
