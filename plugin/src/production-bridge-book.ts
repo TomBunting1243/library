@@ -2,6 +2,7 @@ import {titlePlaylistEntry} from './title-playlist-entry';
 import {checkWishlistStatus} from './status-change';
 import {playlistDirectory} from './playlist-source';
 import {writeTitleGrade} from './title-grade-write';
+import {reconcileMarkdownGrade} from './markdown-grade';
 import {gradedFields, gradeSnapshot} from './title-grade';
 import {bookPagePercent} from './book-progress-model';
 import {addProductionPlaylist, pickPlaylist, playlistLink, playlistTarget, reviewTitlePlaylist, toggledPlaylists} from './production-playlists';
@@ -398,7 +399,7 @@ export class BookProductionBridge implements ProductionBridge {
                 const note = await this.scopedNote(file, bookFolder, scopeFor(file));
                 const {body} = splitMediaFrontmatter(note.before);
                 const fields = gradedFields(note.frontmatter, expected, grade, shown);
-                const after = preserveMediaFrontmatter(note.before, fields, body);
+                const after = reconcileMarkdownGrade(app, note.before, preserveMediaFrontmatter(note.before, fields, body), true);
                 return this.saveScoped(note, after, label, bookFolder);
             },
             change: async (file, edit, label) => {

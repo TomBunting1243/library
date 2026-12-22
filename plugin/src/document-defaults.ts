@@ -31,9 +31,9 @@ export function readDocumentDefaults(raw: unknown): DocumentDefaults | undefined
 }
 
 // Bound once by this plugin instance. Detached writers and other vaults never inherit a default.
-const readers = new WeakMap<App, {read: () => DocumentDefaults | undefined; plain: () => boolean}>();
-export function bindDocumentDefaults(app: App, read: () => DocumentDefaults | undefined, plain = () => false): () => void {
-    const binding = {read,plain};
+const readers = new WeakMap<App, {read: () => DocumentDefaults | undefined; plain: () => boolean; grade: () => boolean}>();
+export function bindDocumentDefaults(app: App, read: () => DocumentDefaults | undefined, plain = () => false, grade = () => true): () => void {
+    const binding = {read,plain,grade};
     readers.set(app, binding);
     return () => {if (readers.get(app) === binding) readers.delete(app);};
 }
@@ -44,4 +44,9 @@ export function defaultFor(app: App, kind: DocumentKind): DocumentTemplate | und
 }
 export function writesPlainTitles(app: App): boolean {
     return readers.get(app)?.plain() === true;
+}
+
+/** Undefined means the writer is detached: do not enroll, update or remove projections. */
+export function markdownGradeSetting(app: App): boolean | undefined {
+    return readers.get(app)?.grade();
 }

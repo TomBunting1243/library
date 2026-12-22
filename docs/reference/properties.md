@@ -65,6 +65,20 @@ For a [game](../notes/games.md) in progress, **End and move** sets `Status` to t
 
 Catalog identifiers connect a note to an external record for matching and updates. Leave unknown identifiers out. A matching title or filename alone can refer to another edition, remake or series.
 
+## Letter grades in Markdown
+
+When you add a graded title in Markdown-only mode, Library saves your letter grade in the `Rating` property and under **Grade** in the note body. For example, a movie with `Rating: A-` shows **A-** in Reading view. In Source mode, the section looks like this:
+
+```markdown
+## Grade
+
+**A-** <!-- library-grade:v1 -->
+```
+
+The comment identifies the grade Library can update when you change or clear it. A heading you wrote yourself is not a Library grade. Catalog scores and individual grades in your watch, reading or play history stay separate.
+
+For property-only grades, turn off **Write letter grade in Markdown** under [Settings → Library → Notes and logging](settings.md#notes-and-logging). Changing the switch does not rewrite existing notes. If you later save a grade with it off, Library updates the property and removes its own body grade. Turn it back on and save a grade to write the body text again. If you added your own writing under **Grade**, clearing the grade preserves the heading and your writing. Library will not take ownership of that heading again.
+
 ## Movies
 
 | Property | Format and meaning |

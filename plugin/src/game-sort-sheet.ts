@@ -1,9 +1,11 @@
+import {reconcileMarkdownGrade} from './markdown-grade';
 import {SettingGroup, type App, type TFile} from 'obsidian';
 import type {MediaRow} from './lens-index';
 import {stringValue} from './lens';
 import {MEDIA, clean, fmOf, hubSub} from './dashboard-media';
 import {displayDate, displayGrade} from './display-format';
 import type {HiddenStore} from './hidden-store';
+import {parseGameRuns} from './game-edits-core';
 import {applyLibraryGameEdit, assertGameActionFields, type LibraryGameDraft} from './game-library-edits';
 import {gradeOptions, whenRows, whenValid, type When} from './book-catchup-sheet';
 import {openOneAtATime, type SheetStep, type SheetWrite} from './one-at-a-time';
@@ -83,10 +85,14 @@ function bindAnswer(deps: GameSortDeps, scope: GameCreationScope, row: MediaRow)
     let checkSaved: (() => Promise<void>) | undefined;
     const write = (draft: LibraryGameDraft): SheetWrite => async () => {
         const before = await read(), content = withoutBom(before);
-        checkGameQueuePosition(splitMediaFrontmatter(content).fm['Queue Position']);
+        const {fm, body} = splitMediaFrontmatter(content);
+        checkGameQueuePosition(fm['Queue Position']);
         const edited = applyLibraryGameEdit(content, draft, tvToday(), undefined, fm => eligible(scope, row, fm));
         assertGameActionFields(content, edited);
-        const after = keepBom(before, edited);
+        // Sorting an older playthrough is not authority to adopt an unchanged event grade.
+        const finish = draft.mode === 'finish' || draft.mode === 'complete';
+        const first = finish && !!draft.grade && !parseGameRuns(body, resolveFrontmatter(fm), draft.date).length;
+        const after = keepBom(before, finish ? reconcileMarkdownGrade(app, before, edited, first) : edited);
         const saved = await files.publish(target, before, after, current => {
             check();
             if (!editorsAgree(app, file, current)) throw Error(UNSAVED_EDITOR);

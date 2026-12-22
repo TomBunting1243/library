@@ -1,3 +1,4 @@
+import {projectGradePatch} from './title-grade-patch';
 import {checkHubEditors} from './native-hub-write';
 import {duplicateContent, redundantCheckupCopy} from './checkup-duplicate-safety';
 import {moveToTrash} from './trash';
@@ -164,7 +165,15 @@ export async function checkupEdit(app: App, edits: ProductionEdits, file: TFile,
     const before = note?.before ?? await (exact ? readScopedBookBytes(app.vault, file) : app.vault.read(file));
     check(before);
     const {fm, body} = splitMediaFrontmatter(before);
-    const after = preserveMediaFrontmatter(before, {...fm, ...(typeof patch === 'function' ? patch(fm) : patch)}, body);
+    let fields = typeof patch === 'function' ? patch(fm) : patch;
+    // Checkup presents the resolved rating. Apply its explicit correction to the actual
+    // raw spelling(s), never uncover or erase a second, different imported score.
+    if (Object.keys(fields).length === 1 && Object.hasOwn(fields, 'Rating')) {
+        const rating = resolveProperty(fm, 'Rating'), next = fields.Rating;
+        if (rating.present.some(key => !Object.is(fm[key], rating.value))) throw Error('Library: conflicting rating properties');
+        if (rating.present.length) fields = Object.fromEntries(rating.present.map(key => [key, next]));
+    }
+    const after = projectGradePatch(app, file.path, fm, fields, before, preserveMediaFrontmatter(before, {...fm, ...fields}, body));
     return note ? note.replace(after, () => check(before)) : edits.replace([{file, before, after: exact ? keepBom(before, after) : after, validate: check}],
         label, undefined, {guard: admission?.books.alive, exactText: exact});
 }
@@ -917,6 +926,8 @@ function checkupFailure(error: unknown): string | undefined {
             return 'The notes in this group changed. Reopen Checkup to compare them again.';
         case 'Library: the note has newer editor changes':
             return 'An open note has newer edits. Save them, then reopen Checkup.';
+        case 'Library: conflicting rating properties':
+            return 'Rating and rating disagree. Check both properties before changing the grade.';
         case 'Media frontmatter unavailable':
         case 'Media frontmatter needs review':
             return 'Check the properties in these notes, then reopen Checkup.';

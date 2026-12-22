@@ -1,3 +1,4 @@
+import {reconcileMarkdownGrade} from './markdown-grade';
 import {requireTitlePath} from './hub-ownership';
 import {assertWishlistDestination} from './wishlist';
 import {prepareNewNote} from './document-layout';
@@ -140,7 +141,8 @@ export class MediaCreationWriter {
  }
  async bookChange(file:TFile,before:string,action:{kind:'finish'|'reread'|'edit-finish';draft:FinishDraft}|{kind:'progress';draft:BookProgressDraft},today:string):Promise<CreationDocument>{
   this.live();if(this.medium!=='book'||!file.path.startsWith((this.target==='production'?CREATION_ROOTS.book:CREATION_PREVIEWS.book)+'/'))throw Error('Library: choose a book in this writer’s scope');
-  const M=await import('./media-add-writer'),content=action.kind==='progress'?M.updateBookProgress(before,structuredClone(action.draft),today):action.kind==='reread'?M.rereadBook(before,structuredClone(action.draft),today):action.kind==='edit-finish'?M.editBookFinish(before,structuredClone(action.draft),today):M.completeBook(before,structuredClone(action.draft),today);
+  const M=await import('./media-add-writer'),changed=action.kind==='progress'?M.updateBookProgress(before,structuredClone(action.draft),today):action.kind==='reread'?M.rereadBook(before,structuredClone(action.draft),today):action.kind==='edit-finish'?M.editBookFinish(before,structuredClone(action.draft),today):M.completeBook(before,structuredClone(action.draft),today);
+  const content=this.target==='production'&&action.kind!=='progress'?reconcileMarkdownGrade(this.app,before,changed,action.kind==='finish'&&!!action.draft.grade):changed;
   const d=Object.freeze({medium:this.medium,target:this.target,path:file.path,productionPath:CREATION_ROOTS.book+'/'+file.name,content,before});this.#prepared.add(d);this.#identities.set(d,file);return d;
  }
  preflightSelectedUndo(id:string):Promise<void>{this.live();return this.#queue.preflightSelectedUndo(id);}

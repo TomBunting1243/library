@@ -1,3 +1,4 @@
+import {reconcileMarkdownGrade} from './markdown-grade';
 import {Setting, SettingGroup, type App, type TFile} from 'obsidian';
 import type {MediaRow} from './lens-index';
 import {stringValue} from './lens';
@@ -89,20 +90,30 @@ export function bookAnswer(fm: Record<string, unknown>, title: string, when: Whe
 type ScopedBook = Awaited<ReturnType<typeof openBookFolderNote>>;
 type BookAnswer = ReturnType<typeof bookAnswer>;
 
-function scopedAnswer(deps: CatchUpDeps, book: ScopedBook, file: TFile, path: string,
-    checkForward: () => void, identity: () => void, alive: () => boolean, answer: BookAnswer): SheetWrite {
-    return async () => {
-        const fields = Object.entries(answer.patch);
-        const after = fields.length ? editMediaFrontmatter(book.before, fm => {
-            for (const [key, value] of fields) {
-                if (value === undefined) delete fm[key]; else fm[key] = value;
-            }
-        }) : book.before;
-        if (Object.hasOwn(answer.patch, 'Date Completed')) {
-            const {assertBookCatchupDate} = await import('./media-add-writer-core');
-            try {assertBookCatchupDate(book.before, after, tvToday());}
-            catch {throw new Error('Check the saved reading history and use Edit finish to correct a read.');}
+/** Preserve the spelling of an imported grade. Choosing the same grade authorizes a body
+ * projection but does not require a Properties edit. Only this sheet's two facts are accepted. */
+async function catchupContent(app: App, before: string, patch: ProductionPatch, explicitGrade: boolean): Promise<string> {
+    const fields = Object.entries(patch);
+    const after = fields.length ? editMediaFrontmatter(before, fm => {
+        for (const [field, value] of fields) {
+            if (field !== 'Rating' && field !== 'Date Completed') throw Error('Library: unsupported Book catch up field');
+            const key = field === 'Rating' && !Object.hasOwn(fm, 'Rating') && Object.hasOwn(fm, 'rating') ? 'rating' : field;
+            if (value === undefined) delete fm[key]; else fm[key] = value;
         }
+    }) : before;
+    const result = explicitGrade || Object.hasOwn(patch, 'Rating') ? reconcileMarkdownGrade(app, before, after, true) : after;
+    if (Object.hasOwn(patch, 'Date Completed')) {
+        const {assertBookCatchupDate} = await import('./media-add-writer-core');
+        try {assertBookCatchupDate(before, result, tvToday());}
+        catch {throw new Error('Check the saved reading history and use Edit finish to correct a read.');}
+    }
+    return result;
+}
+
+function scopedAnswer(deps: CatchUpDeps, book: ScopedBook, file: TFile, path: string,
+    checkForward: () => void, identity: () => void, alive: () => boolean, answer: BookAnswer, explicitGrade: boolean): SheetWrite {
+    return async () => {
+        const after = await catchupContent(deps.app, book.before, answer.patch, explicitGrade);
         const changes: Record<string, boolean> = {};
         for (const key of answer.set) changes[key] = true;
         for (const key of answer.clear) changes[key] = false;
@@ -189,7 +200,7 @@ function renderScopedBook(deps: CatchUpDeps, need: BookNeeds, body: HTMLElement,
             book.check();
         };
         renderBook(deps, need, body, step, {
-            fm, path, write: answer => scopedAnswer(deps, book, file, path, checkForward, identity, alive, answer),
+            fm, path, write: (answer, explicitGrade) => scopedAnswer(deps, book, file, path, checkForward, identity, alive, answer, explicitGrade),
         });
     }).catch((error: unknown) => {
         if (current) step.setError(bookFailure(error) ?? 'Couldn’t read this book. Check that you can open the note.');
@@ -197,9 +208,11 @@ function renderScopedBook(deps: CatchUpDeps, need: BookNeeds, body: HTMLElement,
 }
 
 function renderBook(deps: CatchUpDeps, need: BookNeeds, body: HTMLElement, step: SheetStep,
-    scoped?: {fm: Record<string, unknown>; path: string; write(answer: BookAnswer): SheetWrite}): void {
-    const {row} = need, fm = scoped?.fm ?? fmOf(row), today = tvToday(), path = scoped?.path ?? row.file.path, when = initialWhen(fm);
-    let grade = GRADES.includes(clean(fm.Rating)) ? clean(fm.Rating) : '';
+    scoped?: {fm: Record<string, unknown>; path: string; write(answer: BookAnswer, explicitGrade: boolean): SheetWrite}): void {
+    const {row} = need, fm = scoped?.fm ?? resolveFrontmatter(fmOf(row)), today = tvToday(), path = scoped?.path ?? row.file.path, when = initialWhen(fm);
+    const openingFile = row.file, shown: Record<string, unknown> = deps.app.metadataCache.getFileCache(openingFile)?.frontmatter ?? fmOf(row);
+    const shownGrade = {Rating: shown.Rating, rating: shown.rating};
+    let grade = GRADES.includes(clean(fm.Rating)) ? clean(fm.Rating) : '', choseGrade = false;
     const host = body.createDiv({cls: 'library-finish-group'}), group = new SettingGroup(host);
     let save: HTMLButtonElement | undefined;
     const changed = () => {if (save) save.disabled = !whenValid(when, today);};
@@ -207,7 +220,7 @@ function renderBook(deps: CatchUpDeps, need: BookNeeds, body: HTMLElement, step:
     group.addSetting(setting => {
         setting.setName('Grade').addDropdown(dropdown => {
             for (const [value, label] of gradeOptions()) dropdown.addOption(value, label);
-            dropdown.setValue(grade).onChange(value => {grade = value;});
+            dropdown.setValue(grade).onChange(value => {grade = value; choseGrade = true;});
         });
     });
     [, save] = step.footer([
@@ -215,9 +228,26 @@ function renderBook(deps: CatchUpDeps, need: BookNeeds, body: HTMLElement, step:
         {text: 'Save', cta: true, run: () => {
             if (!whenValid(when, today)) {step.setError('Choose a date no later than today.'); return;}
             const answer = bookAnswer(fm, row.title, when, grade, deps.sorted.keys(path));
-            if (scoped) {step.commit(answer.label, [scoped.write(answer)]); return;}
+            // A date-only Save must not enroll this book's prefilled grade.
+            const explicitGrade = choseGrade && !!grade;
+            if (scoped) {step.commit(answer.label, [scoped.write(answer, explicitGrade)]); return;}
             const writes: SheetWrite[] = [];
-            if (Object.keys(answer.patch).length) writes.push(() => step.edits.edit(row.file, answer.patch, answer.label));
+            if (explicitGrade || Object.hasOwn(answer.patch, 'Rating')) {
+                writes.push(async () => {
+                    const file = row.file, check = ProductionEdits.forwardGuard(deps.app, file);
+                    const before = await deps.app.vault.adapter.read(path);
+                    check(before);
+                    const raw = readBookCandidateFrontmatter(before), current = resolveFrontmatter(raw);
+                    if (file !== openingFile || file.path !== path || !isScopedBookNote(raw) || clean(current.Status) !== 'Completed' ||
+                        !Object.is(raw.Rating, shownGrade.Rating) || !Object.is(raw.rating, shownGrade.rating) ||
+                        clean(current.Rating) !== clean(fm.Rating) || finishedValue(current) !== finishedValue(fm))
+                        throw Error('Library: the Book changed; reopen the action');
+                    const after = await catchupContent(deps.app, before, answer.patch, explicitGrade);
+                    if (after === before) return;
+                    return step.edits.replace([{file, before, after, expectedIdentity: {file, path}, validate: check}],
+                        answer.label, undefined, {exactText: true});
+                });
+            } else if (Object.keys(answer.patch).length) writes.push(() => step.edits.edit(row.file, answer.patch, answer.label));
             for (const key of answer.set) writes.push(() => deps.sorted.set(path, key, true));
             for (const key of answer.clear) writes.push(() => deps.sorted.set(path, key, false));
             step.commit(answer.label, writes);

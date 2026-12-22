@@ -537,6 +537,7 @@ async function replaceExistingMovie(host, file, payload, options) {
         movie.after = movie.after.slice(0, movie.after.length - body.length) + (usesCRLF ? edited.replace(/\n/g, "\r\n") : edited);
     }
 
+    if (payload.status === "Completed" && scoped?.projectTitleGrade) movie.after = scoped.projectTitleGrade(movie.before, movie.after, !rewatch && !!payload.rating);
     rewatch?.verify(movie.after);
     const planned = [movie];
     try {

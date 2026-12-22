@@ -1,3 +1,4 @@
+import {projectGradePatch} from './title-grade-patch';
 import {NoteFeedback} from './undo-feedback';
 import type {PlaylistWriteScope} from './playlist-write-scope';
 import {editorsAgree, NEWER_EDITOR, UNSAVED_EDITOR} from './editor-write-guard';
@@ -623,7 +624,7 @@ export class ProductionEdits {
                 if (value === undefined) delete intended[key]; else intended[key] = value;
             }
             const kind = /^(?:book|movie|game)$/iu.test(String(intended.Type)) ? null : tvNoteKind(intended, file.path);
-            const reviewed = appendReview(Object.keys(patch).length ? this.patchedContent(content, patch) : content, review,
+            const reviewed = appendReview(Object.keys(patch).length ? this.patchedContent(file, content, patch) : content, review,
                 kind === 'tv-season' ? 'Season Review' : kind === 'tv-show' ? 'Series Review' : 'Review');
             try {
                 if (!sameFrontmatterValue(splitMediaFrontmatter(reviewed).fm, intended)) throw new Error('Frontmatter changed');
@@ -850,7 +851,7 @@ export class ProductionEdits {
             if (expected !== undefined && !sameNoteText(content, expected)) throw new Error('Library: the note changed; check again');
             const {fm, body} = splitMediaFrontmatter(content);
             if (Object.hasOwn(patch, 'tags') && otherTags(fm.tags) !== otherTags(patch.tags)) throw new Error('Library: only Status tags may change');
-            return preserveMediaFrontmatter(content, {...fm, ...patch}, body);
+            return projectGradePatch(this.app, file.path, fm, patch, content, preserveMediaFrontmatter(content, {...fm, ...patch}, body));
         });
     }
     /** Article marks (2 Nov ruling): only the Reviewed and Favorite lines change; every other byte, BOM and EOL stays. */
@@ -869,17 +870,17 @@ export class ProductionEdits {
         if (Object.keys(patch).some(key => key === 'library_connections_pinned' || key === 'library_connections_hidden') || Object.keys(patch).some(factField) || wrapNote(file) && Object.keys(patch).some(wrapField)) return this.applyFacts(file, patch, undefined, identity);
         return this.processForward(file, identity, current => {
             this.checkIdentity(file, identity);
-            return this.patchedContent(current, patch);
+            return this.patchedContent(file, current, patch);
         });
     }
-    private patchedContent(current: string, patch: ProductionPatch): string {
+    private patchedContent(file: TFile, current: string, patch: ProductionPatch): string {
         const bom = current.startsWith('\uFEFF') ? '\uFEFF' : '', content = current.slice(bom.length), {fm, body} = splitMediaFrontmatter(content);
         if (Object.hasOwn(patch, 'tags') && otherTags(fm.tags) !== otherTags(patch.tags)) throw new Error('Library: only Status tags may change');
         const next = {...fm};
         for (const [key, value] of Object.entries(patch)) {
             if (value === undefined) delete next[key]; else next[key] = value;
         }
-        return bom + preserveMediaFrontmatter(content, next, body);
+        return bom + projectGradePatch(this.app, file.path, fm, patch, content, preserveMediaFrontmatter(content, next, body));
     }
     /** The selected Books grant can change only Playlist membership on this exact Book. */
     async editScopedBookMembership(source: App['vault'], scope: BookFolderScope, file: TFile, path: string, before: string, links: string[]): Promise<() => Promise<void>> {

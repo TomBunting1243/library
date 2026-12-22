@@ -1,3 +1,4 @@
+import {bindDocumentDefaults} from '../src/document-defaults';
 import {Setting, TextComponent, type TFile} from 'obsidian';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {completionMonth} from '../src/completion-month';
@@ -189,6 +190,24 @@ describe('selected Books folder reading controls', () => {
         expect(f.texts.get(path)).toBe(newer);
         expect(f.writes).toEqual([]);
         expect(recentChanges()).toHaveLength(0);
+    });
+
+    it.each([original,original.replace('Status: Reading','Status: Reading\r\nRating: B+')])('writes an explicit finish grade, including one matching the existing property, and exactly undoes the note', async before => {
+        const f = setup(before), dispose = bindDocumentDefaults(f.app, () => undefined, () => true, () => true);
+        try {
+            await f.actions.noteControls(f.file, 'finish');
+            const saved = f.texts.get(path)!;
+            const {fm, body} = splitMediaFrontmatter(saved);
+            expect(fm.Rating).toBe('B+');
+            expect(body).toContain('**B+** <!-- library-grade:v1 -->');
+            expect(body).toContain('Human prose.  \r\n');
+            expect(body).toContain('> Original quote.  \r\n');
+            expect(saved).toContain('custom: "keep" # exact\r\n');
+            expect(saved.startsWith('\uFEFF---\r\n')).toBe(true);
+            expect(body.replace(/\r\n/gu,'')).not.toContain('\n');
+            await undoRecent(recentChanges()[0].id);
+            expect(f.texts.get(path)).toBe(before);
+        } finally {dispose();}
     });
 
     it('uses the existing finish, reread and edit-finish transforms', async () => {

@@ -2,7 +2,11 @@
 
 ## 1.0.0 · Public Beta 1
 
-Requires Obsidian 1.11.4 or later. Check **Settings → Library → About → Version** for `build 58f6785d`. If you installed an earlier copy of 1.0.0, [reinstall Public Beta 1](docs/setup/install.md#reinstall-public-beta-1).
+Requires Obsidian 1.11.4 or later. Check **Settings → Library → About → Version** for `build 69c02ae0`. If you installed an earlier copy of 1.0.0, [reinstall Public Beta 1](docs/setup/install.md#reinstall-public-beta-1).
+
+### Grades in Markdown-only notes
+
+- Graded titles now show your personal letter grade in the note body as well as the `Rating` property. For property-only grades, turn off [**Write letter grade in Markdown**](docs/reference/settings.md#notes-and-logging). Changing the setting does not rewrite existing notes.
 
 ### Adding and finishing titles
 

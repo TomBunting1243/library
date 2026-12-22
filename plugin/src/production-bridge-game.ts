@@ -1,3 +1,4 @@
+import {reconcileMarkdownGrade} from './markdown-grade';
 import {titlePlaylistEntry, type TitlePlaylistFolder} from './title-playlist-entry';
 import {writeTitleGrade} from './title-grade-write';
 import {platformName} from './game-links';
@@ -405,7 +406,8 @@ export class GameProductionBridge implements ProductionBridge {
         const review = mode === 'finish' || mode === 'complete' ? draft.review : undefined;
         const reviewError = gameReviewError(review);
         if (reviewError) throw new Error(reviewError);
-        const after = review?.trim() ? appendReview(played, review) : played;
+        const reviewed = review?.trim() ? appendReview(played, review) : played;
+        const after = mode === 'finish' || mode === 'complete' ? reconcileMarkdownGrade(app, before, reviewed, !!draft.grade && !context.previousRun) : reviewed;
         assertGameActionFields(before, after);
         const label = {start: 'Playing', session: 'Session logged', finish: 'Playthrough finished', complete: 'Finished', abandon: 'Playthrough abandoned', dates: 'Dates updated', discard: 'Playthrough discarded'}[mode];
         const message = `${this.title(file)} · ${label}`;

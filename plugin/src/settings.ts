@@ -68,6 +68,7 @@ export interface LibrarySettings {
     renderBlocks: boolean;
     plainMarkdown: boolean;
     markdownOnlyNewNotes: boolean;
+    writeMarkdownGrade: boolean;
     wishlistEnabled: boolean;
     collectionSectionCommands: boolean;
     defaultFinishDate: import("./finish-date-default").FinishDateDefault;
@@ -99,6 +100,7 @@ export const DEFAULT_SETTINGS: LibrarySettings = {
     renderBlocks: true,
     plainMarkdown: false,
     markdownOnlyNewNotes: false,
+    writeMarkdownGrade: true,
     wishlistEnabled: false,
     collectionSectionCommands: false,
     defaultFinishDate: "today",

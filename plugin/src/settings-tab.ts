@@ -143,6 +143,8 @@ export class SettingsPanel {
         this.noteTemplates(notes);
         this.pagePreference(notes, "markdownOnlyNewNotes", "Markdown only for new media notes",
             "Save properties and plain Markdown without Library or Bases blocks. Existing notes and indexes stay the same.");
+        this.pagePreference(notes, "writeMarkdownGrade", "Write letter grade in Markdown",
+            "Include your personal grade in the body of Markdown-only media notes. Changing this option does not rewrite existing notes or remove the Rating property.");
         const finishDate = new Setting(notes).setName("Default finish date")
             .setDesc("Suggest a date when you first finish a title. You can change it before saving. Library uses today if the release date is missing, incomplete or in the future.");
         finishDate.addDropdown(dropdown => {
@@ -175,7 +177,7 @@ export class SettingsPanel {
         }
     }
 
-    private pagePreference(parent: HTMLElement, key: "plainMarkdown" | "markdownOnlyNewNotes" | "showMediaTitles", name: string, desc: string) {
+    private pagePreference(parent: HTMLElement, key: "plainMarkdown" | "markdownOnlyNewNotes" | "writeMarkdownGrade" | "showMediaTitles", name: string, desc: string) {
         const setting = new Setting(parent).setName(name).setDesc(desc);
         setting.addToggle(toggle => {
             toggle.toggleEl?.setAttribute("aria-label", name);

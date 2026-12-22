@@ -48,6 +48,7 @@ The interactive sections are written in TypeScript. You can [arrange them visual
   - Choose a vault folder for each media type and preview which notes Library recognizes.
   - Save titles as editable Markdown files with Obsidian properties.
   - Save new media notes as ordinary Markdown and properties without plugin blocks.
+  - Choose whether Markdown-only notes show your personal letter grade in the note body.
   - Use existing title notes alongside newly imported files.
   - Edit properties, write reviews and add your own headings, links and notes.
 - **Metadata and artwork**
@@ -279,7 +280,7 @@ Library 1.0.0 requires **Obsidian 1.11.4 or later**. Install it in each vault wh
 
 In **Set up your library**, choose the collections you want, select their folders and connect your catalogs. You can create the collection pages together or skip them. To reopen setup, run **Library: Set up collections**.
 
-**Already using Library?** In **Settings → Library → About → Version**, check for `1.0.0 · build 58f6785d`. If 1.0.0 shows another build, [reinstall Public Beta 1](docs/setup/install.md#reinstall-public-beta-1). [Back up your installation](docs/setup/install.md#update-an-existing-installation) and keep the `jack-library` folder. Use one updater for Library in each vault. Library reuses your settings, and Obsidian keeps hotkeys for commands whose IDs haven’t changed. To use hotkeys for individual collection sections, turn on **Settings → Library → Collections → Collection section commands**.
+**Already using Library?** In **Settings → Library → About → Version**, check for `1.0.0 · build 69c02ae0`. If 1.0.0 shows another build, [reinstall Public Beta 1](docs/setup/install.md#reinstall-public-beta-1). [Back up your installation](docs/setup/install.md#update-an-existing-installation) and keep the `jack-library` folder. Use one updater for Library in each vault. Library reuses your settings, and Obsidian keeps hotkeys for commands whose IDs haven’t changed. To use hotkeys for individual collection sections, turn on **Settings → Library → Collections → Collection section commands**.
 
 ## Documentation
 

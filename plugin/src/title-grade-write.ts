@@ -1,3 +1,4 @@
+import {reconcileMarkdownGrade} from './markdown-grade';
 import type {App, TFile} from 'obsidian';
 import {preserveMediaFrontmatter, splitMediaFrontmatter} from './media-frontmatter';
 import {ProductionEdits} from './production-edits';
@@ -13,7 +14,7 @@ export async function writeTitleGrade(app: App, edits: ProductionEdits, file: TF
     const before = await app.vault.read(file);
     validate(before);
     const {fm, body} = splitMediaFrontmatter(before);
-    const after = preserveMediaFrontmatter(before, gradedFields(fm, expected, grade, shown), body);
+    const after = reconcileMarkdownGrade(app, before, preserveMediaFrontmatter(before, gradedFields(fm, expected, grade, shown), body), true);
     if (after === before) return;
     return edits.replace([{file, before, after, expectedIdentity, validate}], label);
 }

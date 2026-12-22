@@ -64,6 +64,7 @@ Try a catalog search to check whether the service accepts the key.
 | --- | --- |
 | **Note templates** | **Arrange…** opens the [template editor](../customize/templates.md). Set the section order and writing for new notes. To change existing files, [choose notes and review the changes](../customize/templates.md#choose-existing-notes) before applying them. |
 | **Markdown only for new media notes** | Off by default. Turn it on to create notes with properties and ordinary Markdown without Library or Bases blocks. Existing notes and indexes stay unchanged. Use [Media pages](#media-pages) to change how notes look. |
+| **Write letter grade in Markdown** | On by default. Writes your personal letter grade under **Grade** in the body of a Markdown-only title note as well as in its `Rating` property. Turn it off for property-only grades. The switch itself does not change any notes. [See an example](properties.md#letter-grades-in-markdown). |
 | **Default finish date** | **Today** (default) or **Release date** prefills the date when adding a finished title or recording a first finish. Edit it before saving. Existing history stays intact. |
 
 **Release date** needs a complete, valid day such as `2020-05-14`. A year alone, a missing or future date, or a release earlier than the permitted start date uses today. A movie rewatch also starts with today.

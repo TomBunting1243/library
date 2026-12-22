@@ -487,7 +487,7 @@ ${crew || "No production data available."}
                 throw new Error(`Library: TV series changed during import · ${path}`);
             }
             return shapeSeriesDraft(file, before, (fm) => applyStatusOnlyMetadata(fm, completedMeta, queueRef));
-        });
+        }, targetStatus === "Completed" ? completedMeta?.rating : undefined);
         return file;
     }
 
@@ -523,7 +523,7 @@ ${crew || "No production data available."}
                     throw new Error(`Library: TV series changed during import · ${existingPath}`);
                 }
                 return shapeSeriesDraft(existingFile, before, update);
-            });
+            }, targetStatus === "Completed" ? completedMeta?.rating : undefined);
             const showNoteLinkPath = existingPath.replace(/\.md$/i, "");
             const existingSeriesFolder = planned ? showNoteLinkPath : existingPath.slice(0, existingPath.lastIndexOf("/"));
             await ensureSeasonNotes(show, existingSeriesFolder, showNoteLinkPath, meta, details, targetStatus, planned);

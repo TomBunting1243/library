@@ -1,3 +1,4 @@
+import {reconcileMarkdownGrade} from './markdown-grade';
 import {titlePlaylistEntry, type TitlePlaylistFolder} from './title-playlist-entry';
 import {NoteFeedback} from './undo-feedback';
 import {writeTitleGrade} from './title-grade-write';
@@ -320,12 +321,13 @@ export class MovieProductionBridge implements ProductionBridge {
         }
         after = appendMovieLogReview(after, file.path, draft.reviewText);
         const label = this.title(file) + (plan.rewatch ? ' rewatched' : ' watched') + (draft.rating ? ' · ' + draft.rating.replace('-', '−') : '');
-        return this.replaceWatch(scope, before, after, label, validate, true);
+        return this.replaceWatch(scope, before, after, label, validate, true, !plan.separateEvent && !!draft.rating);
     }
 
     private async replaceWatch(scope: WatchScope, before: string, after: string, label: string, validate: (current: string) => void,
-        exactText: boolean) {
+        exactText: boolean, firstTitleGrade: boolean) {
         const {file} = scope.expectedIdentity;
+        after = reconcileMarkdownGrade(this.deps.app, before, after, firstTitleGrade);
         let offered = false;
         try {
             return await this.deps.edits.replace([{file, before, after, expectedIdentity: scope.expectedIdentity,
@@ -371,7 +373,7 @@ export class MovieProductionBridge implements ProductionBridge {
         scope.check(before);
         checkMoviePositions(fm);
         const notesKey = Object.hasOwn(fm, 'Viewing Notes') && !Object.hasOwn(fm, 'Viewing-Notes') ? 'Viewing Notes' : 'Viewing-Notes';
-        let after: string;
+        let after: string, firstTitleGrade = false;
         if (rewatch) {
             // Add Rewatch's writes: Theater and viewing notes keep the first watch; the history table carries this one.
             checkMovieHistoryLocation(before, body);
@@ -406,7 +408,7 @@ export class MovieProductionBridge implements ProductionBridge {
             if (fm.TimesCompleted != null) patch.TimesCompleted = 1;
             if (fm.Rewatches != null) patch.Rewatches = [draft.date];
             if (draft.viewingNotes.trim() || !Object.hasOwn(fm, notesKey)) patch[notesKey] = draft.viewingNotes.trim();
-            if (draft.rating) patch.Rating = draft.rating;
+            if (draft.rating) {patch.Rating = draft.rating; firstTitleGrade = true;}
             after = preserveMediaFrontmatter(before, {...fm, ...patch}, body);
         }
         after = appendMovieLogReview(after, file.path, draft.reviewText);
@@ -416,6 +418,6 @@ export class MovieProductionBridge implements ProductionBridge {
         validate(before);
         const label = `${this.title(file)} ${rewatch ? 'rewatched' : 'watched'}${draft.rating ? ' · ' + draft.rating.replace('-', '−') : ''}`;
         // A viewing and its Undo own only this movie. The legacy theater recount also edits unrelated place notes.
-        return this.replaceWatch(scope, before, after, label, validate, false);
+        return this.replaceWatch(scope, before, after, label, validate, false, firstTitleGrade);
     }
 }

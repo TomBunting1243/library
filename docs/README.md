@@ -22,7 +22,7 @@ Library requires **Obsidian 1.11.4** or later. Check your version under **Settin
 2. Create `.obsidian/plugins/jack-library/` inside your vault. Put the three files directly in that folder and restart Obsidian.
 3. In **Settings → Community plugins**, select **Turn on community plugins** if prompted, then enable **Library**.
 
-If Library is already installed, check **Settings → Library → About → Version**. Public Beta 1 is `1.0.0 · build 58f6785d`. If 1.0.0 shows another build, [reinstall Public Beta 1](setup/install.md#reinstall-public-beta-1). For later releases, follow the [update instructions](setup/install.md#update-an-existing-installation).
+If Library is already installed, check **Settings → Library → About → Version**. Public Beta 1 is `1.0.0 · build 69c02ae0`. If 1.0.0 shows another build, [reinstall Public Beta 1](setup/install.md#reinstall-public-beta-1). For later releases, follow the [update instructions](setup/install.md#update-an-existing-installation).
 
 ## 2. Choose a media folder
 

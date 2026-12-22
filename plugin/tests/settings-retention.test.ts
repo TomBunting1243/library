@@ -62,6 +62,26 @@ const previous = {
 };
 
 describe('the saved document is separate from active settings', () => {
+    it('defaults to body grades, persists a real opt-out, and restores the default without changing other settings', async () => {
+        for (const raw of [undefined, null, 0, 'false', {}, true]) {
+            expect(normalizeSettings({writeMarkdownGrade: raw}).writeMarkdownGrade).toBe(true);
+        }
+        const raw = {markdownOnlyNewNotes: true, unrecognized: opaque};
+        const h = await fixture(raw);
+        expect(h.plugin.settings.writeMarkdownGrade).toBe(true);
+        expect(persistedSettings(h.plugin.settings)).not.toHaveProperty('writeMarkdownGrade');
+        expect(h.writes).toEqual([]);
+        h.plugin.settings.writeMarkdownGrade = false;
+        await h.plugin.saveSettings();
+        expect(h.data()).toStrictEqual({...raw, writeMarkdownGrade: false});
+        await h.plugin.onExternalSettingsChange();
+        expect(h.plugin.settings.writeMarkdownGrade).toBe(false);
+        expect(persistedSettings(h.plugin.settings).writeMarkdownGrade).toBe(false);
+        h.plugin.settings.writeMarkdownGrade = true;
+        await h.plugin.saveSettings();
+        expect(h.data()).toStrictEqual(raw);
+    });
+
     it('leaves safe retired settings on disk without activating them on upgrade', async () => {
         const h = await fixture(previous);
         await h.plugin.onExternalSettingsChange();

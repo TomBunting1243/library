@@ -1,4 +1,5 @@
 import {writeTitleGrade} from './title-grade-write';
+import {reconcileMarkdownGrade} from './markdown-grade';
 import {TvLogFeedback} from './undo-feedback';
 import {checkGrade, titleGrade, type GradeSnapshot} from './title-grade';
 import {tvFinishDates} from './tv-finish-dates';
@@ -263,11 +264,16 @@ export class TvProductionBridge implements ProductionBridge {
                     offered.set(season, choices);
                     return rows.map(e => ({n: e.n, label: `${e.n}. ${e.title ?? `Episode ${e.n}`}`, grade: e.grade ?? '', favorite: e.favorite === true}));
                 },
-                rate: async (season, n, grade, current) => {
+                rate: async (season, n, grade, current, shown) => {
                     const {note} = await episode(season, n);
                     if (!current()) return;
-                    return note ? this.deps.edits.edit(note, {Rating: grade}, grade ? `${this.title(note)} → ${grade}` : `${this.title(note)} · grade cleared`)
-                        : this.seasonEpisode(season, n, {grade: grade ?? null}, fm => check(season, fm));
+                    if (!note) return this.seasonEpisode(season, n, {grade: grade ?? null}, fm => check(season, fm));
+                    const keep = ProductionEdits.forwardGuard(app, note);
+                    return writeTitleGrade(app, this.deps.edits, note, grade, grade ? `${this.title(note)} → ${grade}` : `${this.title(note)} · grade cleared`, shown, undefined, source => {
+                        if (!current()) throw changed();
+                        keep(source);
+                        check(season);
+                    });
                 },
                 favorite: async (season, n, on, current) => {
                     const {note} = await episode(season, n);
@@ -913,7 +919,7 @@ export class TvProductionBridge implements ProductionBridge {
             }
             const docs = [];
             if (note && own) {
-                docs.push({file: note, before, after: episodeNoteReview(before, value), expectedIdentity:own});
+                docs.push({file: note, before, after: reconcileMarkdownGrade(app, before, episodeNoteReview(before, value), true), expectedIdentity:own});
                 const seasonAfter = retireSeasonReview(seasonBefore, episode.n);
                 if (seasonAfter !== seasonBefore) docs.push({file: season, before: seasonBefore, after: seasonAfter, expectedIdentity:guide});
             } else docs.push({file: season, before: seasonBefore, after: seasonEpisodeReview(seasonBefore, episode.n, value), expectedIdentity:guide});

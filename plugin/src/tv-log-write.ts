@@ -1,3 +1,4 @@
+import {reconcileMarkdownGrade} from './markdown-grade';
 import {TvLogFeedback} from './undo-feedback';
 import type {App, TFile} from 'obsidian';
 import {editMediaFrontmatter, splitMediaFrontmatter} from './media-frontmatter';
@@ -110,6 +111,7 @@ export async function writeTvLog(app: App, capture: TvLogWriteCapture, items: re
         });
         if (role === 'tv-episode' && Object.keys(patch).length === 1 && typeof patch['Date Watched'] === 'string'
             && typeof note.fm['Date Watched'] === 'string') after = preserveWatchDatePair(note, patch['Date Watched'], after);
+        if (Object.hasOwn(patch, 'Rating') || Object.hasOwn(patch, 'rating')) after = reconcileMarkdownGrade(app, note.before, after, true);
         if (legacyGrade) after = replaceLegacyEpisodeGrade(after, legacyGrade.episode, legacyGrade.grade);
         return note.before === after ? [] : [{note, after}];
     });
@@ -124,7 +126,7 @@ export async function writeTvReview(app: App, capture: TvLogCapture, n: number, 
     if (!episode || (episode.note && !note) || (target !== season && target !== note)) throw changed(target.path);
     capture.checkCurrent();
     const steps: Step[] = [];
-    const own = note ? episodeNoteReview(note.before, value) : '';
+    const own = note ? reconcileMarkdownGrade(app, note.before, episodeNoteReview(note.before, value), true) : '';
     let guide = note ? retireSeasonReview(season.before, n) : seasonEpisodeReview(season.before, n, value);
     if (!note && value.favorite !== undefined) {
         guide = editMediaFrontmatter(guide, fm => {fm[`ep-${n}-favorite`] = value.favorite;});

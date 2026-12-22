@@ -77,7 +77,7 @@ it('groups controls by task and keeps the whole panel bound to appearance and mo
         .toEqual(['Collections', 'Metadata services', 'Notes and logging', 'Appearance', 'Media pages', 'Header links', 'Jump to section', 'About']);
     const names = (group: string) => [...containerEl.querySelectorAll<HTMLElement>('[data-group="' + group + '"] [data-row]')].map(row => row.dataset.row);
     expect(names('Collections')).toEqual(['Media folders', 'Wishlist for books and games', 'Collection section commands', 'Checkup']);
-    expect(names('Notes and logging')).toEqual(['Note templates', 'Markdown only for new media notes', 'Default finish date']);
+    expect(names('Notes and logging')).toEqual(['Note templates', 'Markdown only for new media notes', 'Write letter grade in Markdown', 'Default finish date']);
     expect(names('Media pages')).toEqual(['Plain view for media notes', 'Automatic headers and widgets', 'Always show titles in headers', 'Interactive Library blocks']);
     expect(names('Appearance')).toEqual(['Folio appearance', 'No animations']);
     expect(plugin.folioAppearance.bind).toHaveBeenCalledWith(containerEl);
@@ -98,6 +98,24 @@ it('groups controls by task and keeps the whole panel bound to appearance and mo
     expect(plugin.settings.cacheMinutes.metadata).toBe(60);
     panel.hide();
     expect(containerEl.hasAttribute('data-library-settings')).toBe(false);
+    expect(h.mock.writes).toEqual([]);
+});
+
+it('lets the grade be configured separately without changing either Markdown mode or writing a note', async () => {
+    const h = render(), label = 'Write letter grade in Markdown';
+    expect(h.field(label).classList.contains('is-enabled')).toBe(true);
+    expect(h.plugin.saveSettings).not.toHaveBeenCalled();
+    h.field(label).click();
+    await settle();
+    expect(h.plugin.settings.writeMarkdownGrade).toBe(false);
+    expect(h.plugin.settings.markdownOnlyNewNotes).toBe(false);
+    expect(h.plugin.settings.plainMarkdown).toBe(false);
+    h.panel.refresh();
+    expect(h.field(label).classList.contains('is-enabled')).toBe(false);
+    h.field(label).click();
+    await settle();
+    expect(h.plugin.settings.writeMarkdownGrade).toBe(true);
+    expect(h.plugin.saveSettings).toHaveBeenCalledTimes(2);
     expect(h.mock.writes).toEqual([]);
 });
 

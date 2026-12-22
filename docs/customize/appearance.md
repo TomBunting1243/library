@@ -24,6 +24,8 @@ Open **Settings → Library → Media pages** to change what you see in Reading 
 
 Under **Settings → Library → Notes and logging**, **Markdown only for new media notes** starts off. Turn it on to create titles with properties and ordinary Markdown, without Library or Bases blocks. Existing files and indexes stay as they are. [Applying a template to existing notes](templates.md#choose-existing-notes) is a separate edit that can add blocks.
 
+A personal letter grade can appear in the body even when the header is hidden. To show it only in properties, turn off [**Write letter grade in Markdown**](../reference/settings.md#notes-and-logging).
+
 For example, turn on **Markdown only for new media notes**, leave **Plain view for media notes** off and keep **Automatic headers and widgets** on. Library still draws a header when you open a new movie note. Turn on plain view to hide the controls on that note while keeping [collection indexes](templates.md#index-pages) interactive.
 
 ## Header links

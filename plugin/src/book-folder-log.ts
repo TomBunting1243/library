@@ -1,3 +1,4 @@
+import {reconcileMarkdownGrade} from './markdown-grade';
 import type {App, TFile} from 'obsidian';
 import {isScopedBookNote, isScopedBookPath, type BookFolderScope} from './book-folder-scope';
 import {openBookFolderNote, readBookCandidateFrontmatter} from './book-folder-replacement';
@@ -43,7 +44,7 @@ export async function openBookFolderLog(app: App, file: TFile, path: string, sco
             }
             changed = preserveMediaFrontmatter(text, fm, body);
         }
-        const after = keepBom(before, changed);
+        const after = keepBom(before, change.kind === 'progress' ? changed : reconcileMarkdownGrade(app, before, changed, change.kind === 'finish' && !!change.draft.grade));
         const ids = providerIdentities('book', resolveFrontmatter(readBookCandidateFrontmatter(after)));
         const verify = () => {
             if (!ids.length) return;

@@ -153,7 +153,7 @@ export interface SeasonFlowOptions {
     showDraft?: boolean;
     title: string; steps: readonly SeasonFlowStep[]; completesShow: boolean;
     episodes(season: TFile): Promise<SeasonFlowEpisode[]>;
-    rate(season: TFile, n: number, grade: string | undefined, current: () => boolean): Promise<unknown>;
+    rate(season: TFile, n: number, grade: string | undefined, current: () => boolean, shown: string): Promise<unknown>;
     favorite(season: TFile, n: number, on: boolean, current: () => boolean): Promise<unknown>;
     review(season: TFile, n: number, current: () => boolean): Promise<unknown>;
     /** An empty map confirms all skips. Dismissal cancels the entire pending group. */
@@ -254,7 +254,7 @@ export class SeasonFlowSheet extends MobileModal {
                             if (!current()) return;
                             const back = was;
                             was = v;
-                            void this.options.rate(season, episode.n, v || undefined, current).catch((error: unknown) => {
+                            void this.options.rate(season, episode.n, v || undefined, current, back).catch((error: unknown) => {
                                 was = back; d.setValue(back); this.fail(error);
                             });
                         });

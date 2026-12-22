@@ -51,7 +51,7 @@ Check **Settings → Community plugins → Library** on each device. In **Settin
 
 ## Reinstall Public Beta 1
 
-Open **Settings → Library → About → Version**. The current Public Beta 1 reads `1.0.0 · build 58f6785d`. If you see that build, you’re up to date. An earlier download also reported 1.0.0, so a version check alone may miss the replacement.
+Open **Settings → Library → About → Version**. The current Public Beta 1 reads `1.0.0 · build 69c02ae0`. If you see that build, you’re up to date. An earlier download also reported 1.0.0, so a version check alone may miss the replacement.
 
 Finish your edits, let sync complete and back up the vault, including its configuration folder. Keep `data.json` and your hotkeys in place.
 

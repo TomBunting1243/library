@@ -1,3 +1,5 @@
+import {reconcileMarkdownGrade} from './markdown-grade';
+import {titleGrade} from './title-grade';
 import {requireTitlePath} from './hub-ownership';
 import {prepareNewTvNote} from './document-layout';
 import {moveToTrash} from './trash';
@@ -203,14 +205,23 @@ export function createTvImportWriter(app: App, isActive: () => boolean, scope: T
         } finally {await release();}
     }
 
-    async function edit(file: TFile, transform: (before: string) => Promise<string>): Promise<void> {
+    async function edit(file: TFile, transform: (before: string) => Promise<string>, confirmedGrade?: string): Promise<void> {
         const path = file.path;
         validPath(path);
         checkCurrent();
         const previous = changes.get(path);
         const before = await read(file, path);
         if (previous && (previous.file !== file || before !== previous.after)) throw retained(path);
-        const after = await transform(before);
+        let after = await transform(before);
+        // Only a confirmed Completed import may project the grade onto an existing ID-matched show.
+        if (confirmedGrade) {
+            const previousId = tvImportSeriesIdentity(splitMediaFrontmatter(before).fm, path)?.tmdbId;
+            const {fm} = splitMediaFrontmatter(after);
+            if (!previousId || tvImportSeriesIdentity(fm, path)?.tmdbId !== previousId || titleGrade(fm) !== confirmedGrade) {
+                throw Error('Library: the show or its confirmed grade changed during import');
+            }
+            after = reconcileMarkdownGrade(app, before, after, true);
+        }
         // Draft shaping can await other work. Read every occupied season before the first publication,
         // even when this series already has the requested metadata and only a season would be created.
         for (const seasons of flatSeasons) if (seasons.series.file === file) {

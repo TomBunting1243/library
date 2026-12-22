@@ -1,4 +1,4 @@
-import type {TFile} from 'obsidian';
+import type {App,TFile} from 'obsidian';
 import {DocumentIssue, type DocumentKind, type DocumentTemplate} from './document-defaults';
 import {indexKind} from './document-template';
 import {previewArrangement, type ArrangementBatch} from './document-apply';
@@ -11,6 +11,7 @@ import {tvIdentity, tvNoteKind} from './tv-schema';
 import {isTrackingFrontmatter, matchesRetainedWriteKind} from './tracking-write-retired';
 import {isResearchRunPath, isTrackingPath} from './tracking-fence';
 import {SettingsEdit} from './settings-edit';
+import {reconcileMarkdownGrade} from './markdown-grade';
 import {splitMediaFrontmatter} from './media-frontmatter';
 import {resolveMediaFolder} from './media-folders';
 import type LibraryPlugin from './main';
@@ -145,7 +146,7 @@ export async function planForNote(plugin: LibraryPlugin, kind: DocumentKind, fil
     }};
 }
 
-export function exampleNote(kind: DocumentKind, body: string, plain = false) {
+export function exampleNote(kind: DocumentKind, body: string, plain = false, gradeExampleApp?: App) {
     if (indexKind(kind)) {
         const {statuses,key,hubNote} = hubDefinition(mediumOf(kind));
         const name = hubNote.split('/').pop()!.slice(0,-3);
@@ -153,11 +154,13 @@ export function exampleNote(kind: DocumentKind, body: string, plain = false) {
     }
     const title = {movie:'Paper Moon', book:'The long way home', game:'Night garden',
         'tv-show':'The crossing','tv-season':'The crossing (Season 1)','tv-episode':'The crossing · S01E01'}[kind];
-    const seed = ['---', 'Type: ' + (kind.startsWith('tv-') ? 'tv' : kind), 'Title: ' + title,
+    const seed = ['---', 'Type: ' + (kind.startsWith('tv-') ? 'tv' : kind), 'Title: ' + title, ...(plain && gradeExampleApp ? ['Rating: B+'] : []),
         ...(kind === 'tv-show' ? ['Series: true'] : kind === 'tv-season' ? ['Show: The crossing','Season: 1'] :
             kind === 'tv-episode' ? ['Code: S01E01'] : []),'---','> [!quick-note] Quick note','> Recommended by a friend.','',
         '> [!summary]','> Two strangers meet on an overnight train.', '',
         ...(kind === 'game' ? ['## Playthroughs','','<!-- folio-game-history: begin -->','| # | Outcome | Started | Finished | Days | Hours | Grade |',
             '| --- | --- | --- | --- | --- | --- | --- |','<!-- folio-game-history: end -->',''] : [])].join('\n');
-    return compileDocument(kind,body,seed,title,plain);
+    const result = compileDocument(kind,body,seed,title,plain);
+    if (plain && gradeExampleApp) result.content = reconcileMarkdownGrade(gradeExampleApp,result.content,result.content,true);
+    return result;
 }

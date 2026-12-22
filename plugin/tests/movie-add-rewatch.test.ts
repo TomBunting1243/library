@@ -1,3 +1,4 @@
+import {bindDocumentDefaults} from '../src/document-defaults';
 import {bindTestProviders} from './add-provider-fixture';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import * as obsidian from 'obsidian';
@@ -196,8 +197,9 @@ const submit = () => document.querySelector<HTMLButtonElement>('.jp-step .mod-ct
 type Place = 'Theater' | 'Plex' | 'Service or format';
 type Journey = {completed: boolean; date: string; where: Place; review: string};
 
-async function submitViewing(root: string, {completed, date, where, review}: Journey) {
+async function submitViewing(root: string, {completed, date, where, review}: Journey, plain = false) {
     const f = await open(root, completed), path = f.file.path;
+    if (plain) bindDocumentDefaults(f.app, () => undefined, () => true, () => true);
     expect(readHistory(f.before.get(path)!)).toEqual(completed ? [initial] : []);
     button('button', 'Library')!.click();
     document.querySelector<HTMLButtonElement>('.jp-actions .jp-seg button[data-value=Completed]')!.click();
@@ -297,6 +299,14 @@ describe.each([standard, chosen])('registered Add movie → Library → Complete
         expect(fm).toMatchObject({'Date Completed': later, Rating: 'B+', Theater: ['Hulu']});
         expect(readHistory(saved)).toEqual([{date: later, label: 'Watched', detail: 'B+ · Hulu', note: newNote}]);
     });
+});
+
+it.each([false,true])('writes a first-watch title grade but never substitutes the rewatch event grade (rewatch: %s)', async completed => {
+    const saved = await submitViewing(chosen, {completed, date:later, where:'Plex', review:''}, true);
+    const {fm, body} = checkAuthored(saved, '');
+    expect(fm.Rating).toBe(completed ? 'A' : 'B+');
+    if (completed) expect(body).not.toContain('library-grade:v1');
+    else expect(body).toContain('**B+** <!-- library-grade:v1 -->');
 });
 
 describe('Watch dates in registered Movie Add', () => {

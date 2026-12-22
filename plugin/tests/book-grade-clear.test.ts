@@ -1,3 +1,4 @@
+import {bindDocumentDefaults} from '../src/document-defaults';
 import {Component, type TFile} from 'obsidian';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {splitMediaFrontmatter} from '../src/media-frontmatter';
@@ -117,6 +118,13 @@ function setup(root: string, initial: string) {
 }
 
 describe.each([legacy, chosen])('Book header grade in %s', root => {
+    it('saves a portable grade on the selected Book without changing the older reread log or same-name Book', async () => {
+        const f = setup(root, before('rating: B'));
+        bindDocumentDefaults(f.app, () => undefined, () => true);
+        await f.actions.rate(f.file, 'C+');
+        expect(f.bytes()).toBe(before('rating: C+').replace('## Review', '## Grade\r\n\r\n**C+** <!-- library-grade:v1 -->\r\n\r\n## Review'));
+        await f.undo();
+    });
     it.each([
         ['canonical', ['Rating: "B+"'], 'B+'],
         ['lowercase', ['rating: "B+"'], 'B+'],

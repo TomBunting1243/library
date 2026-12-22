@@ -370,7 +370,7 @@ export default class LibraryPlugin extends Plugin {
         const current = () => !this.disposed && this.startupGeneration === startup;
         this.register(bindFinishDateDefault(this.app, () => this.settings.defaultFinishDate));
         this.register(bindWishlist(this.app, () => !this.disposed && this.settings.wishlistEnabled === true));
-        this.register(bindDocumentDefaults(this.app, () => this.settings.documentTemplates, () => this.settings.markdownOnlyNewNotes));
+        this.register(bindDocumentDefaults(this.app, () => this.settings.documentTemplates, () => this.settings.markdownOnlyNewNotes, () => this.settings.writeMarkdownGrade !== false));
         this.register(installErrorReporting(window));
         const motion = this.motionPreference = connectLibraryMotion(this.app, this.app.workspace);
         this.register(() => {

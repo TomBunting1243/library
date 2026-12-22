@@ -1,3 +1,4 @@
+import {reconcileMarkdownGrade} from './markdown-grade';
 import {bindWatchServices, rememberWatchService} from './watch-services';
 import {serviceName, theaterChoice, WATCH_MODES} from './watch-source';
 import type {TheaterServiceFactory} from './theater-create';
@@ -132,6 +133,7 @@ export function createMovieAddCreationHost(app: App, readSelection: () => MediaF
                             checkOriginal: () => checkOriginalMovieRoot(app.vault, scope),
                             isMovie: isScopedMovieNote,
                             appendMovieReview, deferMovieReview, planMovieAddRewatch,
+                            projectTitleGrade: (before: string, after: string, firstTitleGrade: boolean) => reconcileMarkdownGrade(app, before, after, firstTitleGrade),
                             providerIds: scopedMovieProviderIds, verifyRemoteMatch,
                         }),
                     };

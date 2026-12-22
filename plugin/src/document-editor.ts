@@ -551,7 +551,8 @@ export class DocumentEditor extends MobileTaskModal {
         }
         try {
             const plain = this.plugin.settings.markdownOnlyNewNotes;
-            const example = exampleNote(this.kind, this.draft, plain);
+            const graded = plain && !indexKind(this.kind) && this.plugin.settings.writeMarkdownGrade === true;
+            const example = graded ? exampleNote(this.kind, this.draft, plain, this.plugin.app) : exampleNote(this.kind, this.draft, plain);
             const labels = blockLabels(this.kind);
             body.createEl('h3', {text: 'Example layout · ' + DOCUMENT_KINDS[this.kind]});
             const hidden = spans.flatMap(span => span.hidden && span.id ? [labels[span.id]] : []);
@@ -568,6 +569,7 @@ export class DocumentEditor extends MobileTaskModal {
                 } else row.createEl('p', {cls: 'library-document-writing', text: example.writing.get(span.key!)});
             }
             if (hidden.length) body.createEl('p', {cls: 'library-document-hint', text: 'Hidden in this example · ' + hidden.join(', ')});
+            if (graded && example.content.includes('<!-- library-grade:v1 -->')) body.createEl('p', {cls: 'library-document-hint', text: 'Graded notes show the letter grade below the opening callouts.'});
             const headingLabels = new Set(Object.entries(labels).filter(([id]) => existingSection(this.kind, id)).map(([,label]) => label));
             const existing = empty.filter(label => headingLabels.has(label));
             const reserved = plain && !indexKind(this.kind) ? [] : empty.filter(label => !existing.includes(label));

@@ -12,6 +12,7 @@ import {parseHubInput} from './hub-input';
 import {hubStatusSection} from './hub-markdown';
 import {HUB_SECTIONS} from './hub-sections';
 
+import {reconcileMarkdownGrade} from './markdown-grade';
 import {plainNewTitle} from './document-plain';
 import {hubControls,hubBlock,defaultShelf,type HubShelf} from './document-hub';
 
@@ -277,7 +278,7 @@ export function prepareNewNote(app: App, kind: DocumentKind, source: string, tit
     if (plain && /^ {0,3}(?:```|~~~)[ \t]*(?:library|base)\b/imu.test(result)) {
         throw new DocumentIssue('This title contains a Library or Bases block. Check the Markdown before adding it in plain Markdown mode.');
     }
-    return result;
+    return plain ? reconcileMarkdownGrade(app,result,result,true) : result;
 }
 
 export function prepareNewTvNote(app: App, path: string, source: string) {

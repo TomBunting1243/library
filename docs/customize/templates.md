@@ -91,6 +91,8 @@ For a custom layout or edited draft, **Preview** shows **Example layout** for th
 
 Choose **Use for new notes**. After **Saved for new notes.**, the next Movie note includes the Friday night prompts after History. With **Markdown only for new media notes** on, new title notes omit interactive sections and empty sections have no reserved position. For writing that starts with prose, Markdown-only creation adds a heading such as `## Writing` to separate it from the preceding section. This preference leaves indexes alone.
 
+A graded Markdown-only title can also show a plain **Grade** section. To keep the grade only in properties, turn off [**Write letter grade in Markdown**](../reference/settings.md#notes-and-logging). You do not need to change or reapply the template.
+
 If the template has no place for a section supplied by the catalog, Library stops creation and names the missing section. Restore the default for that type to include it again.
 
 **Restore default** stages the standard layout. **Default selected** means you still need to save the reset. Choose **Restore for new notes** or, for episodes, **Save arrangement**. If prompted, **Keep editing** returns to the draft. **Discard changes** abandons it. If the saved template changed elsewhere or Library couldn’t verify a save, copy any writing you need and reopen settings to check the current template.

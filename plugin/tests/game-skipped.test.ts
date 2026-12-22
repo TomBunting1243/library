@@ -1,3 +1,5 @@
+import {bindDocumentDefaults} from '../src/document-defaults';
+import {splitMediaFrontmatter} from '../src/media-frontmatter';
 import './quick-sheet-dom-mock';
 import {afterEach, expect, it, vi} from 'vitest';
 import {createMockApp, installObsidianDom, TFolder, parseYaml, stringifyYaml, TFile} from './obsidian-mock';
@@ -41,6 +43,27 @@ function fixture(rows: MediaRow[], skipped: MediaRow[] = []) {
     return {...h,attention, write, sorted, data: () => data, reassign:()=>{revision++;}};
 
 }
+
+it('saves a sort-sheet finish grade in plain Markdown and restores the original bytes', async () => {
+    const row = game('Fictional game'), f = fixture([row]), path = row.file.path, before = f.texts.get(path)!;
+    const dispose = bindDocumentDefaults(f.app, () => undefined, () => true, () => true);
+    try {
+        f.attention()[0].open();
+        await vi.waitFor(() => expect(button('Finished')).toBeTruthy());
+        button('Finished')!.click();
+        const picker = Array.from(sheet()!.querySelectorAll('select')).find(el => Array.from(el.options).some(opt => opt.value === 'A-'))!;
+        picker.value = 'A-';
+        picker.dispatchEvent(new Event('change', {bubbles:true}));
+        button('Save')!.click();
+        await vi.waitFor(() => expect(receipt.undo).toBeTypeOf('function'));
+        const {fm, body} = splitMediaFrontmatter(f.texts.get(path)!);
+        expect(fm.Rating).toBe('A-');
+        expect(body).toContain('**A-** <!-- library-grade:v1 -->');
+        expect(body).toContain('Human prose\r\n');
+        await receipt.undo!();
+        expect(f.texts.get(path)).toBe(before);
+    } finally {dispose();}
+});
 
 it('shows one row, opens the current queue first and recomputes eligibility on every open', async () => {
     const a = game('Short'), b = game('Long', 10), c = game('New');

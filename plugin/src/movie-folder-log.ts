@@ -1,3 +1,4 @@
+import {reconcileMarkdownGrade} from './markdown-grade';
 import {TFile, type App} from 'obsidian';
 import {
     checkCurrentMovieScope, checkOriginalMovieRoot, LEGACY_MEDIA_FOLDERS, pathKey, validComponent, type MovieCreationScope,
@@ -100,7 +101,7 @@ export async function openMovieFolderLog(app: App, file: TFile, scope: MovieCrea
             if (used) throw new Error('Library: this Movie log has already been submitted.');
             check();
             const located = place && !venue ? planMovieFolderLog(before, path, today, 'located') : plan;
-            const after = located.render(draft, place);
+            const after = reconcileMarkdownGrade(app, before, located.render(draft, place), !located.separateEvent && !!draft.rating);
             if (await read(check) !== before) throw changed();
             check();
             let offered = false;
