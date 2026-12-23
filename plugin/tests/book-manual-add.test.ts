@@ -264,3 +264,74 @@ it('stops at a missing Goodreads-derived ISBN without searching for a title or o
     expect(f.title().value).toBe('');
     expect(f.writes).toEqual([]);
 });
+
+const newWork = {key: '/works/OL321W', title: 'A different book', author_name: ['Fixture Writer']};
+const peerImage = (fields: string) => '\uFEFF---\r\nType: book\r\nTitle: Earlier book\r\nCanonical Title: Earlier book\r\n'
+    + 'Author: ["[[Another Writer]]"]\r\nReadwise Book ID: "1234"\r\nURL: ""\r\n'
+    + fields + '---\r\nMy highlighted passage: \uFFFD.\r\n';
+
+async function queueSearchResult(f: ReturnType<typeof fixture>) {
+    f.openLibrary.mockResolvedValue({docs: [newWork]});
+    f.workDetails.mockResolvedValue({...newWork, description: 'Fixture.'});
+    await f.open();
+    f.type('A different book');
+    await vi.waitFor(() => expect(pasteRows().some(row => row.querySelector('.jp-name')?.textContent === newWork.title)).toBe(true));
+    const row = pasteRows().find(row => row.querySelector('.jp-name')?.textContent === newWork.title)!;
+    row.click();
+    expect(pastePrimary().disabled).toBe(false);
+    pastePrimary().click();
+}
+
+it.each([
+    [legacy, ''],
+    [books, ''],
+    [books, 'Status: Wishlist\r\ntags: [Status/Wishlist]\r\n'],
+])('queues a different search result with a read-only legacy peer in %s (%#)', async (root, fields) => {
+    const f = fixture();
+    if (root === legacy) f.setSelection({selection: undefined, revision: 1});
+    const path = root + '/Earlier book.md', earlier = peerImage(fields);
+    f.addFile(path, earlier);
+    const queued = '---\nType: book\nTitle: Already queued\nStatus: Queue\nQueue Position: 7\n---\nKeep.';
+    f.addFile(root + '/Already queued.md', queued);
+    const before = new Map(f.texts);
+    await queueSearchResult(f);
+    await vi.waitFor(() => expect(f.button('Undo')).toBeDefined(), {timeout: 4000});
+    const created = root + '/' + newWork.title + '.md';
+    expect(f.writes.map(({operation, path}) => [operation, path])).toEqual([['create', created]]);
+    expect(splitMediaFrontmatter(f.texts.get(created)!).fm).toMatchObject({Status: 'Queue', 'Queue Position': 8, 'Open Library Key': newWork.key});
+    expect(f.texts.get(path)).toBe(earlier);
+    f.button('Undo')!.click();
+    await vi.waitFor(() => expect(f.texts).toEqual(before));
+});
+
+it.each([
+    ['Open Library URL: https://openlibrary.org' + newWork.key, 'provider item already exists'],
+    // The UI deliberately omits the candidate paths from this matching error.
+    ['aliases: ["A different book"]', 'Check the selected notes and folder before continuing.'],
+    ['Open Library Key: ' + newWork.key, 'existing Books still require an exact folder check'],
+])('still refuses a conflicting legacy peer with no Status: %s', async (property, warning) => {
+    const f = fixture();
+    const earlier = peerImage(property + '\r\n');
+    f.addFile(books + '/Earlier book.md', earlier);
+    const before = new Map(f.texts);
+    await queueSearchResult(f);
+    await vi.waitFor(() => expect(document.body.textContent).toContain(warning), {timeout: 4000});
+    expect(f.writes).toEqual([]);
+    expect(f.texts).toEqual(before);
+});
+
+it('rejects a statusless peer that changed between Search matching and the final ID check', async () => {
+    const f = fixture(), path = books + '/Earlier book.md', initial = peerImage('');
+    f.addFile(path, initial);
+    const read = f.app.vault.readBinary.bind(f.app.vault);
+    let visits = 0;
+    const changed = initial.replace('My highlighted passage', 'My highlighted excerpt');
+    vi.spyOn(f.app.vault, 'readBinary').mockImplementation(file => {
+        if (file.path === path && ++visits === 2) f.texts.set(path, changed);
+        return read(file);
+    });
+    await queueSearchResult(f);
+    await vi.waitFor(() => expect(document.body.textContent).toContain('folder contents changed during duplicate check'));
+    expect(f.writes).toEqual([]);
+    expect(f.texts.get(path)).toBe(changed);
+});

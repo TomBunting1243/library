@@ -40,3 +40,14 @@ it('compares equivalent local identities without treating separate editions as a
     const peer = readBookAddPeerFrontmatter('---\nType: book\nTitle: Test\nStatus: Index\nOpen Library Key: OL1W\nopen_library_key: https://openlibrary.org/works/OL1W\n---\nLiteral �');
     expect(peer['Open Library Key']).toBe('OL1W');
 });
+
+it.each([
+    'Queue Position: 4', 'tags: [status/queue]', 'tags: [status/unknown]',
+    'Status: null', 'Status: Unknown', 'status: ""',
+    'Status: Queue', 'Status: Queue\nQueue Position: -1',
+    'Status: Wishlist\nstatus: Queue', 'Status: Wishlist\ntags: [status/queue]',
+    'Google Books ID: foo\ngoogle_books_id: bar', 'ISBN: not-an-isbn',
+])('still rejects ambiguous rank, lifecycle or identity during a read-only Book scan: %s', fields => {
+    const image = '---\nType: book\nTitle: Earlier book\n' + fields + '\n---\nA marked passage: \uFFFD.';
+    expect(() => readBookAddPeerFrontmatter(image)).toThrow(/properties need review/u);
+});
