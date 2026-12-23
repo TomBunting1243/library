@@ -55,6 +55,9 @@ it.each(['movie', 'tv', 'book', 'game'])('keeps one destination and one secondar
     const f = picker(kind);
     const choice = f.root.querySelector<HTMLSelectElement>('.jp-foot select.jp-destination')!;
     expect(document.getElementById(choice.getAttribute('aria-labelledby')!)?.textContent).toBe('Add to');
+    const results = f.root.querySelector<HTMLElement>('.jp-results > [role="listbox"]')!;
+    expect(results.hasAttribute('aria-label')).toBe(false);
+    expect(document.getElementById(results.getAttribute('aria-labelledby')!)?.textContent).toBe('Add ' + kind);
     expect(choice.value).toBe('Queue');
     expect(f.root.querySelector('.jp-filters')).toBeNull();
     expect(f.root.querySelector('.jp-source-line .jp-match-count')?.textContent).toBe('2 matches');

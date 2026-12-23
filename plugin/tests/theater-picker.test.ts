@@ -84,6 +84,7 @@ const root=owner.contentEl,settings:Record<string,{setName(value:string):void;co
  const rows:Array<Record<string,unknown>>=[...(spec.groups as Array<Array<Record<string,unknown>>>).flat(),...((spec.review??[]) as Array<Record<string,unknown>>).map(row=>({...row,type:'area'}))];
  for(const row of rows){const host=root.createDiv();host.hidden=Boolean(row.hidden);const key=row.key as string,type=row.type as string;let field:HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement;
   if(type==='dropdown'){const select=host.createEl('select');for(const [value,label] of row.options as string[][])select.createEl('option',{text:label,attr:{value}});field=select;}else field=type==='area'?host.createEl('textarea'):host.createEl('input',{attr:{type:type==='toggle'?'checkbox':type}});
+  if(type==='area')field.setAttribute('aria-label',String(row.name));
   field.dataset.key=key;field.value=String(row.value??'');if(type==='toggle')(field as HTMLInputElement).checked=Boolean(row.value);
   field.addEventListener(type==='dropdown'||type==='toggle'?'change':'input',()=>{(row.onChange as (value:unknown)=>void)(type==='toggle'?(field as HTMLInputElement).checked:field.value);});
   settings[key]={setName(){},components:[{setValue(value){field.value=value;},...(type==='dropdown'?{selectEl:field as HTMLSelectElement}:{})}],row:host};
@@ -94,6 +95,23 @@ const root=owner.contentEl,settings:Record<string,{setName(value:string):void;co
 function openLog(h:ReturnType<typeof services>,add:(signal:AbortSignal)=>Promise<TheaterReceipt|null>,initial?:MovieLogDraft){const file=h.addFile('Library/Movies/Film.md','---\nType: movie\n---\n') as unknown as TFile;return openMovieLogSheet(h.app,finish,{},file,false,'2026-10-26',undefined,undefined,undefined,initial,add);}
 const field=(key:string)=>document.querySelector<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>(`[data-key="${key}"]`)!;
 describe('retained watch → native Add theater button',()=>{
+ it('keeps Viewing notes and Review editable without a persistent hint and reports actual errors',async()=>{
+  const result=openLog(services(),async()=>null),notes=field('notes');
+  expect(notes.getAttribute('aria-label')).toBe('Viewing notes');
+  expect(field('review').getAttribute('aria-label')).toBe('Review');
+  expect(document.body.textContent).not.toContain('One line of plain text');
+  expect(document.body.textContent).not.toContain('Use Review for longer text.');
+  change(notes,'[[Link]]');
+  expect(notes.getAttribute('aria-invalid')).toBe('true');
+  expect(document.querySelector('.error')?.textContent).toBe('Remove the link.');
+  expect(button('Save').disabled).toBe(true);
+  change(notes,'First watch');
+  expect(notes.getAttribute('aria-invalid')).toBe('false');
+  expect(document.querySelector('.error')?.textContent).toBe('');
+  change(field('review'),'Longer thoughts.');
+  button('Save').click();
+  expect(await result).toMatchObject({viewingNotes:'First watch',reviewText:'Longer thoughts.'});
+ });
  it('opens and saves a first watch without treating an imported numeric rating as a grade',async()=>{
   for(const rating of [7.8,'7.8']){
    const h=services();h.raw.metadataCache.getFileCache=()=>({frontmatter:{Rating:rating}} as never);

@@ -1,4 +1,5 @@
 import type {Modal} from 'obsidian';
+import {linkSheetHeading} from './sheet-dialog-heading';
 import {bindAddSheetRadios} from './add-sheet-radio';
 import {bindAddSheetSuggestions} from './add-sheet-suggestions';
 import {reportError} from './error-report';
@@ -91,33 +92,38 @@ function bindDialog(root: HTMLElement) {
     if (ownsModal) root.setAttribute('aria-modal', 'true');
     const hidden = '[hidden],[inert],[aria-hidden="true"]';
     const attributeFilter = ['hidden', 'inert', 'aria-hidden'];
-    let label: string | null = null;
+    let name: ReturnType<typeof linkSheetHeading>;
     const sync = () => {
         observer.disconnect();
         // A native name, or one supplied by a later owner, takes precedence.
-        if (root.getAttribute('aria-label') !== label || root.hasAttribute('aria-labelledby')) return;
+        if (root.hasAttribute('aria-label') || root.getAttribute('aria-labelledby') !== (name?.id ?? null)) {
+            name?.release();
+            name = undefined;
+            return;
+        }
         observer.observe(content, {childList: true});
-        let title = '';
+        let title: HTMLElement | undefined;
         for (const panel of content.querySelectorAll<HTMLElement>(':scope > .jp')) {
             observer.observe(panel, {childList: true, attributeFilter});
             if (panel.matches(hidden)) continue;
             const head = panel.querySelector(':scope > .jp-head');
             if (!head) continue;
-            observer.observe(head, {childList: true, characterData: true, subtree: true, attributeFilter});
-            const heading = head.querySelector(panel.classList.contains('jp-step')
+            observer.observe(head, {childList: true, characterData: true, subtree: true, attributeFilter: [...attributeFilter, 'id']});
+            const heading = head.querySelector<HTMLElement>(panel.classList.contains('jp-step')
                 ? ':scope > .jp-step-titles > h2.jp-title' : ':scope > h2.jp-title');
-            if (heading && !head.matches(hidden) && !heading.matches(hidden) && !heading.parentElement?.matches(hidden)) title = heading.textContent?.trim() ?? '';
+            if (heading && !head.matches(hidden) && !heading.matches(hidden) && !heading.parentElement?.matches(hidden)) title = heading.textContent?.trim() ? heading : undefined;
         }
-        if ((title || null) === label) return;
-        if (title) root.setAttribute('aria-label', title);
-        else root.removeAttribute('aria-label');
-        label = title || null;
+        if (title !== name?.heading || (title && title.id !== name?.id)) {
+            name?.release();
+            name = title && linkSheetHeading(root, title);
+        }
+        observer.observe(root, {attributeFilter: ['aria-label', 'aria-labelledby']});
     };
     const observer = new Observer(sync);
     sync();
     return () => {
         observer.disconnect();
-        if (label && root.getAttribute('aria-label') === label) root.removeAttribute('aria-label');
+        name?.release();
         if (ownsModal && root.getAttribute('aria-modal') === 'true') root.removeAttribute('aria-modal');
         if (ownsRole && root.getAttribute('role') === 'dialog') root.removeAttribute('role');
     };

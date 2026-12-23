@@ -9,10 +9,11 @@ import {finishModal, type FinishScreen} from './finish-sheet';
 import {checkCurrentMovieScope, type MovieCreationScope} from './media-folders';
 import {GRADES} from './media-lens-schemas';
 import {DraftModal} from './draft-guard';
+import {linkSheetHeading} from './sheet-dialog-heading';
 import {bindSheetClose} from './sheet-field-focus';
 import {openMovieFolderLog, type MovieFolderLogDraft} from './movie-folder-log';
 import {movieViewingNoteError, validMovieViewingNote} from './movie-viewing-note';
-import {bindWatchSave, viewingNoteHint} from './movie-log-sheet';
+import {bindWatchSave, bindViewingNoteValidity} from './movie-log-sheet';
 import {validWatchDate} from './movie-rewatch';
 import {attachQuickDates} from './quick-dates';
 import {tvToday} from './tv-writer-core';
@@ -58,11 +59,11 @@ export async function openMovieFolderLogSheet(app: App, file: TFile, scope: Movi
                     return;
                 }
                 this.modalEl.addClass('library-ui');
-                let hint: ((short: boolean) => void) | undefined;
+                let updateNoteValidity: ((short: boolean) => void) | undefined;
                 const change = (key: keyof MovieFolderLogDraft) => (value: string) => {
                     if (this.closed || this.phase !== 'editing') return;
                     draft[key] = value;
-                    hint?.(true);
+                    updateNoteValidity?.(true);
                     this.screen?.setError(movieViewingNoteError(draft.viewingNotes) ?? '');
                     this.screen?.setPrimary('Save', this.valid());
                 };
@@ -114,13 +115,12 @@ export async function openMovieFolderLogSheet(app: App, file: TFile, scope: Movi
                 const dialog = this.containerEl?.matches('dialog, [role="dialog"], [role="alertdialog"]') ? this.containerEl : this.modalEl;
                 if (!dialog.hasAttribute('role') && !dialog.matches('dialog')) dialog.setAttribute('role', 'dialog');
                 if (!dialog.hasAttribute('aria-modal')) dialog.setAttribute('aria-modal', 'true');
-                if (!dialog.hasAttribute('aria-label') && !dialog.hasAttribute('aria-labelledby')) {
-                    dialog.setAttribute('aria-label', this.titleEl?.textContent?.trim() || heading);
-                }
+                const name = linkSheetHeading(dialog, this.titleEl);
+                if (name) this.lifetime.signal.addEventListener('abort', name.release, {once: true});
                 this.lifetime.signal.addEventListener('abort', bindSheetClose(this.modalEl), {once: true});
                 const beginSaveFocus = bindWatchSave(this.modalEl, this.contentEl, this.lifetime.signal);
-                hint = viewingNoteHint(this.contentEl, false);
-                hint(true);
+                updateNoteValidity = bindViewingNoteValidity(this.contentEl);
+                updateNoteValidity(true);
                 this.protectDraft();
             }
 

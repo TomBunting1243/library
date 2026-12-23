@@ -23,6 +23,8 @@ export function segmented<T extends string>(parent: HTMLElement, options: Segmen
     const track = parent.createDiv({ cls: 'fd-seg' });
     track.setAttr('role', 'radiogroup');
     track.setAttr('aria-label', options.name);
+    // The group name is for assistive technology, not a hover label over every segment.
+    track.style.setProperty('--no-tooltip', 'true');
     if (options.fill) track.addClass('is-fill');
     if (options.identity) track.dataset.fdControl = options.identity;
     track.setCssProps({ '--fd-seg-n': String(options.options.length) });

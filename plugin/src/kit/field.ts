@@ -18,6 +18,7 @@ export function field(parent: HTMLElement, options: FieldOptions): HTMLInputElem
     else wrap.addClass('is-bare');
     const input = wrap.createEl('input', { cls: 'fd-field__input', type: 'search', placeholder: options.placeholder, value: options.value ?? '' });
     input.setAttr('aria-label', options.name);
+    if (options.name === options.placeholder) input.style.setProperty('--no-tooltip', 'true');
     if (options.identity) input.dataset.fdControl = options.identity;
     input.addEventListener('input', () => options.onInput(input.value), { signal: options.signal });
     return input;

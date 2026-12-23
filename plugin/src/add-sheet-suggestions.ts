@@ -41,8 +41,16 @@ function bindSearch(sheet: Sheet) {
     const {signal} = events;
     if (root.hasClass('is-compact')) bindManualReturn(sheet.modalEl, root, signal);
     // The search label already has a unique id per mounted source.
-    list.id = input.getAttribute('aria-labelledby') + '-suggestions';
-    list.setAttribute('aria-label', 'Search and filter suggestions');
+    const searchName = input.getAttribute('aria-labelledby')!;
+    list.id = searchName + '-suggestions';
+    const listName = input.ownerDocument.createElement('span');
+    listName.id = list.id + '-name';
+    listName.hidden = true;
+    listName.textContent = 'Search and filter suggestions';
+    // A directly referenced hidden node names the list without catching hover
+    // over every option. Keep it outside the picker's replaceable children.
+    list.before(listName);
+    list.setAttribute('aria-labelledby', listName.id);
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-controls', list.id);
@@ -86,7 +94,8 @@ function bindSearch(sheet: Sheet) {
         observer.disconnect();
         for (const name of ['role', 'aria-autocomplete', 'aria-controls', 'aria-expanded', 'aria-activedescendant']) input.removeAttribute(name);
         list.removeAttribute('id');
-        list.removeAttribute('aria-label');
+        list.removeAttribute('aria-labelledby');
+        listName.remove();
         for (const button of options()) {
             for (const name of ['id', 'aria-selected', 'tabindex']) button.removeAttribute(name);
         }

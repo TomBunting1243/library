@@ -44,7 +44,11 @@ export function finishModal(owner: Modal, api: FinishApi, spec: FinishSpec): Fin
         const make = new SettingGroup(host);
         for (const row of rows) {
             const changed = (value: string | boolean, setting: Setting) => row.onChange?.(value as never, setting);
-            const label = (field: HTMLElement) => {if (spec.labelFields) field.setAttribute('aria-label', row.name);};
+            const label = (field: HTMLElement) => {
+                field.setAttribute('aria-label', row.name);
+                // The Setting already displays this field's name.
+                field.style.setProperty('--no-tooltip', 'true');
+            };
             const build = (setting: Setting) => {
                 settings[row.key] = setting;
                 setting.setName(row.name);
@@ -53,17 +57,17 @@ export function finishModal(owner: Modal, api: FinishApi, spec: FinishSpec): Fin
                 if (row.type === 'dropdown') setting.addDropdown(d => {
                     for (const [v, l] of row.options ?? []) d.addOption(v, l);
                     d.setValue((row.value ?? '') as string).onChange(v => changed(v, setting));
-                    label(d.selectEl);
+                    if (spec.labelFields) label(d.selectEl);
                 });
                 else if (row.type === 'toggle') setting.addToggle(t => {
                     t.setValue(Boolean(row.value)).onChange(v => changed(v, setting));
-                    label(t.toggleEl);
+                    if (spec.labelFields) label(t.toggleEl);
                 });
                 else if (row.type === 'area') setting.addTextArea(a => {
                     a.inputEl.rows = row.rows ?? 4;
                     if (row.placeholder && row.placeholder !== row.name) a.setPlaceholder(row.placeholder);
                     a.setValue((row.value ?? '') as string).onChange(v => changed(v, setting));
-                    a.inputEl.setAttribute('aria-label', row.name);
+                    label(a.inputEl);
                 });
                 else setting.addText(t => {
                     t.inputEl.type = row.type ?? 'text';
@@ -72,7 +76,7 @@ export function finishModal(owner: Modal, api: FinishApi, spec: FinishSpec): Fin
                     t.setValue(row.value == null ? '' : String(row.value)).onChange(v => changed(v, setting));
                     if (row.type === 'number') t.inputEl.inputMode = 'decimal';
                     if (row.type === 'date' && api.quickDates) api.quickDates(setting, t, row.release);
-                    label(t.inputEl);
+                    if (spec.labelFields) label(t.inputEl);
                 });
                 if (row.hidden) setting.settingEl.hide();
             };

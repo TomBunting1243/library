@@ -40,6 +40,14 @@ describe('header Grade eligibility',()=>{
   const paint=async()=>{root.empty();await mountPageHeader(root,file as never,scope,deps);};await paint();
   const grade=()=>root.querySelector<HTMLButtonElement>('.is-grade')!;
   expect(grade().hidden).toBe(true);
+  expect(grade().getAttribute('aria-label')).toBe('Grade');
+  expect(grade().style.getPropertyValue('--no-tooltip')).toBe('true');
+  const statusChip=root.querySelector<HTMLButtonElement>('.is-status')!;
+  expect(statusChip.style.getPropertyValue('--no-tooltip')).toBe('true');
+  expect(statusChip.getAttribute('aria-label')).toBe('Status Backlog');
+  const icon=root.querySelector<HTMLButtonElement>('.library-header-more')!;
+  expect(icon.style.getPropertyValue('--no-tooltip')).toBe('');
+  expect(icon.getAttribute('aria-label')).toContain('More actions');
   root.querySelector<HTMLButtonElement>('.is-status')!.click();menus.at(-1)!.items.find(i=>i.title==='Finished')!.click?.();
   const spoken=()=>root.querySelector('.is-status')!.getAttribute('aria-label');
   expect(spoken()).toBe('Status Finished');

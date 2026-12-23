@@ -400,9 +400,17 @@ describe('Finish this playthrough within the scoped Game session sheet', () => {
             const choose = async () => {
                 command('log-anything');
                 await vi.waitFor(() => expect(document.querySelector('.library-search input')).toBeTruthy());
+                const dialog = document.querySelector<HTMLElement>('.library-search')!;
+                expect(dialog.hasAttribute('aria-label')).toBe(false);
+                expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent).toBe('Log a title');
+                const input = dialog.querySelector('input')!;
+                expect(input.style.getPropertyValue('--no-tooltip')).toBe('true');
+                expect(input.getAttribute('aria-label')).toBe('Find a title to log');
                 type('.library-search input', 'Signal');
                 const rows = document.querySelectorAll<HTMLButtonElement>('.library-search .suggestion-item');
                 expect(rows).toHaveLength(1);
+                expect(rows[0].style.getPropertyValue('--no-tooltip')).toBe('true');
+                expect(rows[0].getAttribute('aria-label')).toContain('Signal');
                 rows[0].click();
             };
             return {...f, command, plugin, choose, file};
