@@ -203,6 +203,8 @@ function nameHeaderAction(button: HTMLElement, name: string): void {
 
 function renderChain(root:HTMLElement,app:App,chain:Crumb[],from:string):void {
  const nav=root.createEl('nav',{cls:'library-header-crumbs',attr:{'aria-label':'Library navigation'}});
+ // Obsidian turns aria-label into pointer tooltips, even on a navigation landmark.
+ nav.style.setProperty('--no-tooltip','true');
  chain.forEach((crumb,i)=>{if(i)nav.createSpan({cls:'lh-sep',text:'›'});const item=nav.createSpan({cls:'lh-crumb'+(crumb.shrinks?' is-name':'')}),link=crumb.link;
   if(!link){item.createSpan({cls:'lh-crumb-label',text:crumb.text});return;}
   const a=item.createEl('a',{cls:'internal-link',attr:{href:link,'data-href':link}});a.createSpan({cls:'lh-crumb-label',text:crumb.text});a.addEventListener('click',e=>{e.preventDefault();void app.workspace.openLinkText(link,from,false);});});
@@ -727,6 +729,7 @@ export async function renderPageHeader(root:HTMLElement,file:TFile,scope:Compone
   const nameStatus=()=>{const label=offeredStatus?'Status '+displayStatus(offeredStatus,kind):'Set status';
    s.setAttr('aria-label',whenEl&&when?.text&&offeredStatus===status?label+' · '+when.text:label);};
   nameStatus();
+  s.style.setProperty('--no-tooltip','true');
   scope.register(bindFinishDate(file,date=>{const value=whenEl?.querySelector('.lh-chip-date');if(!dateCurrent()||!value)return false;dates={...dates,end:date};when=chipWhen(kind,status,dates);value.textContent=when?.text??'';nameStatus();return true;}));
   s.createSpan({cls:'lh-chip-caret'}).appendChild(caret());
   if(!can('setStatus'))s.disabled=true;else s.addEventListener('click',e=>{const menu=new Menu();const playing=kind==='game'&&status==='In Progress';
@@ -748,6 +751,7 @@ export async function renderPageHeader(root:HTMLElement,file:TFile,scope:Compone
  if(medium||kind==='tv-episode'||(PLAYS.has(kind)&&!MARKS_ONLY.has(kind))||(kind==='tv-season'&&typeof actions.supports==='function')){const g=chip('is-grade'+(grade?'':' is-empty'),grade?displayGrade(grade):'Grade');gradeChip=g;offerGrade(status);g.createSpan({cls:'lh-chip-caret'}).appendChild(caret());
   const nameGrade=(v:string)=>g.setAttr('aria-label',v?'Grade '+displayGrade(v):'Grade');
   nameGrade(grade);
+  g.style.setProperty('--no-tooltip','true');
   const showGrade=(v:string)=>{setLabel(g,v?displayGrade(v):'Grade');nameGrade(v);g.toggleClass('is-empty',!v);g.hidden=!showRating(offeredStatus,v);};
   if(!can('rate'))g.disabled=true;else g.addEventListener('click',e=>{const menu=new Menu();for(const v of GRADES)menu.addItem(i=>i.setTitle(displayGrade(v)).setChecked(v===grade).onClick(()=>optimistic(g,()=>showGrade(v),()=>showGrade(grade),()=>actions.rate(file,v,grade,gradeFields))));if(grade){menu.addSeparator();menu.addItem(i=>i.setTitle('Clear grade').onClick(()=>optimistic(g,()=>showGrade(''),()=>showGrade(grade),()=>actions.rate(file,undefined,grade,gradeFields))));}showMenu(menu,e,g);});
   if(!g.disabled)g.setAttr('aria-haspopup','menu');}

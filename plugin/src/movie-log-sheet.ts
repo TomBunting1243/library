@@ -1,10 +1,11 @@
 import {watchFeedback, watchUnconfirmed} from './watch-feedback';
 import {describeTheaterAction, bindWatchServices} from './watch-services';
 import {initialFinishDate} from './finish-date-default';
-import {MOVIE_VIEWING_NOTE_LIMIT, movieViewingNoteError, validMovieViewingNote} from './movie-viewing-note';
+import {movieViewingNoteError, validMovieViewingNote} from './movie-viewing-note';
 import {ADD_THEATER, CHOOSE_THEATER, WATCH_MODES, savedTheaters, serviceName, sourceDetailError, theaterChoice, theaterIsCurrent, type TheaterChoice, type OpenTheaterChild} from './watch-source';
 export {ADD_THEATER} from './watch-source';
 import {DraftModal} from './draft-guard';
+import {linkSheetHeading} from './sheet-dialog-heading';
 import {bindSheetClose} from './sheet-field-focus';
 
 
@@ -24,26 +25,13 @@ export const validDate = (value: string): boolean => {
     const date = new Date(value + 'T12:00:00Z');
     return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
 };
-const instruction = 'One line of plain text, up to ' + MOVIE_VIEWING_NOTE_LIMIT + ' characters. No links.';
 const noteError = (draft: MovieLogDraft, short = false) => short || draft.viewingMode === ''
     ? movieViewingNoteError(draft.viewingNotes) : null;
 
-let hintNumber = 0;
-export function viewingNoteHint(root: HTMLElement, withReview: boolean) {
+export function bindViewingNoteValidity(root: HTMLElement) {
     const notes = root.querySelector<HTMLTextAreaElement>('textarea[aria-label="Viewing notes"]');
-    if (!notes) return () => {};
-    const hint = notes.ownerDocument.createElement('div');
-    hint.className = 'setting-item-description';
-    hint.id = 'library-viewing-note-' + ++hintNumber;
-    hint.textContent = instruction + (withReview ? ' Use Review for longer text.' : '');
-    (notes.closest('.setting-item-info') ?? notes.closest('.setting-item')?.querySelector('.setting-item-info') ?? notes.parentElement)?.append(hint);
-    const original = notes.getAttribute('aria-describedby');
     return (short: boolean) => {
-        hint.hidden = !short;
-        if (short) notes.setAttribute('aria-describedby', [original, hint.id].filter(Boolean).join(' '));
-        else if (original) notes.setAttribute('aria-describedby', original);
-        else notes.removeAttribute('aria-describedby');
-        notes.setAttribute('aria-invalid', String(short && !validMovieViewingNote(notes.value)));
+        notes?.setAttribute('aria-invalid', String(short && !validMovieViewingNote(notes.value)));
     };
 }
 
@@ -192,11 +180,11 @@ export function openMovieLogSheet(app: App, S: FinishSheet, M: SheetHelpers, fil
                 const valid = () => validate() === null && (draft.viewingMode !== 'Theater' ||
                     Boolean(draft.selectedTheater && draft.theater.length === 1 && draft.selectedTheater.link === draft.theater[0] &&
                         theaterIsCurrent(app, draft.selectedTheater)));
-                let hint: ((short: boolean) => void) | undefined;
+                let updateNoteValidity: ((short: boolean) => void) | undefined;
                 let showingNoteError = false;
                 const sync = () => {
                     if (!this.unconfirmed && !this.saving && this.screen) {
-                        hint?.(draft.viewingMode === '' || !!options?.shortViewingNote);
+                        updateNoteValidity?.(draft.viewingMode === '' || !!options?.shortViewingNote);
                         const message = noteError(draft, options?.shortViewingNote);
                         if (message || showingNoteError) this.screen.setError(message ?? '');
                         showingNoteError = !!message;
@@ -304,9 +292,8 @@ export function openMovieLogSheet(app: App, S: FinishSheet, M: SheetHelpers, fil
                 const dialog = this.containerEl?.matches('dialog, [role="dialog"], [role="alertdialog"]') ? this.containerEl : this.modalEl;
                 if (!dialog.hasAttribute('role') && !dialog.matches('dialog')) dialog.setAttribute('role', 'dialog');
                 if (!dialog.hasAttribute('aria-modal')) dialog.setAttribute('aria-modal', 'true');
-                if (!dialog.hasAttribute('aria-label') && !dialog.hasAttribute('aria-labelledby')) {
-                    dialog.setAttribute('aria-label', this.titleEl?.textContent?.trim() || heading);
-                }
+                const name = linkSheetHeading(dialog, this.titleEl);
+                if (name) this.childLifetime.signal.addEventListener('abort', name.release, {once: true});
                 this.childLifetime.signal.addEventListener('abort', bindSheetClose(this.modalEl), {once: true});
                 const actions = this.contentEl.querySelector<HTMLElement>('.modal-button-container');
                 if (back && actions) {
@@ -319,7 +306,7 @@ export function openMovieLogSheet(app: App, S: FinishSheet, M: SheetHelpers, fil
                     actions.prepend(this.backButton.buttonEl);
                 }
                 const beginSaveFocus = bindWatchSave(this.modalEl, this.contentEl, this.childLifetime.signal);
-                hint = viewingNoteHint(this.contentEl, true);
+                updateNoteValidity = bindViewingNoteValidity(this.contentEl);
                 sync();
                 this.protectDraft();
             }

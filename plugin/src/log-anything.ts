@@ -39,12 +39,12 @@ let logControlId = 0;
 
 /** SuggestModal owns focus, keyboard handling and selection. Mirror its selected row
  * within this picker, including pointer movement and replacement after a new query. */
-function bindLogResults(shell: HTMLElement, input: HTMLInputElement) {
+function bindLogResults(shell: HTMLElement, input: HTMLInputElement, listLabelId: string) {
     const list = shell.querySelector<HTMLElement>('.prompt-results'), win = shell.ownerDocument.defaultView;
     if (!win || !list || !shell.contains(input)) return;
     list.id ||= `library-log-list-${++logControlId}`;
     list.setAttribute('role', 'listbox');
-    list.setAttribute('aria-label', 'Titles to log');
+    list.setAttribute('aria-labelledby', listLabelId);
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-controls', list.id);
@@ -73,6 +73,7 @@ function bindLogResults(shell: HTMLElement, input: HTMLInputElement) {
 export class LogAnythingModal extends LibrarySearchModal {
     closed?: () => void;
     private releaseResults?: () => void;
+    private readonly listLabelId: string;
     private pickerActive = false;
     private monthChoosing = false;
     private monthGeneration = 0;
@@ -88,7 +89,7 @@ export class LogAnythingModal extends LibrarySearchModal {
         }
         super.onOpen();
         this.releaseResults?.();
-        this.releaseResults = bindLogResults(this.modalEl, this.inputEl);
+        this.releaseResults = bindLogResults(this.modalEl, this.inputEl, this.listLabelId);
     }
     private endPickerLifetime(): void {
         this.releaseResults?.();
@@ -124,8 +125,15 @@ export class LogAnythingModal extends LibrarySearchModal {
         this.setPlaceholder(prompt);
         this.modalEl.setAttribute('role', 'dialog');
         this.modalEl.setAttribute('aria-modal', 'true');
-        this.modalEl.setAttribute('aria-label', this.month ? `${prompt} · ${this.month.context.label}` : 'Log a title');
+        // Referenced names preserve the accessible dialog/list labels without turning
+        // the whole picker surface into an Obsidian hover tooltip.
+        const dialogLabelId = `library-log-dialog-${++logControlId}`;
+        this.listLabelId = `library-log-label-${++logControlId}`;
+        this.modalEl.createSpan({text: this.month ? `${prompt} · ${this.month.context.label}` : 'Log a title', attr: {id: dialogLabelId, hidden: ''}});
+        this.modalEl.createSpan({text: 'Titles to log', attr: {id: this.listLabelId, hidden: ''}});
+        this.modalEl.setAttribute('aria-labelledby', dialogLabelId);
         this.inputEl.setAttribute('aria-label', prompt);
+        this.inputEl.style.setProperty('--no-tooltip', 'true');
         this.setInstructions([{command: '↑↓', purpose: 'move'}, {command: '↵', purpose: 'log'}, {command: 'esc', purpose: 'close'}, ...(this.month ? [{command: '', purpose: this.month.context.label}] : [])]);
     }
     getSuggestions(query: string): LogItem[] {
@@ -158,6 +166,7 @@ export class LogAnythingModal extends LibrarySearchModal {
         el.setAttribute('role', 'option');
         el.setAttribute('aria-label', [title.trim(), meta?.textContent?.trim()].filter(Boolean).join(', '));
         el.setAttribute('aria-selected', 'false');
+        el.style.setProperty('--no-tooltip', 'true');
     }
     onChooseSuggestion(value: LogItem): void {
         if (value.kind === 'all') return;

@@ -1,3 +1,4 @@
+const { linkSheetHeading } = require("../../src/sheet-dialog-heading.ts");
 const { catalogImageUrl, pickerImageUrl } = require("../../src/catalog-image.ts");
 /**
  * Jack Interface System
@@ -938,8 +939,14 @@ function createButton(contentEl, options = {}) {
     const button = contentEl.createEl("button", {
         text: icon && !iconOnly ? `${icon} ${text}` : (iconOnly ? icon : text),
         cls: ["jack-ui-button", active ? "is-active" : "", cta ? "mod-cta" : "", danger ? "mod-warning" : "", iconOnly ? "is-icon" : ""].filter(Boolean).join(" "),
-        attr: Object.assign({ type: "button" }, ariaLabel ? { "aria-label": ariaLabel, title: ariaLabel } : {})
+        attr: Object.assign({ type: "button" }, ariaLabel ? { "aria-label": ariaLabel } : {})
     });
+    // A visible label already explains these controls; keep the richer name
+    // for assistive technology and leave icon-only host tooltips alone.
+    if (ariaLabel) {
+        if (text && !iconOnly) button.style.setProperty("--no-tooltip", "true");
+        else button.title = ariaLabel;
+    }
     button.disabled = disabled;
     if (onClick) button.onclick = onClick;
     return button;
@@ -1519,13 +1526,13 @@ function openRefinementSheet(contentEl, options = {}) {
         includeView = true, includeCardColumns = true, includeCardWidth = includeView, onApply = () => {}, onClose = () => {}
     } = options;
     const draft = { ...state, filters: { ...(state.filters || {}) } };
-    const layer = contentEl.createDiv({ cls: "jack-ui-sheet-layer", attr: { role: "dialog", "aria-modal": "true", "aria-label": title } });
+    const layer = contentEl.createDiv({ cls: "jack-ui-sheet-layer", attr: { role: "dialog", "aria-modal": "true" } });
     const backdrop = layer.createDiv({ cls: "jack-ui-sheet-backdrop" });
     const panel = layer.createDiv({ cls: "jack-ui-sheet-panel" });
     const inertSiblings = [...contentEl.children].filter((element) => element !== layer);
     inertSiblings.forEach((element) => { element.inert = true; });
     const header = panel.createDiv({ cls: "jack-ui-sheet-header" });
-    header.createEl("h3", { cls: "jack-ui-sheet-title", text: title });
+    linkSheetHeading(layer, header.createEl("h3", { cls: "jack-ui-sheet-title", text: title }));
     const closeButton = createButton(header, { icon: "×", iconOnly: true, ariaLabel: "Close refinement options" });
     const body = panel.createDiv({ cls: "jack-ui-sheet-body" });
 

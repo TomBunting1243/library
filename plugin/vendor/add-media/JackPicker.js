@@ -196,6 +196,10 @@ function JackPicker() {
 
         const facetsEl = root.createDiv({ cls: "jp-facets" });
         const main = root.createDiv({ cls: "jp-main" });
+        // The list is rebuilt on every filter. Keep its accessible name on
+        // the stable picker instead of putting a host tooltip on every row.
+        const resultsName = main.createSpan({ cls: "library-visually-hidden", text: config.resultsName || config.title,
+            attr: { id: inputName.id + "-results" } });
         const results = main.createDiv({ cls: "jp-results", attr: { tabindex: "-1" } });
         // Desktop preview panel beside the results; phones use press-and-hold.
         let aside = config.preview && !config.compact ? main.createDiv({ cls: "jp-aside", attr: { "aria-live": "polite" } }) : null;
@@ -846,7 +850,7 @@ function JackPicker() {
                 rows.forEach((row) => state.flat.push({ row, index: index++ }));
             });
             container = results.createDiv({ cls: state.view === "grid" ? "jp-grid" : "jp-list", attr: {
-                role: "listbox", tabindex: "0", "aria-label": config.resultsName || config.title,
+                role: "listbox", tabindex: "0", "aria-labelledby": resultsName.id,
                 "aria-multiselectable": String(config.multi !== false)
             } });
             container.addEventListener("focus", () => {
