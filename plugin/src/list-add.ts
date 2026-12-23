@@ -1,3 +1,4 @@
+import {bookPressureMessage} from './providers/book-pressure';
 import {parseBulkLines as parseLines, parseMediaLink, type BulkEntry} from './media-lens-schemas';
 import type {MediaRow} from './lens-index';
 import {stringValue} from './lens';
@@ -77,7 +78,7 @@ export function reviewCount(states: readonly LineState[], ticked: readonly boole
     const choose = states.filter(state => state === 'ambiguous').length;
     return `${added} to add · ${library} in library · ${choose} to choose`;
 }
-export interface ListLine {chooseAgain?: boolean; entry: BulkEntry; state: LineState; candidates: ListCandidate[]; candidate?: ListCandidate; library?: MediaRow; ticked: boolean; error?: string;}
+export interface ListLine {lookupPressure?: string; chooseAgain?: boolean; entry: BulkEntry; state: LineState; candidates: ListCandidate[]; candidate?: ListCandidate; library?: MediaRow; ticked: boolean; error?: string;}
 export function listLines(entries: readonly BulkEntry[]): ListLine[] {
     const seen = new Set<string>();
     return entries.map(entry => {
@@ -91,6 +92,7 @@ export async function resolveList(lines: ListLine[], rows: readonly MediaRow[], 
     let next = 0, stopped = false;
     const pending = lines.filter(line => line.state === 'looking' || line.state === 'unchecked');
     for (const line of pending) {
+        delete line.lookupPressure;
         const local = tvMatches ? tvMatches.entry(line.entry) : libraryMatch(line.entry, rows, scopedBooks);
         if (local) {line.library = local; line.state = 'library'; line.ticked = false;}
         else if (line.entry.link?.source === 'googlebooks') line.state = 'none';
@@ -118,7 +120,7 @@ export async function resolveList(lines: ListLine[], rows: readonly MediaRow[], 
                     const local = tvMatches ? tvMatches.candidate(line.candidate) : candidateLibrary(line.candidate, rows, scopedBooks);
                     if (local) {line.library = local; line.state = 'library'; line.ticked = false;}
                 }
-            } catch {if (!live()) return; stopped = true; line.state = 'unchecked'; line.ticked = false;}
+            } catch (error) {if (!live()) return; line.lookupPressure = bookPressureMessage(error); stopped = true; line.state = 'unchecked'; line.ticked = false;}
             changed();
         }
     }));

@@ -12,10 +12,13 @@
  * Library owns one instance for its lifetime, shared by its Add sheets.
  */
 const { existingTitle } = require("./playlist-session");
+const { bookPressureMessage } = require("../../src/providers/book-pressure.ts");
 const CACHE_KEY = "jack.media.cache.v1";
 const CACHE_LIMIT = 160;
 
 function searchProblem(provider, error) {
+    const pressure = provider === "Open Library" && bookPressureMessage(error);
+    if (pressure) return pressure;
     if (error?.message === "Library: selected TV folder settings changed") return "The TV folder changed. Reopen Add TV.";
     if (error?.code === "credentials") {
         if (provider === "TMDB") return "Check your TMDB key in Library settings.";
@@ -28,6 +31,8 @@ function searchProblem(provider, error) {
 // Preserve the app's specific folder, identity and recovery instructions. An
 // arbitrary transport or filesystem exception is not a message for the picker.
 function addProblem(error, fallback) {
+    const pressure = bookPressureMessage(error);
+    if (pressure) return pressure;
     const text = typeof error === "string" ? error : error?.message;
     if (typeof text !== "string" || /https?:\/\/|[\r\n]|(?:token|secret|api[_-]?key)=/iu.test(text)) return fallback;
     if (text === existingTitle) return text;
@@ -40,7 +45,7 @@ function addProblem(error, fallback) {
     if (text.startsWith("Movie Add: notes retained or restoration unverified · ")) {
         return `Some changes may remain. Check ${text.slice(text.indexOf(" · ") + 3)} before continuing.`;
     }
-    if (/^Library: (?:tmdb|igdb|openLibrary) (?:credentials|network|http|payload|rate-limit|input|disposed)\b/u.test(text)) return fallback;
+    if (/^Library: (?:tmdb|igdb|openLibrary) (?:credentials|network|http|payload|rate-limit|busy|input|disposed)\b/u.test(text)) return fallback;
     if (/^(?:Library: |Library couldn’t verify |Movie Add: |Book Add: |Game Add: |TV Add: |The theater changed\.|The selected book moved|Choose a title that can be used|Use TMDB to finish|Movie (?:release changed|details changed|provider identity)|Media frontmatter unavailable|TMDB didn't return|IGDB didn't return|Nothing was written\.)/u.test(text)) return text;
     return fallback;
 }

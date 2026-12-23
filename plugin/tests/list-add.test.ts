@@ -132,3 +132,19 @@ it.each(['title', 'work link', 'edition link', 'isbn'])('retains readable genres
     const [choice] = await source.lookup(entry(query));
     expect((await source.details(choice, 'Queue', '2026-12-20')).metadata).toMatchObject({categories: ['Fiction']});
 });
+
+it('keeps prior successes and only retries unchecked list rows after Open Library pressure',async()=>{
+    const lines = listLines(parseBulkLines('Alpha\nBeta'));
+    const lookup = vi.fn(async (line: typeof lines[number]['entry']) => {
+        if (line.title==='Beta') throw {provider:'openLibrary', code:'rate-limit', status:429, retryAfterMs:60000};
+        return [candidate(line.title)];
+    });
+    expect(await resolveList(lines,[],lookup)).toBe(true);
+    expect(lines[0]).toMatchObject({state:'match',ticked:true});
+    expect(lines[1]).toMatchObject({state:'unchecked',ticked:false,lookupPressure:'Open Library is rate limiting requests. Try again in 1 minute.'});
+    const retry=vi.fn(async (line: typeof lines[number]['entry'])=>[candidate(line.title,'2000','789')]);
+    expect(await resolveList(lines,[],retry)).toBe(false);
+    expect(retry.mock.calls.map(([entry])=>entry.title)).toEqual(['Beta']);
+    expect(lines.map(line=>line.state)).toEqual(['match','match']);
+    expect(lines[1].lookupPressure).toBeUndefined();
+});

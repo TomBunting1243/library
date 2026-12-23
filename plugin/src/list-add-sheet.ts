@@ -351,7 +351,8 @@ export class ListAddSheet extends MobileModal {
         if (this.error) this.errorEl.createSpan({text: this.error});
         else if (this.step === 'review' && unchecked) {
             const provider = this.medium === 'movie' || this.medium === 'tv' ? 'TMDB' : this.medium === 'game' ? 'IGDB' : 'Open Library';
-            this.errorEl.createSpan({text: `Couldn’t finish searching ${provider}. ${unchecked} ${unchecked === 1 ? 'title' : 'titles'} left to check.`});
+            const reason = this.lines.find(line => line.state === 'unchecked' && line.lookupPressure)?.lookupPressure ?? `Couldn’t finish searching ${provider}.`;
+            this.errorEl.createSpan({text: `${reason} ${unchecked} ${unchecked === 1 ? 'title' : 'titles'} left to check.`});
             new ButtonComponent(this.errorEl).setButtonText('Try again').setDisabled(this.lookupBusy || this.saving).onClick(() => {void this.resolve();});
         }
     }

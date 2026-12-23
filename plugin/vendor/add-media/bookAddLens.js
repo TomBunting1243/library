@@ -1,4 +1,5 @@
 const wishlistChoices = require("./wishlist-choices");
+const { bookPressureMessage } = require("../../src/providers/book-pressure.ts");
 const { searchProblem, addProblem } = require("./JackMediaServices");
 const { displayStatus } = require("../../src/display-format.ts");
 const { isbnKey, descriptionText } = require("./bookIdentifiers");
@@ -527,9 +528,10 @@ async function bookAddLens(tp, options = {}, openScope) {
             if (!link) return inSearch(() => showLinkedBook(null));
             if (link.medium && link.medium !== "book") { options.switchMedium?.(link.medium, text); return; }
             if (!validBookLink(text, link)) return inSearch(() => showLinkedBook(null));
-            const prepared = await prepareLink(link).catch(() => ({}));
+            const prepared = await prepareLink(link).catch(error => ({ pressure: bookPressureMessage(error) }));
             return inSearch(async () => {
                 if (!active()) return;
+                if (prepared.pressure) return services.queue.toast(prepared.pressure, [], 5000);
                 const result = await followLink(prepared).catch(error => ({ error }));
                 return inSearch(() => {
                     if (!active()) return;
@@ -539,6 +541,8 @@ async function bookAddLens(tp, options = {}, openScope) {
                         sheet.picker.pin([], { text: isbn, error: result?.error });
                         return;
                     }
+                    const pressure = bookPressureMessage(result?.error);
+                    if (pressure) return services.queue.toast(pressure, [], 5000);
                     showLinkedBook(result?.error ? null : result);
                 });
             });
