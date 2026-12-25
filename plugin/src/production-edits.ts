@@ -159,7 +159,7 @@ export interface ReplaceOptions {
     /** The paired writer owns the entire Undo, including a rejected note restore. */
     wrapNoticeUndo?: (restore: () => Promise<void>) => Promise<void>;
     /** Optional presentation after a changed, verified receipt; never delays save or Undo. */
-    onVerifiedChange?: () => void;
+    onVerifiedChange?: (receipt?: Toast) => void;
     /** Verify read-only peers after acknowledged swaps, before offering the receipt. */
     verifyPublished?: () => Promise<void>;
     /** Leave an unacknowledged write in place and roll back only acknowledged writes. */
@@ -246,7 +246,7 @@ export class ProductionEdits {
         return this.editMany([{file, patch}], label, afterUndo);
     }
     /** Several notes as one action (Mark season watched): checked up front, applied in order, one Notice, one Undo that reverses them all. */
-    async editMany(items: ReadonlyArray<{file: TFile; patch: ProductionPatch; review?: string; expectedContent?: string}>, label: string, optionsOrAfterUndo: {onVerifiedChange?: () => void; preservePlaylists?: boolean; onlyRetainedMedia?: boolean; progress?: (done: number) => unknown; validate?: ValidateForward; download?: {expected: boolean | undefined}} | AfterUndo = {}, afterUndo?: AfterUndo): Promise<() => Promise<void>> {
+    async editMany(items: ReadonlyArray<{file: TFile; patch: ProductionPatch; review?: string; expectedContent?: string}>, label: string, optionsOrAfterUndo: {onVerifiedChange?: (receipt?: Toast) => void; preservePlaylists?: boolean; onlyRetainedMedia?: boolean; progress?: (done: number) => unknown; validate?: ValidateForward; download?: {expected: boolean | undefined}} | AfterUndo = {}, afterUndo?: AfterUndo): Promise<() => Promise<void>> {
         this.checkActive();
         const options = typeof optionsOrAfterUndo === 'function' ? {} : optionsOrAfterUndo;
         const identities = items.map(({file}) => ({path: file.path, file, onlyRetainedMedia: options.onlyRetainedMedia, validate: options.validate,
@@ -323,8 +323,8 @@ export class ProductionEdits {
             }
             await afterUndo?.();
         };
-        this.notify(label, undo, afterUndo);
-        this.verifiedFeedback(steps, options.onVerifiedChange);
+        const receipt = this.notify(label, undo, afterUndo);
+        this.verifiedFeedback(steps, options.onVerifiedChange, receipt);
         return undo;
     }
     /** The only custom Books-folder grant. The submitted action can change one captured annotation. */
@@ -566,8 +566,8 @@ export class ProductionEdits {
         checkRuntime();
         const restoreFromNotice = () => undo(true);
         const wrap = options?.wrapNoticeUndo;
-        this.notify(label, wrap ? () => wrap(restoreFromNotice) : restoreFromNotice, afterUndo);
-        this.verifiedFeedback(done, options?.onVerifiedChange);
+        const receipt = this.notify(label, wrap ? () => wrap(restoreFromNotice) : restoreFromNotice, afterUndo);
+        this.verifiedFeedback(done, options?.onVerifiedChange, receipt);
         return () => undo(false);
     }
     /** Restore only the exact bytes offered by an admitted swap, within any scoped owner's lifetime. */
@@ -610,12 +610,12 @@ export class ProductionEdits {
 
 
 
-    async editWithReview(file: TFile, patch: ProductionPatch, review: string, label: string, also: ReadonlyArray<{file: TFile; patch: ProductionPatch; review?: string}> = [], afterUndo?: AfterUndo, validate?: ValidateForward, onVerifiedChange?: () => void): Promise<() => Promise<void>> {
+    async editWithReview(file: TFile, patch: ProductionPatch, review: string, label: string, also: ReadonlyArray<{file: TFile; patch: ProductionPatch; review?: string}> = [], afterUndo?: AfterUndo, validate?: ValidateForward, onVerifiedChange?: (receipt?: Toast) => void): Promise<() => Promise<void>> {
         return this.editMany([{file, patch, review}, ...also], label, {validate, onVerifiedChange}, afterUndo);
     }
     /** Decoration only: reuse the receipt's exact text, owner and original-handle checks.
      * Returning to search and offering Undo never wait for this readback. */
-    private verifiedFeedback(steps: Step[], feedback?: () => void): void {
+    private verifiedFeedback(steps: Step[], feedback?: (receipt?: Toast) => void, receipt?: Toast): void {
         if (!feedback || !steps.some(({entry}) => entry.before !== entry.after)) return;
         const expires = performance.now() + 1500;
         const fresh = () => performance.now() < expires && this.ownsSession();
@@ -623,15 +623,22 @@ export class ProductionEdits {
             for (const step of steps) {
                 if (!fresh() || !step.owner.owns() || await step.changedSince()) return;
             }
-            if (fresh() && steps.every(step => step.owner.owns())) feedback();
+            if (fresh() && steps.every(step => step.owner.owns())) feedback(receipt);
         })().catch(() => { /* A retired window, unavailable note or changed receipt has no visual confirmation. */ });
     }
-    private notify(label: string, undo: () => Promise<void>, afterUndo?: AfterUndo): void {
+    private notify(label: string, undo: () => Promise<void>, afterUndo?: AfterUndo): Toast | undefined {
         if (this.session.disposed) return;
         // The raw Undo still refuses after unload; an old toast must settle without resurrecting a notice.
         const noticeUndo = async () => {try {await undo();} catch (error) {if (!this.session.disposed) throw error;}};
-        if (afterUndo?.recent === false && this.notice === undoNotice) {const toast = undoToast(label, noticeUndo, 'Undo', {recent: false}); afterUndo.saved?.(label, noticeUndo, toast);}
-        else {this.notice(label, noticeUndo); afterUndo?.saved?.(label, noticeUndo);}
+        if (this.notice === undoNotice) {
+            const toast = undoToast(label, noticeUndo, 'Undo', {recent: afterUndo?.recent === false ? false : undefined});
+            if (afterUndo?.recent === false) afterUndo.saved?.(label, noticeUndo, toast);
+            else afterUndo?.saved?.(label, noticeUndo);
+            return toast;
+        }
+        this.notice(label, noticeUndo);
+        afterUndo?.saved?.(label, noticeUndo);
+        return undefined;
     }
     private async applyWithReview(file: TFile, patch: ProductionPatch, review: string, identity: FileIdentity): Promise<Step> {
         return this.processForward(file, identity, current => {

@@ -1,6 +1,7 @@
-import {showSavedPulse} from './save-feedback';
+import type {Toast} from './undo-toast';
+export type LogPulse = (receipt?: Toast) => void;
 
-/** Capture the originating Obsidian window before an asynchronous log save. */
-export function logPulseFor(doc = typeof activeDocument === 'undefined' ? (typeof window === 'undefined' ? undefined : window.document) : activeDocument) {
-    return () => {if (doc) showSavedPulse(doc, 'log');};
+/** Capture the initiating Obsidian window, then decorate only the exact success receipt. */
+export function logPulseFor(doc = typeof activeDocument === 'undefined' ? (typeof window === 'undefined' ? undefined : window.document) : activeDocument): LogPulse {
+    return receipt => {if (doc) receipt?.pulseSaved?.('log', doc);};
 }

@@ -86,7 +86,12 @@ vi.mock('obsidian', async original => {
         }
         showAtPosition() {document.body.append(this.root);}
     }
-    return {...host, Modal, SuggestModal: Suggest, FuzzySuggestModal: Suggest, Setting, Menu};
+    class Notice extends host.Notice {
+        containerEl = document.body.createDiv({cls: 'notice'});
+        messageEl = this.containerEl.createDiv({cls: 'notice-message'});
+        hide() {this.containerEl.remove();}
+    }
+    return {...host, Modal, SuggestModal: Suggest, FuzzySuggestModal: Suggest, Setting, Menu, Notice};
 });
 
 beforeEach(() => {
@@ -206,7 +211,7 @@ function button(root: ParentNode, text: string) {
 }
 
 it.each(['complete', 'partial', 'unconfirmed'] as const)('pasted-list save pulses only on a complete receipt · %s', async mode => {
-    const h = fixture(), pulse = vi.spyOn(feedback, 'showSavedPulse').mockImplementation(() => {});
+    const h = fixture(), pulse = vi.spyOn(feedback, 'pulseSavedReceipt');
     vi.spyOn(ListProviders.prototype, 'lookup').mockImplementation(async entry =>
         [{title: entry.title, id: entry.title, year: '', fact: '', cover: ''}]);
     vi.spyOn(ListProviders.prototype, 'details').mockImplementation(async choice => {
@@ -228,7 +233,10 @@ it.each(['complete', 'partial', 'unconfirmed'] as const)('pasted-list save pulse
     button(root, 'Add 2').click();
     await vi.waitFor(() => expect(add).toHaveBeenCalledOnce());
     if (mode === 'complete') {
-        await vi.waitFor(() => expect(pulse).toHaveBeenCalledExactlyOnceWith(document, 'add'));
+        await vi.waitFor(() => expect(pulse).toHaveBeenCalledExactlyOnceWith(
+            document.querySelector('.notice .library-toast-label'), 'add'));
+        expect(document.querySelector('.notice .library-toast-label [data-library-saved-receipt="add"]')).not.toBeNull();
+        expect(document.querySelector('.notice .library-toast-action')?.textContent).toBe('Undo');
         expect(root.isConnected).toBe(false);
     } else {
         await vi.waitFor(() => expect(root.textContent).not.toContain('Adding 2…'));

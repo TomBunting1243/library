@@ -61,8 +61,8 @@ export async function openBookFolderLog(app: App, file: TFile, path: string, sco
         };
         const undo = await replace(after, verify);
         if (after !== before && alive()) {
-            undoToast(label, undo, 'Undo', {active: alive});
-            if (change.kind !== 'edit-finish') logged();
+            const receipt = undoToast(label, undo, 'Undo', {active: alive});
+            if (change.kind !== 'edit-finish') logged(receipt);
         }
         return {undo};
     };

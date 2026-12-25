@@ -1,4 +1,3 @@
-import * as feedback from '../src/save-feedback';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {Component, type TFile} from 'obsidian';
 import {createMockApp, installObsidianDom, Notice, parseYaml, TFolder} from './obsidian-mock';
@@ -139,7 +138,8 @@ describe('Movie playlist actions through the rendered header', () => {
     it.each(['removed membership', 'foreign order', 'title notification', 'order notification', 'changed stamp',
         'remapped Item', 'peer during readback', 'unload', 'unchanged'] as const)(
         'checks the written pair through the final implicit read in Add titles · %s', async change => {
-            const pulse = vi.spyOn(feedback, 'showSavedPulse').mockImplementation(() => {});
+            const pulse = vi.fn();
+            vi.mocked(undoToast).mockReturnValue({host: {}, hide: vi.fn(), done: vi.fn(), fail: vi.fn(), pulseSaved: pulse});
             const s = await paint(root, 2, implicit);
             const original = title('Cedar', 2003).replace('  - "[[Library/Movies/Playlists/Archive|Archive]]"\r\n', '');
             const added = s.add(root + '/Cedar.md', original);
@@ -180,7 +180,7 @@ describe('Movie playlist actions through the rendered header', () => {
             expect(reached).toBe(true);
             expect(s.listeners.get('modify')?.size ?? 0).toBe(beforeListeners);
             expect(notified).toBe(change === 'peer during readback');
-            if (change === 'unchanged') expect(pulse).toHaveBeenCalledExactlyOnceWith(document, 'add');
+            if (change === 'unchanged') expect(pulse).toHaveBeenCalledExactlyOnceWith('add', document);
             else expect(pulse).not.toHaveBeenCalled();
             const published = [added.path, s.list.path];
             if (change === 'unload') {

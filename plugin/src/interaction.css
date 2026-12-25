@@ -62,15 +62,15 @@ body.library-keyboard .library-ui :is(.library-ep-row,.library-sheet-ep-name,but
 
 
 
-/* After Add / Log the owning sheet can close immediately. The mark floats above the returning view. */
-.library-saved-pulse{position:fixed;z-index:calc(var(--layer-modal,50) + 1);top:max(calc(env(safe-area-inset-top,0px) + 3rem),25%);left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 7px;border:1px solid var(--background-modifier-border);border-radius:var(--folio-radius-pill,999px);background:var(--background-primary);color:var(--text-normal);box-shadow:var(--shadow-s);font:var(--font-semibold,600) var(--font-ui-small,13px)/1.25 var(--font-interface);pointer-events:none;user-select:none}
-.library-saved-mark{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:var(--color-green);background:color-mix(in srgb,currentColor 15%,transparent)}
-.library-saved-mark svg{width:15px;height:15px;stroke-width:3}
+/* Let the existing receipt answer the tap. A leading check stays in its original
+   click target; only the icon moves, never the label, button or menu. */
+.library-saved-receipt-mark{display:inline-grid;flex:none;place-items:center;vertical-align:middle;width:17px;height:17px;margin-inline-end:5px;border-radius:50%;color:var(--color-green);background:color-mix(in srgb,currentColor 18%,transparent);pointer-events:none}
+.library-saved-receipt-mark svg{width:12px;height:12px;stroke-width:3}
+.library-saved-receipt-mark:not(:has(svg))::before{content:'';box-sizing:border-box;width:5px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
 @media (prefers-reduced-motion:no-preference){
-  :root:not([data-library-reduced-motion]) .library-saved-pulse:not(.is-still){animation:library-saved-visible 960ms ease-out both}
-  :root:not([data-library-reduced-motion]) .library-saved-pulse:not(.is-still) .library-saved-mark{animation:library-saved-check var(--folio-motion-settle) var(--folio-ease) both}
+  :root:not([data-library-reduced-motion]) [data-library-saved-receipt]:not(.library-saved-receipt-still){animation:library-saved-check 400ms var(--folio-ease) both}
 }
-@keyframes library-saved-visible{0%,100%{opacity:0}12%,82%{opacity:1}}
+
 @keyframes library-saved-check{0%{transform:scale(.7)}62%{transform:scale(1.12)}100%{transform:scale(1)}}
 
 /* Solid and lifted, so toolbar icons under it don't show through its words; it drops in from where it stays. */

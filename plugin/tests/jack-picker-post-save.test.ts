@@ -21,11 +21,19 @@ function setup(commit: () => Promise<unknown>, compact = true, id = 'movie-add',
         onOpen() {}
         onClose() {}
     }
+    const menuItems: string[] = [];
+    class Menu {
+        addItem(build: (item: {setTitle(name: string): unknown; setIcon(icon: string): unknown; onClick(run: () => void): unknown}) => void) {
+            const item = {setTitle(name: string) {menuItems.push(name); return item;}, setIcon() {return item;}, onClick() {return item;}};
+            build(item);
+        }
+        showAtPosition() {}
+    }
     const rows = [{title: 'Paper Kite'}, {title: 'Paper Moon'}];
     type Row = typeof rows[number];
     const preview = vi.fn(async (row: Row) => ({facts: [['Title', row.title]]}));
     const sheet = JackPicker().openSheet({}, {
-        id, compact, title: 'Add', Lens: JackLens, obsidian: {Modal, Notice, setIcon},
+        id, compact, title: 'Add', Lens: JackLens, obsidian: {Modal, Menu, Notice, setIcon},
         destinations: ['Queue', 'Index'], multi, keyOf: (row: Row) => row.title,
         sources: {local: {label: 'Coming soon', rows: () => rows, schema: defineSchema({text: ['title']}),
             item: (row: Row) => row, ...(multi && {preview})}}, commit,
@@ -38,7 +46,7 @@ function setup(commit: () => Promise<unknown>, compact = true, id = 'movie-add',
     const pick = (index: number) => button(`.jp-card[data-index="${index}"]`).click();
     const save = () => button('.jp-foot .mod-cta').click();
     const idle = () => foot.classList.contains('is-post-save-idle');
-    return {sheet, root, foot, pick, save, idle, button, preview};
+    return {sheet, root, foot, pick, save, idle, button, preview, menuItems};
 }
 
 it.each(['movie-add', 'tv-add', 'book-add', 'game-add'])('collapses compact %s only after success and expands on the next pick', async id => {
@@ -69,6 +77,37 @@ it.each(['movie-add', 'tv-add', 'book-add', 'game-add'])('collapses compact %s o
     f.pick(1);
     expect(f.idle()).toBe(false);
     expect(f.button('.jp-foot .mod-cta').disabled).toBe(false);
+});
+
+it('owns one live saved count across redraws; its menu follows current files and never targets a hidden or foreign step', async () => {
+    const f = setup(async () => ({queued: true}));
+    const first = {basename: 'First'}, replacement = {basename: 'Replacement'};
+    f.sheet.added.push(first);
+    f.sheet.picker.refreshFooter();
+    const count = f.button('.jp-summary .jp-link');
+    expect(f.sheet.savedReceiptTarget([first])).toBe(count);
+    f.pick(0);
+    f.sheet.picker.refresh();
+    expect(f.button('.jp-summary .jp-link')).toBe(count);
+    expect(count.parentElement?.firstElementChild).not.toBe(count); // Summary remains before the link.
+    f.sheet.added.splice(0, 1, replacement);
+    f.sheet.picker.refreshFooter();
+    expect(f.sheet.savedReceiptTarget([first])).toBeUndefined();
+    expect(f.sheet.savedReceiptTarget([replacement])).toBe(count);
+    count.click();
+    expect(f.menuItems).toEqual(['Replacement']);
+    f.root.hidden = true;
+    expect(f.sheet.savedReceiptTarget([replacement])).toBeUndefined();
+    f.root.hidden = false;
+    f.sheet.added.push(first);
+    f.sheet.picker.refreshFooter();
+    const both = f.button('.jp-summary .jp-link');
+    expect(both).not.toBe(count);
+    expect(count.isConnected).toBe(false);
+    expect(both.textContent).toBe('2 added');
+    expect(f.sheet.savedReceiptTarget([first, replacement])).toBe(both);
+    f.sheet.close();
+    expect(f.sheet.savedReceiptTarget([first, replacement])).toBeUndefined();
 });
 
 it.each([{failures: [{}]}, {queued: true, retainSelection: true}, {handedOff: true}])('keeps the draft for %j', async result => {

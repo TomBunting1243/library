@@ -368,7 +368,7 @@ describe('selected TV episode reviews from the actual controls', () => {
         return {sheet, prose, save};
     }
     it.each([false, true])('binds the generated review block to the selected season (reassigned = %s)', async reassigned => {
-        const pulse = vi.spyOn(feedback, 'showSavedPulse');
+        const pulse = vi.spyOn(feedback, 'pulseSavedReceipt');
         const f = fixture(), file = f.season as unknown as TFile, el = document.body.createDiv();
         const text = f.original.get(file.path)!.replace('# Guide', '## Essay\r\nHandwritten.  \r\n\r\n## Episodes')
             + '\r\n## Notes\r\nAfter the guide.\r\n';
@@ -393,7 +393,7 @@ describe('selected TV episode reviews from the actual controls', () => {
         save();
         await vi.waitFor(() => expect(sheet.isConnected).toBe(false));
         const after = f.texts.get(file.path)!;
-        expect(pulse.mock.calls).toEqual([[document, 'log']]); // The first review also logged this previously unwatched episode.
+        expect(pulse.mock.calls.map(([target, kind]) => [target.ownerDocument, kind])).toEqual([[document, 'log']]); // The first review also logged this previously unwatched episode.
         expect(after).toContain('Belongs to this episode.');
         expect(after).toContain('Handwritten.  \r\n');
         expect(after).toContain('## Notes\r\nAfter the guide.');
@@ -458,7 +458,7 @@ describe('selected TV episode reviews from the actual controls', () => {
             return buttons[1];
         });
         it.each(['show','season','first'] as const)('offers the just-watched episode even after a %s redraw', async from => {
-            const pulse = vi.spyOn(feedback, 'showSavedPulse');
+            const pulse = vi.spyOn(feedback, 'pulseSavedReceipt');
             const f = fixture(), {primary,header} = await top(f,from);
             primary.click();
             primary.click();
@@ -485,7 +485,7 @@ describe('selected TV episode reviews from the actual controls', () => {
             expect(f.writes.map(w => w.path)).toEqual([f.first.path,f.first.path]);
             await clickUndo();
             await vi.waitFor(() => expect(f.texts).toEqual(watched));
-            expect(pulse.mock.calls).toEqual([[document, 'log']]); // The later review and its Undo are not new watches.
+            expect(pulse.mock.calls.map(([target, kind]) => [target.ownerDocument, kind])).toEqual([[document, 'log']]); // The later review and its Undo are not new watches.
         });
         it.each([true,false])('targets a guide-only episode and keeps watch and review separate (default %s)', async useDefault => {
             const f = fixture(true, useDefault);
@@ -506,7 +506,7 @@ describe('selected TV episode reviews from the actual controls', () => {
             await vi.waitFor(() => expect(f.texts).toEqual(watched));
         });
         it('can skip review, undo once and never launch a detached action', async () => {
-            const pulse = vi.spyOn(feedback, 'showSavedPulse');
+            const pulse = vi.spyOn(feedback, 'pulseSavedReceipt');
             const f = fixture(), {primary} = await top(f, 'show');
             primary.click();
             const review = await follow();
@@ -517,7 +517,7 @@ describe('selected TV episode reviews from the actual controls', () => {
             await new Promise(resolve => setTimeout(resolve,0));
             expect(document.querySelector('.library-tv-review')).toBeNull();
             expect(f.writes).toHaveLength(2);
-            expect(pulse.mock.calls).toEqual([[document, 'log']]);
+            expect(pulse.mock.calls.map(([target, kind]) => [target.ownerDocument, kind])).toEqual([[document, 'log']]);
         });
         it.each(['reassigned','replaced','authored edit','renumbered'] as const)('refuses a stale Review action after %s', async change => {
             const f = fixture(), {primary} = await top(f, 'season');
@@ -616,7 +616,7 @@ describe('selected TV episode reviews from the actual controls', () => {
             expect(document.querySelector('.library-toast-action')).toBeNull();
         });
         it('does not claim a review or Undo after a lost watch acknowledgement', async () => {
-            const pulse = vi.spyOn(feedback, 'showSavedPulse');
+            const pulse = vi.spyOn(feedback, 'pulseSavedReceipt');
             const f = fixture(), process = f.raw.vault.process, {primary} = await top(f,'first');
             vi.spyOn(f.raw.vault,'process').mockImplementation(async (file, transform) => {
                 await process(file,transform);

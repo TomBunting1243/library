@@ -15,7 +15,7 @@ import type {TemplaterCompat, TemplaterContext} from './templater-compat';
 import type {ListWriteResult} from './list-add-writer';
 
 export type TvImportResult = ListWriteResult & {savedKind?: 'add' | 'log'; failures?: {message: string}[]; hasPartialWrites?: boolean};
-type Job = {label: string; title: string; destination: string; ownedWrites: true; quiet: boolean; cancel(): void; success(): string; run(): Promise<TvImportResult>; done(result: Pick<TvImportResult, 'files' | 'failures'>): void;};
+type Job = {label: string; title: string; destination: string; ownedWrites: true; quiet: boolean; expectedSaves?: number; pulseReceipt?: (target: HTMLElement) => boolean; cancel(): void; success(): string; run(): Promise<TvImportResult>; done(result: Pick<TvImportResult, 'files' | 'failures'>): void;};
 export type TvListShow = Record<string, unknown> & {id: number; name: string};
 
 interface NoteChange {file: TFile; path: string; before?: string; after: string; flat?: {parent: TFolder; mtime: number; size: number};}
@@ -442,7 +442,7 @@ export interface ScopedTvListWrite {
 }
 
 /** Both TV entry points use the packaged importer's receipt and the same JackMediaServices queue. */
-export async function writeTvList(app: App, compat: TemplaterCompat, shows: readonly TvListShow[], status: string, label: string, scoped: ScopedTvListWrite): Promise<TvImportResult> {
+export async function writeTvList(app: App, compat: TemplaterCompat, shows: readonly TvListShow[], status: string, label: string, scoped: ScopedTvListWrite, pulseActive?: (target: HTMLElement) => boolean): Promise<TvImportResult> {
     if (!scoped) throw new Error('Library: the selected TV folder is unavailable');
     scoped.checkBeforeQueue();
     const tp = await compat.create('mediaAddLens');
@@ -454,6 +454,7 @@ export async function writeTvList(app: App, compat: TemplaterCompat, shows: read
         let receipt: TvImportResult | undefined;
         services.queue.enqueue({
             label, title: `${shows.length} ${shows.length === 1 ? 'show' : 'shows'}`, destination: status, ownedWrites: true, quiet: true, success: () => label,
+            ...(pulseActive ? {expectedSaves: shows.length, pulseReceipt: pulseActive} : {}),
             cancel: () => reject(new Error('Library: Add Media closed')),
             run: async () => {
                 const result = await scoped.importShows(tp, status, shows);

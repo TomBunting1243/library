@@ -308,8 +308,8 @@ export class GameProductionBridge implements ProductionBridge {
         const undo = await start.save(draft, this.deps.today());
         const name = start.frontmatter.Title;
         if (alive()) {
-            undoToast(`${typeof name === 'string' && name.trim() ? name.trim() : file.basename} · Playing`, undo, 'Undo', {active: alive});
-            if (!fromStatus) logged();
+            const receipt = undoToast(`${typeof name === 'string' && name.trim() ? name.trim() : file.basename} · Playing`, undo, 'Undo', {active: alive});
+            if (!fromStatus) logged(receipt);
         }
         return undo;
     }

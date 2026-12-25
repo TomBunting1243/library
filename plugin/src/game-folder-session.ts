@@ -90,8 +90,8 @@ export async function playGameInFolder(
             } finally {busy.delete(file);}
         };
         const label = start ? ' · Playing' : draft.mode === 'finish' ? ' · Playthrough finished' : ' · Session logged';
-        undoToast(name + label, undo, 'Undo', {active: alive});
-        if (before !== after) logged();
+        const receipt = undoToast(name + label, undo, 'Undo', {active: alive});
+        if (before !== after) logged(receipt);
         return undo;
     } finally {busy.delete(file);}
 }

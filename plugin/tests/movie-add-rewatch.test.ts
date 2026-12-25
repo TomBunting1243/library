@@ -199,7 +199,7 @@ type Place = 'Theater' | 'Plex' | 'Service or format';
 type Journey = {completed: boolean; date: string; where: Place; review: string};
 
 async function submitViewing(root: string, {completed, date, where, review}: Journey, plain = false) {
-    const pulse = vi.spyOn(feedback, 'showSavedPulse').mockImplementation(() => {});
+    const pulse = vi.spyOn(feedback, 'pulseSavedReceipt').mockImplementation(() => {});
     const f = await open(root, completed), path = f.file.path;
     if (plain) bindDocumentDefaults(f.app, () => undefined, () => true, () => true);
     expect(readHistory(f.before.get(path)!)).toEqual(completed ? [initial] : []);
@@ -237,7 +237,11 @@ async function submitViewing(root: string, {completed, date, where, review}: Jou
     await vi.waitFor(() => expect(undo(), document.body.textContent ?? '').toHaveLength(1), {timeout: 4000});
     expect(undo()[0].closest('.jp-foot > .jp-receipts > .jp-message')).not.toBeNull();
     expect(document.querySelector('.notice')).toBeNull();
-    expect(document.querySelector('.jp-summary .jp-link')?.textContent).toBe(completed ? '1 rewatch' : '1 change');
+    const counter = document.querySelector<HTMLButtonElement>('.jp-summary .jp-link');
+    expect(counter?.textContent).toBe(completed ? '1 rewatch' : '1 change');
+    expect(pulse).toHaveBeenCalledExactlyOnceWith(counter, 'log');
+    window.dispatchEvent(new Event('resize'));
+    expect(document.querySelector('.jp-summary .jp-link')).toBe(counter);
     const receipt = undo()[0].closest('.jp-toast')?.textContent;
     const saved = await f.raw.vault.read(f.file);
     const after = new Map(f.texts);
@@ -246,7 +250,8 @@ async function submitViewing(root: string, {completed, date, where, review}: Jou
     undo()[0].click();
     await vi.waitFor(() => expect(document.querySelector('.jp-toast')?.textContent).toContain('Undid ' + title));
     expect(f.texts).toEqual(f.before);
-    expect(pulse).toHaveBeenCalledExactlyOnceWith(document, 'log');
+    expect(pulse).toHaveBeenCalledExactlyOnceWith(counter, 'log');
+    expect(counter?.isConnected).toBe(false);
     expect(f.files.get(path)).toBe(f.file);
     expect(receipt).toContain(f.file.basename);
     expect(receipt).toContain(completed ? 'Rewatch logged' : 'Watched');

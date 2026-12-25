@@ -1,5 +1,16 @@
-import {describe,it,expect,vi} from 'vitest';
+import {describe,it,expect,vi,afterEach} from 'vitest';
 import * as feedback from '../src/save-feedback';
+import {clearRecentChanges} from '../src/undo-toast';
+
+vi.mock('obsidian', async load => ({
+ ...await load<typeof import('./obsidian-mock')>(),
+ Notice: class {
+  containerEl=document.body.createDiv();
+  messageEl=this.containerEl.createDiv();
+  hide(){this.containerEl.remove();}
+ },
+}));
+afterEach(()=>{clearRecentChanges();vi.unstubAllGlobals();document.body.replaceChildren();});
 import {parseHistory} from '../src/movie-rewatch';
 import {splitTvNote} from '../src/tv-writer-core';
 import {historyRoutes,movieHistoryFixture,movieHistoryWriterFixture} from './movie-history-fixture';
@@ -23,18 +34,35 @@ describe('movie history line endings through every writer route',()=>{
  });
 });
 
-it('keeps verified Movie feedback in the submitting window when focus moves before acknowledgement', async () => {
- const h=movieHistoryWriterFixture(movieHistoryFixture('\n')),origin=document,other=document.implementation.createHTMLDocument('Other window');
- const pulse=vi.spyOn(feedback,'showSavedPulse'),process=h.raw.vault.process.bind(h.raw.vault);
+it('decorates the exact verified Movie receipt and never repeats it on Undo', async () => {
+ const h=movieHistoryWriterFixture(movieHistoryFixture('\n'),true),pulse=vi.spyOn(feedback,'pulseSavedReceipt');
+ await h.save('header');
+ await vi.waitFor(()=>expect(pulse).toHaveBeenCalledExactlyOnceWith(document.querySelector('.library-toast-label'),'log'));
+ expect(document.querySelector('.library-toast-label > [data-library-saved-receipt]')).toBeTruthy();
+ await h.undo();
+ expect(pulse).toHaveBeenCalledOnce();
+});
+
+it('does not move Movie feedback to another window when focus moves before acknowledgement', async () => {
+ const h=movieHistoryWriterFixture(movieHistoryFixture('\n'),true),origin=document.implementation.createHTMLDocument('Opening window');
+ const pulse=vi.spyOn(feedback,'pulseSavedReceipt'),process=h.raw.vault.process.bind(h.raw.vault);
  vi.stubGlobal('activeDocument',origin);
- try {
-  vi.spyOn(h.raw.vault,'process').mockImplementationOnce(async (file,transform)=>{
-   vi.stubGlobal('activeDocument',other);
-   return process(file,transform);
-  });
-  await h.save('header');
-  await vi.waitFor(()=>expect(pulse.mock.calls).toEqual([[origin,'log']]));
-  await h.undo();
-  expect(pulse).toHaveBeenCalledOnce();
- } finally {vi.unstubAllGlobals();}
+ vi.spyOn(h.raw.vault,'process').mockImplementationOnce(async (file,transform)=>{
+  vi.stubGlobal('activeDocument',document);
+  return process(file,transform);
+ });
+ await h.save('header');
+ await new Promise(resolve=>setTimeout(resolve,0));
+ expect(document.querySelector('.library-toast-label')).not.toBeNull();
+ expect(pulse).not.toHaveBeenCalled();
+ await h.undo();
+});
+
+it('does not create a new Movie receipt when the injected notice has no paintable host', async () => {
+ const h=movieHistoryWriterFixture(movieHistoryFixture('\n')),pulse=vi.spyOn(feedback,'pulseSavedReceipt');
+ await h.save('header');
+ await new Promise(resolve=>setTimeout(resolve,0));
+ expect(pulse).not.toHaveBeenCalled();
+ expect(document.querySelector('.library-toast-label')).toBeNull();
+ await h.undo();
 });

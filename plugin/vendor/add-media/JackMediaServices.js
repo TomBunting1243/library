@@ -49,9 +49,9 @@ function addProblem(error, fallback) {
 /** @template Saved
  * @param {Saved} saved The plugin injects the same saved-search store used by dashboard views.
  * @param {(root: HTMLElement) => (() => void) | undefined} [bindAppearance]
- * @param {(doc: Document, kind: "add" | "log") => void} [showSavedPulse]
+ * @param {(target: HTMLElement, kind: "add" | "log") => void} [pulseSavedReceipt]
  */
-function createServices(app, obsidian, saved, bindAppearance, showSavedPulse) {
+function createServices(app, obsidian, saved, bindAppearance, pulseSavedReceipt) {
     const { Notice } = obsidian;
 
     /* ------------------------------------------------------------ cache */
@@ -163,10 +163,10 @@ function createServices(app, obsidian, saved, bindAppearance, showSavedPulse) {
     const bindTvCompletion = root => bindAddChild(root, "library-add-tv-completion");
 
     const inline = new Set();
-    const toast = (message, actions = [], duration = 7000, sheet) => {
+    const toast = (message, actions = [], duration = 7000, sheet, onMessageMounted) => {
         const fragment = document.createDocumentFragment();
         const wrap = fragment.createDiv({ cls: sheet && !duration && !actions.length ? "jp-progress" : "jp-toast" });
-        wrap.createSpan({ text: message });
+        const messageEl = wrap.createSpan({ text: message });
         let notice = null, release, remove, timer, used = false;
         const hide = () => {
             if (used) return;
@@ -206,6 +206,7 @@ function createServices(app, obsidian, saved, bindAppearance, showSavedPulse) {
         }
         notice = new Notice(fragment, duration);
         release = bindAddChild(wrap, "library-add-toast", notice);
+        if (onMessageMounted && messageEl.isConnected) onMessageMounted(messageEl);
         return notice;
     };
 
@@ -242,7 +243,7 @@ function createServices(app, obsidian, saved, bindAppearance, showSavedPulse) {
         running = job;
         notify();
         const sheet = job.addedTo || job.feedbackTo;
-        const report = (message, actions, duration) => toast(message, actions, duration, sheet);
+        const report = (message, actions, duration, onMessageMounted) => toast(message, actions, duration, sheet, onMessageMounted);
         const progress = job.quiet ? null : sheet?.receiptArea?.()?.isConnected
             ? report(`${job.label}…`, [], 0) : new Notice(`${job.label}…`, 0);
         let result = { files: [], failures: [] };
@@ -269,9 +270,6 @@ function createServices(app, obsidian, saved, bindAppearance, showSavedPulse) {
         const succeeded = job.searchRows?.filter(row => !failed.some(failure => failure.row === row));
         const forgetResults = files.length && succeeded?.length === files.length
             ? sheet?.rememberResults?.(succeeded, job.destination) : undefined;
-        // Capture the live owner immediately before its own completion callback: it may
-        // legitimately close the sheet. A user cancellation during the write stays quiet.
-        const pulseDoc = !sheet?.retired && sheet?.modalEl?.isConnected ? sheet.modalEl.ownerDocument : undefined;
         const settled = job.done?.({ files, failures: failed, undo: result.undo });
         if (job.silent) {
             try { await settled; }
@@ -329,11 +327,13 @@ function createServices(app, obsidian, saved, bindAppearance, showSavedPulse) {
                 if (!sheet?.retired && sheet?.modalEl?.isConnected) sheet.close?.();
                 return app.workspace.getLeaf(false).openFile(files[0]);
             } }] : [];
-            report(job.success?.(files) || `${files.length === 1 ? files[0].basename : `${files.length} items`} → ${job.destination}`, [...open, ...undoActions]);
+            let nativeReceipt;
+            report(job.success?.(files) || `${files.length === 1 ? files[0].basename : `${files.length} items`} → ${job.destination}`,
+                [...open, ...undoActions], undefined, !sheet && job.pulseReceipt ? message => { nativeReceipt = message; } : undefined);
             // Silent playlist handoffs have their own final membership receipt. A move,
             // partial batch or retired search must never inherit an Add confirmation.
             const kind = result.savedKind ?? job.savedKind;
-            if (showSavedPulse && (kind === "add" || kind === "log") && !result.hasPartialWrites && pulseDoc
+            if (pulseSavedReceipt && (kind === "add" || kind === "log") && !result.hasPartialWrites
                 && files.length > 0 && files.length === job.expectedSaves && result.files.length === files.length) {
                 try {
                     const group = job.feedbackGroup;
@@ -344,7 +344,18 @@ function createServices(app, obsidian, saved, bindAppearance, showSavedPulse) {
                     }
                     const saved = group?.files ?? files;
                     if (!disposed && (!group || !group.interrupted && saved.length === group.expected) && new Set(saved).size === saved.length
-                        && saved.every(file => app.vault.getFileByPath(file.path) === file)) showSavedPulse(pulseDoc, kind);
+                        && saved.every(file => app.vault.getFileByPath(file.path) === file)) {
+                        // A picker can hand off or close as its own save settles.
+                        // Never target an unrelated sheet or substitute a floating badge.
+                        const target = sheet && !sheet.retired && sheet.modalEl?.isConnected
+                            ? sheet.savedReceiptTarget?.(saved)
+                            : !sheet && nativeReceipt && job.pulseReceipt?.(nativeReceipt) ? nativeReceipt : undefined;
+                        if (target?.isConnected && (!sheet || sheet.modalEl.contains(target)) && !target.closest("[hidden],[inert]")) {
+                            const style = target.ownerDocument.defaultView?.getComputedStyle(target);
+                            if (style?.display !== "none" && style?.visibility !== "hidden" && style?.visibility !== "collapse")
+                                pulseSavedReceipt(target, kind);
+                        }
+                    }
                 } catch { /* Losing the window must not interrupt Undo or the remaining queue. */ }
             }
         }

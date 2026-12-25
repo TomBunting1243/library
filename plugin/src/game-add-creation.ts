@@ -88,8 +88,8 @@ export function createGameAddCreationHost(app: App, readSelection: () => MediaFo
             const undo = await note.save(draft, tvToday());
             const name = note.frontmatter.Title;
             if (alive()) {
-                undoToast(`${typeof name === 'string' && name.trim() ? name.trim() : target.file.basename} · Playing`, undo, 'Undo', {active: alive});
-                logged();
+                const receipt = undoToast(`${typeof name === 'string' && name.trim() ? name.trim() : target.file.basename} · Playing`, undo, 'Undo', {active: alive});
+                logged(receipt);
             }
         }
 

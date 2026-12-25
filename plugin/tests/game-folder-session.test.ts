@@ -527,9 +527,9 @@ describe('Finish this playthrough within the scoped Game session sheet', () => {
 
     it('reopens the real Add, Start and Log bytes, finishes only on confirmation and offers one exact Undo', async () => {
         const f = fixture();
-        const pulse = vi.spyOn(feedback, 'showSavedPulse');
+        const pulse = vi.spyOn(feedback, 'pulseSavedReceipt');
         const {file} = await f.addAndStart();
-        expect(pulse.mock.calls).toEqual([[document, 'log']]); // Add handed off to Start; not two celebrations.
+        expect(pulse.mock.calls.map(([target, kind]) => [target.ownerDocument, kind])).toEqual([[document, 'log']]); // Add handed off to Start; not two celebrations.
         pulse.mockClear();
         const run = () => f.bridge().playInFolder(file, f.scope(), 'session');
         const session = run();
@@ -539,7 +539,7 @@ describe('Finish this playthrough within the scoped Game session sheet', () => {
         await log('2026-11-26', '0.75', 'An earlier visit');
         await backdated;
         const before = f.texts.get(path)!;
-        expect(pulse.mock.calls).toEqual([[document, 'log'], [document, 'log']]);
+        expect(pulse.mock.calls.map(([target, kind]) => [target.ownerDocument, kind])).toEqual([[document, 'log'], [document, 'log']]);
         const changes = recentChanges().length, writes = f.writes.length;
         const pending = run();
         const action = await chooseFinish();
@@ -1065,7 +1065,7 @@ describe.each([...modes, 'finish'] as const)('%s publication and exact recovery'
         });
 
     it('never overwrites a newer edit at rollback and reports partial publication', async () => {
-        const pulse = vi.spyOn(feedback, 'showSavedPulse');
+        const pulse = vi.spyOn(feedback, 'pulseSavedReceipt');
         const f = fixture(), file = f.addFile(before), process = f.raw.vault.process;
         vi.spyOn(f.raw.vault, 'process').mockImplementationOnce(async (target, transform) => {
             const result = await process(target, transform);

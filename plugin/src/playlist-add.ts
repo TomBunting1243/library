@@ -13,7 +13,6 @@ import {reviewOrderMembers, verifyOrderLinks} from './playlist-order-review';
 import {isScopedMovieChild} from './movie-note-eligibility';
 import {withoutBom} from './note-bom';
 import {playlistMembershipText, splitMediaFrontmatter} from './media-frontmatter';
-import {showSavedPulse} from './save-feedback';
 import {undoToast} from './undo-toast';
 import {captureBookFolderScope, checkCurrentBookFolder, checkOriginalBookFolder, isScopedBookPath, type BookFolderScope} from './book-folder-scope';
 import {readBookCandidateFrontmatter, readScopedBookBytes} from './book-folder-replacement';
@@ -70,8 +69,7 @@ export async function openPlaylistAdd(owner: AddOwner, active: () => boolean, me
 
 const changeFailed = () => new Notice("Couldn't change that · try again");
 function confirmAdded(doc: Document, label: string, undo: () => Promise<void>): void {
-    undoToast(label, undo);
-    showSavedPulse(doc, 'add');
+    undoToast(label, undo)?.pulseSaved?.('add', doc);
 }
 const showUnconfirmed = (error: PlaylistWriteUnconfirmed) => undoToast(error.message);
 

@@ -1,4 +1,4 @@
-import {logPulseFor} from './log-saved-pulse';
+import {logPulseFor, type LogPulse} from './log-saved-pulse';
 import {reconcileMarkdownGrade} from './markdown-grade';
 import {titlePlaylistEntry, type TitlePlaylistFolder} from './title-playlist-entry';
 import {NoteFeedback} from './undo-feedback';
@@ -49,7 +49,7 @@ function movieDraftOptions(fm: FM, rewatch: boolean): MovieLogOptions {
     const releaseDay = !fm.release_date_precision || fm.release_date_precision === 'day' ? fm['Release Date'] : undefined;
     return {releaseDay, ...(!rewatch && needsLocatedMovieRow(fm) ? {shortViewingNote: true} : {})};
 }
-interface WatchScope {logged?: () => void; expectedIdentity: Readonly<{path: string; file: TFile}>; check: (source?: string) => void;}
+interface WatchScope {logged?: LogPulse; expectedIdentity: Readonly<{path: string; file: TFile}>; check: (source?: string) => void;}
 export interface MovieBridgeDeps {
     playlistFolder?: TitlePlaylistFolder;
     app: App;
@@ -115,7 +115,7 @@ export class MovieProductionBridge implements ProductionBridge {
     private selection(scope: WatchScope, draft: MovieLogDraft) {
         scope.check();
         const pulse = logPulseFor(), active = ProductionEdits.sessionGuard(this.deps.app);
-        const logged = () => {if (active()) pulse();};
+        const logged: LogPulse = receipt => {if (active()) pulse(receipt);};
         const safe = {...draft, theater: [...draft.theater]};
         if (safe.viewingMode !== 'Theater') return {safe, scope: {...scope, logged}};
         const [link] = safe.theater;

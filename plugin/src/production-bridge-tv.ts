@@ -1,4 +1,4 @@
-import {logPulseFor} from './log-saved-pulse';
+import {logPulseFor, type LogPulse} from './log-saved-pulse';
 import {writeTitleGrade} from './title-grade-write';
 import {reconcileMarkdownGrade} from './markdown-grade';
 import {TvLogFeedback} from './undo-feedback';
@@ -298,7 +298,7 @@ export class TvProductionBridge implements ProductionBridge {
     }
 
 
-    private async completeShow(file: TFile, patch: ProductionPatch, review: string, grade: string, show = this.captureGradeChoice(file, 'tv-show'), showDraft = false, logged?: () => void): Promise<unknown> {
+    private async completeShow(file: TFile, patch: ProductionPatch, review: string, grade: string, show = this.captureGradeChoice(file, 'tv-show'), showDraft = false, logged?: LogPulse): Promise<unknown> {
         show.check();
         const fmOf = (season: TFile) => this.fm(season), seasons = [...this.deps.seasonsOf(file)], today = tvToday();
         const completing = new Set(seasonsToComplete(seasons, fmOf, today));
@@ -418,7 +418,7 @@ export class TvProductionBridge implements ProductionBridge {
         };
     }
 
-    private writeEpisodeWatch(scope: TvLogCapture, n: number, on: boolean, current?: () => boolean, rendered?: WatchProof, logged?: () => void) {
+    private writeEpisodeWatch(scope: TvLogCapture, n: number, on: boolean, current?: () => boolean, rendered?: WatchProof, logged?: LogPulse) {
         const episode = scope.episodes.find(ep => ep.n === n);
         if (!episode || on === episode.watched) throw changedEpisode();
         const owner = episode.note ? scope.episodeNote(episode.note) : scope.season;

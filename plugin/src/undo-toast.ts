@@ -2,6 +2,7 @@ import {toastMessage, undoFailure} from './undo-feedback';
 export {toastMessage} from './undo-feedback';
 import {libraryMotionReduced, onLibraryMotionChange} from './motion-preference';
 import {Notice, setIcon, type Workspace} from 'obsidian';
+import {pulseSavedReceipt} from './save-feedback';
 
 
 
@@ -40,6 +41,8 @@ export interface ToastOptions {
 }
 export interface Toast {
     readonly host: ToastHost;
+    /** Decorate this receipt alone, while its original successful paint remains visible. */
+    pulseSaved?(kind: 'add' | 'log', origin?: Document): void;
     hide(): void;
     done(text?: string): void;
     fail(message: string): void;
@@ -211,11 +214,15 @@ function open(label: string, actions: ToastAction[], options: ToastOptions, mark
     const key = destination && (!origin || (origin.live && origin.workspace === destination.workspace)) ? destination : unclaimed;
     const duration = options.duration ?? SHOW;
     const active = () => options.active?.() !== false;
-    let hidden = false, settled = false, busy = false, timer = 0;
+    let hidden = false, settled = false, busy = false, timer = 0, pulsed = false;
+    let receiptLabel: HTMLElement | undefined;
+    let painted: Mark = mark;
     const paint = (text: string, icon: Mark, list: ToastAction[]): DocumentFragment => {
         const fragment = win.createFragment();
         if (icon) {const span = win.createSpan({cls: `library-toast-icon is-${icon === 'check' ? 'done' : 'failed'}`, attr: {'aria-hidden': 'true'}}); setIcon(span, icon); fragment.append(span);}
-        fragment.append(win.createSpan({cls: 'library-toast-label', text}));
+        receiptLabel = win.createSpan({cls: 'library-toast-label', text});
+        painted = icon;
+        fragment.append(receiptLabel);
         for (const action of list) {
             const button = win.createEl('button', {cls: 'library-toast-action', text: action.text, attr: {type: 'button'}});
             button.addEventListener('click', event => {event.stopPropagation(); void press(action);});
@@ -281,6 +288,18 @@ function open(label: string, actions: ToastAction[], options: ToastOptions, mark
     };
     const toast: Toast & {suspend(): void} = {
         host,
+        pulseSaved: (kind, origin) => {
+            try {
+                const target = receiptLabel;
+                // Native notices may follow focus into another window. Never decorate there
+                // on behalf of a retired or differently-owned receipt.
+                if (!target || pulsed || hidden || settled || busy || painted || !active()
+                    || (origin && target.ownerDocument !== origin) || !target.isConnected
+                    || !(host.messageEl?.contains(target) || host.containerEl?.contains(target))) return;
+                pulsed = true;
+                pulseSavedReceipt(target, kind);
+            } catch { /* A decoration never alters the receipt or Undo outcome. */ }
+        },
         update: (text, list, keep = SHOW) => {
             if (!active()) {toast.hide(); return;}
             if (hidden || settled) return;
