@@ -64,7 +64,7 @@ Right-click a supported web link in a note and choose **Add to Library…** to o
 | Letterboxd | `https://letterboxd.com/film/the-matrix/` | Film slug |
 | IGDB | `https://www.igdb.com/games/portal` | Game slug |
 | Steam | `https://store.steampowered.com/app/400/Portal/` | App number |
-| Goodreads | `https://www.goodreads.com/book/show/234225.Dune` | Book number. Library can read the page to search Open Library by title or ISBN. Choose the matching result. |
+| Goodreads | `https://www.goodreads.com/book/show/234225.Dune` | Book number. Library can read the page and look up its title or ISBN. Choose the matching result. |
 | Open Library work | `https://openlibrary.org/works/OL20893680W` | ID ending in `W`. The first publication date applies to the work. |
 | Open Library edition | `https://openlibrary.org/books/OL28439584M` | ID ending in `M`. Opens the edition for review. |
 
@@ -74,7 +74,7 @@ When pasting into search or an import that accepts identifiers, Library can also
 | --- | --- |
 | `tt0133093` | IMDb ID with at least six digits after `tt` |
 | `0-441-17271-7` or `9780441172719` | ISBN-10 or ISBN-13. Spaces and hyphens are optional. ISBN-10 can end in X. |
-| `https://books.google.com/books?id=zyTCAlFPjgYC` | Local match only. In **Add book**, a single `id` can select an existing note with that saved Google Books ID. For a new book, use a title, ISBN or Open Library link. |
+| `https://books.google.com/books?id=zyTCAlFPjgYC` | In **Add book**, a single `id` can select one matching local note without a key. With a [linked Google Books key](../setup/services.md#books), a new title opens that exact volume for review. Ambiguous links do not start a title search. |
 | `https://www.themoviedb.org/tv/1399/season/1/episode/2` | Identifies the parent series. A season URL works too. |
 
 ## Obsidian URI actions

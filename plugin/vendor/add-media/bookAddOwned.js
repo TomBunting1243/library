@@ -1,5 +1,6 @@
 "use strict";
 
+const {pinnedGoogleBook,bookIdentityConflict,bookProviderIdentities} = require("../../src/book-provider-identities.ts");
 const { applyBookMove, duplicateReviewError } = require("./book-metadata");
 const sameFile = (app, { file, path }) => file && file.path === path && app.vault.getFileByPath(path) === file;
 const messageOf = (error) => error instanceof Error ? error.message : String(error);
@@ -17,6 +18,14 @@ function matchScopedBook(item, records, identity) {
     const match = identity.matchCandidate(item, records);
     if (match.status !== "match") return match;
 
+    if (item.source === "googleBooks") {
+        const fm = match.record.frontmatter || {};
+        const owner = pinnedGoogleBook(fm);
+        if (owner.kind !== "google" || owner.id !== item.googleBooksId || bookIdentityConflict(bookProviderIdentities(fm),
+            bookProviderIdentities({"Google Books ID":item.googleBooksId,"ISBN 10":item.isbn10,"ISBN 13":item.isbn13}))) {
+            return {status:"conflict",reason:"the selected volume does not own the matched note",records:[match.record]};
+        }
+    }
     // A higher-priority ID must not mask another ID pointing at a different note.
     const isbns = isbnValues(item);
     const peers = records.filter(record => record !== match.record && (
@@ -46,13 +55,13 @@ function nextScopedQueuePosition(rows, helpers) {
     return highest + 1;
 }
 
-async function writeOwnedBooks(app, tp, targets, destination, { today, helpers, identity, seedFrom, enrich, scope }) {
+async function writeOwnedBooks(app, tp, targets, destination, { today, helpers, identity, seedFrom, enrich, scope, currentGoogle, checkRow }) {
     const files = [], failures = [], effects = [], savedPaths = new Set(), savedSearchRecords = [];
     const ownership = tp.user.bookAddOwnership;
     const { splitMediaFrontmatter } = ownership;
     const plugin = app.plugins?.getPlugin?.("jack-library");
     const checkActive = () => {
-        if (plugin?.disposed) throw new Error("Library: Add Book is closed");
+        if (plugin?.disposed || currentGoogle && !currentGoogle()) throw new Error("Library: Add Book is closed");
     };
     for (const { row: selected, target } of targets) {
         let row = selected;
@@ -61,11 +70,12 @@ async function writeOwnedBooks(app, tp, targets, destination, { today, helpers, 
         const label = `Added ${row.title || row.file?.basename}`;
         try {
             checkActive();
+            checkRow?.(row);
             scope.check();
             const manual = row.manual;
             let item = row.file || manual ? null : identity.candidateFromSearchItem(row);
             const scan = (item || manual || destination === "Queue")
-                ? await scope.scan(Boolean(item && !target)) : null;
+                ? await scope.scan(Boolean(item && !target), currentGoogle ? checkActive : undefined) : null;
             const verify = scan?.verify;
             const queuePosition = destination === "Queue"
                 ? scan.reserveQueuePosition?.() ?? nextScopedQueuePosition(scan.rows, helpers) : null;
@@ -83,14 +93,14 @@ async function writeOwnedBooks(app, tp, targets, destination, { today, helpers, 
 
             // Resolve one new title at a time. A newly returned ISBN or author
             // must not turn a requested creation into a silent status change.
-            if (!plannedTarget && item && (row.firstPublished || row.googleBooksId) && enrich) {
-                row = await enrich(row);
+            if (item && ((!plannedTarget && row.firstPublished) || row.googleBooksId) && enrich) {
+                row = await enrich(row, currentGoogle);
                 checkActive();
                 scope.check();
                 verify?.();
                 item = identity.candidateFromSearchItem(row);
                 const match = matchScopedBook(item, scan.rows.map(({ file, frontmatter }) => identity.recordFromFile(file, frontmatter)), identity);
-                if (match.status !== "none" || identity.matchCandidate(item, savedSearchRecords).status !== "none") {
+                if ((plannedTarget ? match.status !== "match" || match.record.file !== plannedTarget.file : match.status !== "none") || identity.matchCandidate(item, savedSearchRecords).status !== "none") {
                     throw new Error("Library: the selected edition matches an existing book. Review it in Library.");
                 }
             }
@@ -105,6 +115,10 @@ async function writeOwnedBooks(app, tp, targets, destination, { today, helpers, 
                 const before = await scope.read(existing, path);
                 const fm = /^\uFEFF?---\r?\n/u.test(before) ? splitMediaFrontmatter(before).fm : {};
                 if (!scope.isBook(fm)) throw new Error("Library: this is no longer a book note");
+                if (row.pastedGoogleId) {
+                    const now = pinnedGoogleBook(fm);
+                    if (now.kind !== "google" || now.id !== row.pastedGoogleId) throw new Error("Library: this Google Books link no longer identifies the selected note.");
+                }
                 let appliedItem = item;
                 if (item) {
                     const records = [identity.recordFromFile(existing, fm)];
@@ -137,7 +151,7 @@ async function writeOwnedBooks(app, tp, targets, destination, { today, helpers, 
                         else delete fm[key];
                     }
                 });
-                const undo = await scope.replace({ ...plannedTarget, before, after }, label, verify);
+                const undo = await scope.replace({ ...plannedTarget, before, after }, label, verify, currentGoogle ? checkActive : undefined);
                 const image = { ...plannedTarget, after };
                 steps.push({ image, preflight: undo.preflight, undo });
                 file = existing;
@@ -178,7 +192,7 @@ async function writeOwnedBooks(app, tp, targets, destination, { today, helpers, 
 
     let undoing = false;
     const undo = effects.length ? async () => {
-        checkActive();
+        if (plugin?.disposed) throw new Error("Library: Add Book is closed");
         if (undoing) throw new Error("Library: Undo is already running");
         undoing = true;
         try {

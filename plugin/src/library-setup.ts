@@ -141,7 +141,7 @@ export function mountLibrarySetup(host: HTMLElement, plugin: Host,
         if (!current()) return;
         lock(false);
         manage();
-        if (Object.keys(assigned).some(key => key !== 'book')) showMetadata(returnTo, assigned);
+        if (Object.keys(assigned).length) showMetadata(returnTo, assigned);
         else showPages(returnTo, assigned);
     }
 

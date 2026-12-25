@@ -32,7 +32,7 @@ If setup opened because **Add** couldn’t find a folder, choose or reconnect th
 2. In **Search vault folders**, type part of the path. Every word must match somewhere in the path, in any order and with any capitalization. For example, `films media` finds `Media/Films`.
 3. Click a folder or use the up and down arrows and press Enter. The path appears on the collection card. **Cancel** or Escape in the picker returns without choosing.
 4. Check every card, including any marked **Existing folder**. Select **Clear** to leave a collection unassigned. This removes the path from the draft and keeps all files.
-5. Optionally select **Preview collection**, then **Save folders**. Guided setup skips [Metadata services](#metadata-services) for Books alone. Saving from Settings closes the folder dialog.
+5. Optionally select **Preview collection**, then **Save folders**. Books-only setup offers an optional [Google Books key](#metadata-services). Saving from Settings closes the folder dialog.
 
 ### Create a standard folder
 
@@ -87,7 +87,7 @@ With at least one path selected, **Preview collection** checks the draft against
 
 ![Guided setup with TMDB and IGDB rows and How to get API keys](../images/setup-metadata.png)
 
-Movies and TV share one TMDB key. If you select both collections, link it once. Games use IGDB. [Daily TV checks](services.md#movies-and-tv) are off by default. Books use Open Library without a key. If you selected only Books, setup skips this screen.
+Movies and TV share one TMDB key. If you select both collections, link it once. Games use IGDB. [Daily TV checks](services.md#movies-and-tv) are off by default. Books use Open Library without a key. To search Google Books first, link your own key here.
 
 Select **How to get API keys** for the built-in guide. Select **Link…** to choose an existing Obsidian secret or **Add secret**. Links take effect immediately. Select **Continue** with or without keys. For the full list, open **Metadata services** directly from setup or [connect services later](services.md) in **Settings → Library → Metadata services**.
 

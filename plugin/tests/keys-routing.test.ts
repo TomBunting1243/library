@@ -72,10 +72,36 @@ describe('Metadata provider secret routing', () => {
         const target = new URL(h.request.mock.calls[0][0].url);
         expect(target.origin).toBe('https://openlibrary.org');
         expect(target.searchParams.has('key')).toBe(false);
-        expect(() => h.keys.get('jack-library-google-books' as SecretId)).toThrow('unknown secret ID');
+        expect(h.keys.get('jack-library-google-books')).toBeNull();
         expect(h.getSecret).not.toHaveBeenCalledWith('jack-library-google-books');
-        expect(h.providers).not.toHaveProperty('googleBooks');
+        expect(await h.providers.googleBooks.configured()).toBe(false);
         expect(ambient).not.toHaveBeenCalled();
+        h.providers.dispose();
+    });
+
+    it('only reads the explicitly linked Google credential; old links, rotation and unlink cannot reactivate another slot', async () => {
+        const h = fixture(), id = 'jack-library-google-books';
+        h.values.set(id, 'retired-fixture');
+        h.values.set('old', 'retired-link-fixture');
+        h.links.set('jack-library.secret-link.v1.' + id, 'old');
+        expect(await h.providers.googleBooks.configured()).toBe(false);
+        expect(h.getSecret).not.toHaveBeenCalled();
+        h.values.set('new', 'fixture-a');
+        linkSecret(h.app, id, 'new');
+        expect(h.links.get('jack-library.secret-link.v2.' + id)).toBe('new');
+        expect(h.keys.get(id)).toBe('fixture-a');
+        h.values.set('new', 'fixture-b');
+        expect(h.keys.get(id)).toBe('fixture-b');
+        h.values.delete('new');
+        await expect(h.providers.googleBooks.configured()).rejects.toMatchObject({code:'credentials'});
+        linkSecret(h.app, id, '');
+        h.getSecret.mockClear();
+        expect(await h.providers.googleBooks.configured()).toBe(false);
+        await expect(h.providers.googleBooks.search('Book')).rejects.toMatchObject({code:'credentials'});
+        expect(h.getSecret).not.toHaveBeenCalled();
+        expect(h.request).not.toHaveBeenCalled();
+        expect(h.links.get('jack-library.secret-link.v1.' + id)).toBe('old');
+        expect(h.writes).toEqual([]);
         h.providers.dispose();
     });
 

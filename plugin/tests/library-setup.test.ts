@@ -281,15 +281,18 @@ it('saves the selected folders once and returns from metadata to management', as
     expect(f.pref.save).not.toHaveBeenCalled();
 });
 
-it.each([true, false])('skips keys and pages for Markdown books and closes only the original settings tab, same=%s', async same => {
+it.each([true, false])('offers the optional Google key, then skips pages for Markdown books and closes only the original settings tab, same=%s', async same => {
     const f = await quickSetup();
     click('Deselect all');
     boxes()[2].click();
     boxes()[4].click();
     click('Set up 1 collection');
+    await vi.waitFor(() => expect(openSetupMetadata).toHaveBeenCalledOnce());
+    const metadata = vi.mocked(openSetupMetadata).mock.calls[0];
+    expect(metadata[5]).toEqual(['book']);
+    metadata[4]('pages');
     await vi.waitFor(() => expect(find('Add book')).toBeDefined());
     expect(f.pref.save).toHaveBeenCalledWith(true);
-    expect(openSetupMetadata).not.toHaveBeenCalled();
     expect(previewSetupPages).not.toHaveBeenCalled();
     if (!same) f.setting.activeTab = {containerEl: document.body.createDiv()};
     click('Add book');
@@ -366,6 +369,9 @@ it('closes the original modal-only Settings owner on explicit Open', async () =>
     click('Deselect all');
     boxes()[2].click();
     click('Set up 1 collection');
+    await vi.waitFor(() => expect(openSetupMetadata).toHaveBeenCalledOnce());
+    const metadata = vi.mocked(openSetupMetadata).mock.calls[0];
+    expect(metadata[5]).toEqual(['book']); metadata[4]('pages');
     await vi.waitFor(() => expect(find('Open')).toBeDefined());
     expect(f.setting.close).not.toHaveBeenCalled();
     click('Open');

@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {TFile as File} from 'obsidian';
 import {createMockApp, installObsidianDom, TFile, TFolder} from './obsidian-mock';
 import {chooseArt, saveArt} from '../src/art-chooser';
+import {bookArt} from '../src/art-model';
 import {chooseScreenshots, saveScreenshots} from '../src/game-screenshots-modal';
 const STILLS_FOLDER = 'Library/Video Games/Screenshots';
 import {openBookFolderNote} from '../src/book-folder-replacement';
@@ -28,12 +29,12 @@ beforeEach(() => {
 afterEach(() => {vi.unstubAllGlobals(); document.body.replaceChildren();});
 
 type Medium = 'movie' | 'game' | 'book';
-function fixture(medium: Medium, extra = '', bom = false, gameRoot = 'Library/Video Games') {
+function fixture(medium: Medium, extra = '', bom = false, gameRoot = 'Library/Video Games', bookSource: 'openlibrary' | 'google' = 'openlibrary') {
     const f = createMockApp(), {app, raw, files, texts} = f;
     const root = {movie: 'Library/Movies', game: gameRoot, book: 'Catalog/Books'}[medium];
     const folder = root + (medium === 'game' ? '/Screenshots' : '/Artwork');
     const name = 'Example - ' + (medium === 'game' ? 'Still' : 'poster') + ' 1.jpg';
-    const provider = {movie: 'tmdb_id: 5', game: 'IGDB ID: 5', book: 'Google Books ID: abc'}[medium];
+    const provider = {movie: 'tmdb_id: 5', game: 'IGDB ID: 5', book: bookSource === 'google' ? 'Google Books ID: abc' : 'Open Library Key: /works/OL123W'}[medium];
     const prose = '## Review\nMy own words.  \n![[photo.jpg]]\n\n## Notes\nStill mine.\n' + extra;
     const source = '---\nType: ' + medium + '\nTitle: Example\n' + provider + '\nRating: A\nPhoto: "photo.jpg" # mine\nFavorite: true\n---\n' + prose;
     const before = bom ? '\uFEFF' + source.replaceAll('\n', '\r\n') : source;
@@ -83,11 +84,12 @@ function fixture(medium: Medium, extra = '', bom = false, gameRoot = 'Library/Vi
             await saveScreenshots(app, edits, file, ['one', 'two'].slice(0, count), download);
             return async () => {await notice.mock.calls[0][1]!();};
         }
-        const sources = {load: async () => [option], fetch: download};
+        const selected = medium === 'book' ? bookArt([123])[0] : option;
+        const sources = {load: async () => [selected], fetch: download};
         if (medium === 'book') {
             const scope = captureBookFolderScope(app.vault, readMediaFolders);
             const snapshot = await openBookFolderNote(app, file, path, scope, ProductionEdits.sessionGuard(app));
-            return saveArt(app, file, 'poster', option, sources, edits, {returnUndo: true, prepared: {
+            return saveArt(app, file, 'poster', selected, sources, edits, {returnUndo: true, prepared: {
                 before: snapshot.before, check: snapshot.check, replace: (after, _label, checkImages) => snapshot.replace(after, checkImages),
             }});
         }
@@ -353,6 +355,13 @@ it('preserves a custom Book and its photos through scoped Checkup artwork save a
     expect(f.texts.get(f.path)).toContain('## Review\r\nMy own words.  \r\n![[photo.jpg]]');
     expect(f.texts.get(f.path)).toContain(f.made[0].path);
     f.cycle(); await undo();
+    expect(f.texts.get(f.path)).toBe(f.before); expect(f.images.size).toBe(0);
+});
+it('refuses a prepared artwork save on a Google-owned Book before fetching or writing', async () => {
+    const f = fixture('book', '', false, undefined, 'google'), download = vi.fn(async () => bytes());
+    await expect(f.save(download)).rejects.toThrow(/doesn’t download covers for Google Books volumes/u);
+    expect(download).not.toHaveBeenCalled(); expect(f.createBinary).not.toHaveBeenCalled();
+    expect(f.writes).toEqual([]); expect(f.trashFile).not.toHaveBeenCalled();
     expect(f.texts.get(f.path)).toBe(f.before); expect(f.images.size).toBe(0);
 });
 it('keeps the image on a lost scoped Book reply and reports both paths', async () => {

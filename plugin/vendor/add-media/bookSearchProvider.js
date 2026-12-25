@@ -1,4 +1,5 @@
 "use strict";
+const {googleDiscoveryMayFallback} = require("../../src/providers/google-discovery-policy.ts");
 const { catalogImageUrl } = require("../../src/catalog-image.ts");
 
 function normalizeQuery(value) {
@@ -64,6 +65,34 @@ function mapOpenLibraryBook(doc, rank, baseUrl) {
     };
 }
 
+// Google owns an edition. A volume result cannot supply an Open Library work or substitute
+// for another edition of the same title. Return only facts we can retain in a user's note.
+function googleVolumeRow(volume, expectedId) {
+    const info = volume?.volumeInfo, id = volume?.id;
+    if (volume?.source !== "googleBooks" || typeof id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/u.test(id)
+        || (expectedId !== undefined && expectedId !== id) || volume.sourceUrl !== "https://books.google.com/books?id=" + id
+        || typeof info?.title !== "string" || !info.title.trim()) return null;
+    const ids = info.industryIdentifiers ?? [];
+    if (!Array.isArray(ids) || (ids.length && !oneIsbn(ids))) return null;
+    const code = type => normalizeIsbn(ids.find(entry => entry.type === type)?.identifier);
+    const isbn10 = code("ISBN_10"), isbn13 = code("ISBN_13"), authors = namedAuthors(info.authors);
+    const date = info.publishedDate ?? "";
+    const publishedDate = typeof date === "string" && /^\d{4}(?:-(?:0[1-9]|1[012])(?:-(?:0[1-9]|[12]\d|3[01]))?)?$/u.test(date)
+        && (date.length !== 10 || new Date(date).toISOString().startsWith(date)) ? date : "";
+    return {source: "googleBooks", providers: ["googleBooks"], googleBooksId: id, googleBooksUrl: volume.sourceUrl,
+        title: info.title.trim(), subtitle: info.subtitle || "", authors, author: authors[0] || "Unknown Author",
+        isbn: isbn13 || isbn10, isbn10, isbn13, firstPublished: false, publishedDate, publishYear: publishedDate.slice(0, 4),
+        publisher: info.publisher || "", pages: Number.isSafeInteger(info.pageCount) && info.pageCount > 0 ? info.pageCount : 0,
+        categories: readableSubjects(info.categories), cover: "", description: ""};
+}
+
+function sameGoogleEdition(a, b) {
+    return a?.source === "googleBooks" && b?.source === "googleBooks"
+        && ["googleBooksId", "googleBooksUrl", "title", "subtitle", "isbn10", "isbn13", "publishedDate", "publisher", "pages"]
+            .every(key => a[key] === b[key]) && JSON.stringify(a.authors) === JSON.stringify(b.authors)
+        && JSON.stringify(a.categories) === JSON.stringify(b.categories);
+}
+
 function bookSearchProvider(_app, tp, options = {}) {
     // Resolve at operation time so a disposed sheet cannot adopt another owner's clients.
     const clients = () => tp.user.addProviders ? tp.user.addProviders() : options.providers;
@@ -82,13 +111,45 @@ function bookSearchProvider(_app, tp, options = {}) {
             token.values.map(value => (token.negate ? "-" : "") + fields[token.key] + ":" + JSON.stringify(value)))].join(" ").trim();
         if (!query && !options.constraints?.length) return { query: "", items: [], providers: [], warnings: [] };
         const limit = Number(options.limit || 40);
+        const active = () => !options.current || options.current();
+        const check = () => {if (!active()) throw new Error("Library: Book search is no longer active");};
+        check();
         const request = providerQuery({author: "author", publisher: "publisher", category: "subject"});
-        if (!request) return { query, items: [], providers: [], warnings: [] };
+        let warning = "";
+        if (!options.openLibraryOnly) {
+            const google = clients()?.googleBooks;
+            const configured = await google?.configured?.();
+            check();
+            if (configured) {
+                options.onSource?.("googleBooks");
+                const googleQuery = providerQuery({author: "inauthor", publisher: "inpublisher", category: "subject"});
+                try {
+                    const volumes = await google.search(googleQuery, {limit: Math.min(40, limit)});
+                    check();
+                    if (!Array.isArray(volumes)) throw Object.assign(new Error("Invalid Google Books list"), {provider:"googleBooks",code:"payload"});
+                    const items = volumes.map(volume => {
+                        const row = googleVolumeRow(volume);
+                        if (!row) throw Object.assign(new Error("Invalid Google Books volume"), {provider:"googleBooks",code:"payload"});
+                        return row;
+                    });
+                    return {query, items, providers: ["googleBooks"], warnings: [], canTryOpenLibrary: !items.length};
+                } catch (error) {
+                    check();
+                    if (!googleDiscoveryMayFallback(error)) throw error;
+                    warning = error.code === "rate-limit" ? "Google Books is rate-limited." : "Google Books is temporarily unavailable.";
+                }
+            }
+        }
+        check();
+        options.onSource?.("openLibrary");
+        // Preserve the backup provider's typed busy/rate-limit error (and retry interval).
         const items = await searchOpenLibrary(request, limit);
-        return { query, items, providers: ["openLibrary"], warnings: [] };
+        check();
+        return { query, items, providers: ["openLibrary"], warnings: warning ? [warning] : [] };
     }
 
     function toPlaylistItem(item, rank = item?.rank || 0) {
+        if (item?.source === "googleBooks") return {...item, rank};
         const info = item?.volumeInfo || {};
         return {
             rank,
@@ -168,4 +229,6 @@ bookSearchProvider.namedAuthors = namedAuthors;
 bookSearchProvider.readableSubjects = readableSubjects;
 bookSearchProvider.enrichEdition = enrichEdition;
 bookSearchProvider.editionRow = editionRow;
+bookSearchProvider.googleVolumeRow = googleVolumeRow;
+bookSearchProvider.sameGoogleEdition = sameGoogleEdition;
 module.exports = bookSearchProvider;

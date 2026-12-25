@@ -24,6 +24,8 @@ function guide(parent: HTMLElement) {
     section("Games", "Twitch Developer Console", "https://dev.twitch.tv/console/apps",
         "Verify your email and turn on two-factor authentication. Register a Confidential app with http://localhost as the OAuth redirect URL. In Manage, copy the Client ID and Client Secret for the same app. Library sends both to Twitch for an access token. IGDB receives the token and Client ID with game requests.");
     instruction(parent, "", "New Secret", " invalidates the previous secret. Update the secret on every device that uses it.");
+    section("Books (optional)", "Google Books API setup", "https://developers.google.com/books/docs/v1/using",
+        "Enable the Books API for your Google Cloud project and create an API key restricted to the Books API. Link it here to search Google Books first. Without a linked key, Library searches Open Library.");
     parent.createEl("h3", {text: "Link a secret in Obsidian"});
     const steps = parent.createEl("ol");
     for (const text of [
@@ -46,14 +48,14 @@ export function openSetupMetadata(parent: HTMLElement, plugin: {app: App} & Part
     const content = modal.contentEl;
     const main = content.createDiv();
     if (afterSave) main.createDiv({cls: "metadata-saved", text: "Folders saved.", attr: {role: "status"}});
-    instruction(main, "Choose ", "Link…", " to use a saved key or add one in Obsidian. Books need no key.");
+    instruction(main, "Choose ", "Link…", " to use a saved key or add one in Obsidian. Books use Open Library without a key, or Google Books first with your own linked key.");
     instruction(main, "You can link keys later in ", "Settings → Library", ".");
     if (!assigned || assigned.includes("tv")) instruction(main, "For daily episode checks, turn on ", "Check for new TV episodes", " in Settings → Library → Metadata services.");
     const instructions = main.createEl("button", {type: "button", cls: "metadata-help", text: help});
     const details = content.createDiv();
     details.hidden = true;
     metadataServices(main, plugin.app, () => current() && !main.hidden && main.isConnected, {
-        assigned: afterSave ? assigned ?? ["movie", "tv", "game"] : undefined,
+        assigned: afterSave ? assigned ?? ["movie", "tv", "game", "book"] : undefined,
     });
     const footer = modal.modalEl.createDiv("metadata-actions");
     const back = footer.createEl("button", {type: "button", text: "Back"});

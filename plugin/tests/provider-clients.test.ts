@@ -30,7 +30,7 @@ describe('typed provider clients',()=>{
             if(u.pathname.endsWith('/OL1W.json'))return {key:'/works/OL1W',title:'Book',description:{value:'Text'}};
             return {'ISBN:9781234567890':edition};
         });
-        expect(f.clients).not.toHaveProperty('googleBooks');
+        expect(f.request).not.toHaveBeenCalled();
         expect((await f.clients.openLibrary.search('Book',{limit:40})).docs).toEqual([doc]);
         expect((await f.clients.openLibrary.details('/works/OL1W')).description).toEqual({value:'Text'});
         expect(await f.clients.openLibrary.isbn('978-1234567890')).toEqual(edition);

@@ -75,7 +75,8 @@ function playlistSession(app, options, medium) {
         const win = sheet.modalEl.ownerDocument.defaultView || window;
         const close = sheet.close.bind(sheet);
         let timer, closed = false;
-        const current = () => !closed && active() && sheet.modalEl.isConnected;
+        const current = () => !closed && active() && sheet.modalEl.isConnected
+            && (medium !== "book" || require("../../src/google-list-display.ts").bookSheetVisible(sheet.modalEl, sheet.containerEl));
         const preselect = async () => {
             if (selectionChanged || !current()) return;
             const row = await resolve(options.pick).catch(() => null);

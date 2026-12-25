@@ -4,12 +4,14 @@ import type {Medium} from "./media-lens-schemas";
 import {METADATA_CREDENTIALS} from "./settings";
 
 const serviceDescriptions: Partial<Record<SecretId, string>> = {
+    "jack-library-google-books": "Books · Google Books first when linked; Open Library if it is temporarily unavailable",
     "jack-library-tmdb": "Movies and TV · v3 API key",
     "jack-library-igdb-client-id": "Games · Twitch app",
     "jack-library-igdb-client-secret": "Games · Same Twitch app",
 };
 
 const guidedMedia: Partial<Record<SecretId, readonly Medium[]>> = {
+    "jack-library-google-books": ["book"],
     "jack-library-tmdb": ["movie", "tv"],
     "jack-library-igdb-client-id": ["game"],
     "jack-library-igdb-client-secret": ["game"],
@@ -75,7 +77,7 @@ export function metadataServices(parent: HTMLElement, app: App, current: () => b
                 setting.addComponent(el => {
                     el.addClass("library-key-controls");
                     const picker = el.createDiv("library-key-picker");
-                    const control = new SecretComponent(app, picker).setValue(link ?? secret.id);
+                    const control = new SecretComponent(app, picker).setValue(link ?? (secret.id === "jack-library-google-books" ? "" : secret.id));
                     const unlink = el.createEl("button", {cls: "library-key-unlink", text: "Unlink", type: "button",
                         attr: {"aria-label": "Unlink " + secret.label}});
                     let restoring = false;
@@ -85,7 +87,7 @@ export function metadataServices(parent: HTMLElement, app: App, current: () => b
                         const button = picker.querySelector<HTMLElement>('button, [role="button"], [tabindex="0"]');
                         button?.setAttribute("aria-label", "Link " + secret.label);
                         if (focus) button?.focus({preventScroll: true});
-                        const selected = link ?? secret.id;
+                        const selected = link ?? (secret.id === "jack-library-google-books" ? "" : secret.id);
                         try {
                             const set = !!selected && !!store.getSecret(selected)?.trim();
                             unlink.hidden = !set && !link;
@@ -95,7 +97,7 @@ export function metadataServices(parent: HTMLElement, app: App, current: () => b
                     const restore = (focus: boolean) => {
                         restoring = true;
                         try {
-                            control.setValue(link ?? secret.id);
+                            control.setValue(link ?? (secret.id === "jack-library-google-books" ? "" : secret.id));
                             sync(focus);
                         } finally { restoring = false; }
                     };

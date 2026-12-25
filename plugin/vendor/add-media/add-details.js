@@ -146,6 +146,8 @@ function previewLinks(kind, row, item, details) {
         add("Metacritic", /^https:\/\/www\.metacritic\.com\/game\/[\w-]+\/?$/u.test(meta) && meta,
             title && !/^\.{1,2}$/u.test(title) && "https://www.metacritic.com/search/" + query + "/");
     } else if (kind === "book") {
+        if (row.source === "googleBooks" && row.googleBooksUrl === "https://books.google.com/books?id=" + row.googleBooksId
+            && /^[A-Za-z0-9_-]{1,128}$/u.test(row.googleBooksId)) add("Google Books", row.googleBooksUrl);
         const {path, isbn, goodreads} = bookDestinations(row, fm);
         add("Open Library", path && "https://openlibrary.org" + path, title && "https://openlibrary.org/search?q=" + query);
         add("Goodreads", goodreads && "https://www.goodreads.com/book/show/" + goodreads,

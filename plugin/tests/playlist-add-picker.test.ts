@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {createMockApp, installObsidianDom, TFile} from './obsidian-mock';
+import {bookProviderIdentities} from '../src/book-provider-identities';
 import {PlaylistAddPicker, type PlaylistAddItem} from '../src/playlist-add-picker';
 vi.mock('obsidian', async original => ({...await original<object>(), prepareFuzzySearch: (query: string) => (text: string) => text.toLowerCase().includes(query.toLowerCase()) ? {score: -text.length} : null}));
 vi.mock('../src/mobile-sheet', () => ({MobileSuggestModal: class {
@@ -154,15 +155,15 @@ it.each([false, true])('resolves only a unique ISBN equivalent with no conflicti
     expect(catalogue).not.toHaveBeenCalled();
 });
 
-it('uses old links only for a unique local file and never starts a catalogue request', async () => {
+it('uses saved Google links without credentials and never queries another provider for a pin', async () => {
     vi.useFakeTimers();
     const {app} = createMockApp(), local = new TFile('Library/Books/Sample.md');
     const bookFiles = new Map([['google:legacy', local]]);
     const search = vi.fn(), library = vi.fn(), catalogue = vi.fn();
     const modal = new PlaylistAddPicker(app, [local] as never, 'book', {openLibrary: {search}} as never, 'List', library, catalogue,
-        undefined, {ids: new Set(bookFiles.keys()), active: () => true, bookFiles: bookFiles as never});
+        undefined, {ids: new Set(bookFiles.keys()), active: () => true, bookFiles: bookFiles as never, bookFrontmatter:new Map([[local,{'Google Books ID':'legacy'}]]) as never});
     expect(modal.getSuggestions('https://books.google.com/books?id=legacy')).toEqual([{kind: 'library', file: local}]);
-    expect(modal.getSuggestions('https://books.google.com/books?id=other')).toEqual([{kind: 'status', text: 'Use a title, ISBN or Open Library link.'}]);
+    expect(modal.getSuggestions('https://books.google.com/books?id=other')).toEqual([{kind: 'status', text: 'Configure Google Books to look up this volume.'}]);
     await vi.advanceTimersByTimeAsync(300);
     expect(search).not.toHaveBeenCalled();
 });
@@ -248,4 +249,139 @@ it('keeps the first actionable match before an inert duplicate even when two fil
     modal.onChooseSuggestion(rows[1]);
     expect(library).not.toHaveBeenCalled();
     expect(catalogue).not.toHaveBeenCalled();
+});
+
+describe('Google Books in the standalone playlist picker', () => {
+    const edition = (id: string, title: string) => ({source:'googleBooks',id,sourceUrl:'https://books.google.com/books?id='+id,volumeInfo:{title,
+        authors:['Fixture author'],industryIdentifiers:[{type:'ISBN_13',identifier:'9780140328721'}]}});
+    function books() {
+        vi.useFakeTimers();
+        const {app}=createMockApp(), library=vi.fn(), catalogue=vi.fn(), search=vi.fn(async()=>[edition('a','First'),edition('b','Second')]);
+        const configured=vi.fn(async()=>true), open=vi.fn(async()=>({docs:[]}));
+        const modal=new PlaylistAddPicker(app,[],'book',{googleBooks:{search,configured},openLibrary:{search:open}} as never,'List',library,catalogue);
+        return {modal,search,configured,open,library,catalogue,app};
+    }
+    it('renders the source at each ranked edition and passes the exact reviewed facts on selection',async()=>{
+        const {modal,catalogue}=books();
+        modal.getSuggestions('fixture'); await vi.advanceTimersByTimeAsync(260);
+        const rows=modal.getSuggestions('fixture').filter(r=>r.kind==='catalogue');
+        expect(rows.map(r=>r.pick.id)).toEqual(['a','b']);
+        for (const [i,row] of rows.entries()) {
+            const el=document.body.createDiv(); modal.renderSuggestion(row,el);
+            expect(el.querySelector('img[alt="Powered by Google"]')).not.toBeNull(); expect(el.querySelector('a')?.href).toBe('https://books.google.com/books?id='+row.pick.id);
+            expect(el.textContent).toContain('result '+(i+1));
+        }
+        modal.selectSuggestion(rows[1],new KeyboardEvent('keydown',{key:'Enter'})); modal.onChooseSuggestion(rows[1]);
+        expect(catalogue).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({source:'googlebooks',id:'b',isbn10:undefined,isbn13:'9780140328721',
+            reviewedGoogle:expect.objectContaining({googleBooksId:'b',title:'Second',isbn13:'9780140328721',isbn10:''})}));
+    });
+
+    it.each([
+        'books.google.com/books?id=a',
+        '//books.google.com/books?id=a',
+        '[Test](https://books.google.com/books?id=a)',
+        '[[https://books.google.com/books?id=a|Test]]',
+        '<https://books.google.com/books?id=a>',
+        'https://www.googleapis.com/books/v1/volumes/a',
+        'books.googleapis.com/books/v1/volumes/a',
+        'https://books.google.com/other/../books?id=a',
+        'https://books.google.com/other/%2e%2e/books?id=a',
+        'https://books.google.com/books?id=a&id=b',
+        'ISBN: https://books.google.com/books?id=a',
+        'https://books%2Egoogle.com/books?id=a',
+        '[[https://books%2Egoogle.com/books?id=a|Test]]',
+        '[[//books%2egoogle.com/books?id=a|Test]]',
+        '[[%62ooks.google.com/books?id=a|Test]]',
+        '[Test](https://www%2Egoogleapis.com/books/v1/volumes/a)',
+        '[[https://books%2Egoogleapis.com/books/v1/volumes/a|Test]]',
+        '[[https://www.googleapis.com/other/../books/v1/volumes/a|Test]]',
+    ])('does not send malformed input to either catalogue: %s',async raw=>{
+        const {modal,search,configured,open,catalogue,library}=books();
+        const rows=modal.getSuggestions(raw);
+        expect(rows).toEqual([{kind:'status',text:'Invalid Google Books volume link.'}]);
+        await vi.advanceTimersByTimeAsync(400);
+        modal.selectSuggestion(rows[0],new KeyboardEvent('keydown',{key:'Enter'}));modal.onChooseSuggestion(rows[0]);
+        expect(configured).not.toHaveBeenCalled();expect(search).not.toHaveBeenCalled();expect(open).not.toHaveBeenCalled();
+        expect(catalogue).not.toHaveBeenCalled();expect(library).not.toHaveBeenCalled();
+    });
+
+    it('resolves an exact scalar remote volume without searching by title',async()=>{
+        vi.useFakeTimers();
+        const {app}=createMockApp(), library=vi.fn(), catalogue=vi.fn(), search=vi.fn(), open=vi.fn(), volume=vi.fn(async (id:string)=>edition(id,'First'));
+        const modal=new PlaylistAddPicker(app,[],'book',{googleBooks:{search,volume,configured:async()=>true},openLibrary:{search:open}} as never,'List',library,catalogue);
+        modal.getSuggestions('https://books.google.com/books?id=a');await vi.advanceTimersByTimeAsync(260);
+        const row=modal.getSuggestions('https://books.google.com/books?id=a').find(r=>r.kind==='catalogue')!;
+        modal.onChooseSuggestion(row);
+        expect(catalogue).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({source:'googlebooks',id:'a'}));
+        expect(volume).toHaveBeenCalledExactlyOnceWith('a');expect(search).not.toHaveBeenCalled();expect(open).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        {'Google Books ID':'a','Google Books URL':'[Fixture](https://books.google.com/books?id=a)'},
+        {'Google Books ID':'a','Open Library Key':'/books/OL2M'},
+    ])('does not attach the wrong existing note for a malformed or retired claim: %j',async fm=>{
+        vi.useFakeTimers();
+        const {app}=createMockApp(), local=new TFile('Library/Books/Fixture.md'), library=vi.fn(), catalogue=vi.fn(), open=vi.fn();
+        const search=vi.fn(async()=>[edition('a','First')]), volume=vi.fn(), ids=bookProviderIdentities(fm);
+        const modal=new PlaylistAddPicker(app,[local] as never,'book',{googleBooks:{search,volume,configured:async()=>true},openLibrary:{search:open}} as never,'List',library,catalogue,
+            undefined,{ids:new Set(ids),bookFiles:ids.map(id=>[id,local]) as never,bookFrontmatter:new Map([[local,fm]]) as never,active:()=>true});
+        const pinned=modal.getSuggestions('https://books.google.com/books?id=a');
+        expect(pinned).toEqual([{kind:'status',text:'Conflicting book identities in Library.'}]);
+        await vi.advanceTimersByTimeAsync(260);modal.onChooseSuggestion(pinned[0]);expect(volume).not.toHaveBeenCalled();
+        // Stale local suggestions from an earlier unfiltered query are not valid for this pin.
+        const stale: PlaylistAddItem={kind:'library',file:local as never};
+        modal.selectSuggestion(stale,new KeyboardEvent('keydown',{key:'Enter'}));modal.onChooseSuggestion(stale);
+        modal.getSuggestions('other query');await vi.advanceTimersByTimeAsync(260);
+        const row=modal.getSuggestions('other query').find(r=>r.kind==='catalogue')!;
+        expect(row).toMatchObject({existing:'Conflicting identity'});
+        modal.selectSuggestion(row,new KeyboardEvent('keydown',{key:'Enter'}));modal.onChooseSuggestion(row);
+        expect(library).not.toHaveBeenCalled();expect(catalogue).not.toHaveBeenCalled();expect(open).not.toHaveBeenCalled();
+    });
+
+    it('refuses a forged Google edition on the same displayed row',async()=>{
+        const {modal,catalogue}=books(); modal.getSuggestions('fixture'); await vi.advanceTimersByTimeAsync(260);
+        const row=modal.getSuggestions('fixture').find(r=>r.kind==='catalogue')!;
+        if(row.kind!=='catalogue')throw Error('missing row');
+        row.pick.id='other'; row.pick.reviewedGoogle!.googleBooksId='other';
+        modal.selectSuggestion(row,new KeyboardEvent('keydown',{key:'Enter'})); modal.onChooseSuggestion(row);
+        expect(catalogue).not.toHaveBeenCalled();
+    });
+    it('keeps conflicting rows inspectable in original order and rejects both native selection callbacks',async()=>{
+        const {app,search,configured,open,library,catalogue}=books(),local=new TFile('Custom/B.md');
+        const ids = new Map([['isbn:9780140328721',local],['google:third',local]]);
+        const modal=new PlaylistAddPicker(app,[],'book',{googleBooks:{search,configured},openLibrary:{search:open}} as never,'List',library,catalogue,undefined,{ids:new Set(ids.keys()),bookFiles:ids as never,active:()=>true});
+        modal.getSuggestions('fixture'); await vi.advanceTimersByTimeAsync(260);
+        const rows=modal.getSuggestions('fixture').filter(r=>r.kind==='catalogue');
+        expect(rows.map(r=>r.pick.id)).toEqual(['a','b']);
+        for (const row of rows) {
+            const el=document.body.createDiv(); modal.renderSuggestion(row,el);
+            expect(el.getAttribute('aria-disabled')).toBe('true'); expect(el.querySelector('a')).not.toBeNull();
+            modal.selectSuggestion(row,new KeyboardEvent('keydown',{key:'Enter'})); modal.onChooseSuggestion(row);
+        }
+        expect(catalogue).not.toHaveBeenCalled(); expect(library).not.toHaveBeenCalled();
+    });
+    it('does not call Open Library for successful empty Google results until a deliberate current manual selection',async()=>{
+        const {modal,search,open}=books();search.mockResolvedValue([]);
+        modal.getSuggestions('fiction');await vi.advanceTimersByTimeAsync(260);
+        const old=modal.getSuggestions('fiction').find(r=>r.kind==='status' && r.searchOpen)!;
+        modal.getSuggestions('other');await vi.advanceTimersByTimeAsync(260);modal.onChooseSuggestion(old);expect(open).not.toHaveBeenCalled();
+        const manual=modal.getSuggestions('other').find(r=>r.kind==='status' && r.searchOpen)!;
+        modal.selectSuggestion(manual,new KeyboardEvent('keydown',{key:'Enter'})); await vi.advanceTimersByTimeAsync(0);
+        expect(open).toHaveBeenCalledExactlyOnceWith('other',{limit:10});
+    });
+    it.each(['ancestor','modal','detached','closed'])('blocks post-key-check fallback on %s and never dispatches a stale selection',async mode=>{
+        const {modal,configured,open,catalogue}=books();
+        let resume!: (next:boolean)=>void;
+        configured.mockImplementationOnce(()=>new Promise(resolve=>{resume=resolve;}));
+        const parent=document.body.createDiv();parent.append(modal.modalEl);
+        modal.getSuggestions('fixture'); await vi.advanceTimersByTimeAsync(260);
+        if(mode==='ancestor')parent.setAttribute('inert','');
+        if(mode==='modal')modal.modalEl.hidden=true;
+        if(mode==='detached')modal.modalEl.remove();
+        if(mode==='closed')modal.close();
+        resume(false);await vi.advanceTimersByTimeAsync(1);
+        expect(open).not.toHaveBeenCalled();expect(catalogue).not.toHaveBeenCalled();
+        if(mode==='ancestor') {parent.removeAttribute('inert');modal.getSuggestions('fixture');await vi.advanceTimersByTimeAsync(260);
+            expect(modal.getSuggestions('fixture').filter(row=>row.kind==='catalogue')).toHaveLength(2);}
+    });
 });

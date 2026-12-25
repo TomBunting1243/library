@@ -1,3 +1,5 @@
+import {canonicalGoogleBooksIdFromUrl} from './book-provider-identities';
+export {hasGoogleBooksLinkEvidence} from './book-provider-identities';
 import * as DefaultLens from './lens';
 import {movieViewCount} from './watch-dates';
 import {resolveProperty} from './props';
@@ -460,7 +462,7 @@ export function tmdbRequestFor(lens: Lens, genreMap: Record<string, string> = {}
 
 /**
  * parseMediaLink("https://www.themoviedb.org/movie/949-heat") → { source: "tmdb", medium: "movie", id: "949" }
- * Recognizes TMDB, IMDb, Letterboxd, IGDB, Steam, Goodreads, Open Library and ISBNs.
+ * Recognizes TMDB, IMDb, Letterboxd, IGDB, Steam, Goodreads, Open Library, Google Books and ISBNs.
  */
 export function parseMediaLink(input: unknown): MediaLink | null {
     const text = stringValue(input || "").trim();
@@ -481,9 +483,10 @@ export function parseMediaLink(input: unknown): MediaLink | null {
         if (host === "store.steampowered.com" && (match = path.match(/^\/app\/(\d+)(?:\/[^/]*)?\/?$/iu))) return {source: "steam", medium: "game", id: match[1]};
         if (host === "goodreads.com" && (match = path.match(/^\/book\/show\/(\d+)[^/]*\/?$/iu))) return {source: "goodreads", medium: "book", id: match[1]};
         if (host === "openlibrary.org" && (match = path.match(/^\/(?:works\/(OL\d+W)|books\/(OL\d+M))(?:\/[^/]*)?\/?$/iu))) return {source: "openlibrary", medium: "book", id: (match[1] || match[2]).toUpperCase()};
-        if (host === "books.google.com" && path === "/books") {
-            const ids = url.searchParams.getAll("id");
-            if (ids.length === 1 && ids[0]) return {source: "googlebooks", medium: "book", id: ids[0]};
+        if (host === "books.google.com") {
+            // Do not let URL() supply a scheme or normalize dot segments before Google ownership is checked.
+            const id = typeof input === 'string' ? canonicalGoogleBooksIdFromUrl(candidate) : undefined;
+            if (id) return {source: "googlebooks", medium: "book", id};
         }
         return null;
     }

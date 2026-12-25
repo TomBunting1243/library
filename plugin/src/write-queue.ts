@@ -45,7 +45,7 @@ function checkCurrentCreationFolder(vault: Vault, scope: SelectedCreationScope):
     else checkCurrentMovieScope(vault,scope);
 }
 export interface WriteQueueOptions {productionScope?:ProductionWriteScope;approved?: (operation: WriteOp) => boolean; dryRun?: boolean; notice?: NoticeFactory; maxJournalEntries?: number; maxJournalBytes?: number;}
-export interface BatchWriteResult {id: string; changed: number; undoable: boolean; createdFile?:TFile;createdFiles?:TFile[];}
+export interface BatchWriteResult {id: string; changed: number; undoable: boolean; createdFile?:TFile;createdText?:string;createdFiles?:TFile[];}
 interface BatchJournal {entries: Journal[]; folders: string[]; uncertainPaths?: readonly string[]; notice?: QueueNotice;}
 interface Journal {op: WriteOp; path: string; file: TFile; before: string | null; after: string; notice?: QueueNotice; bytes: number;}
 function pathGuard(path: string,scope?:ProductionWriteScope): void {
@@ -462,7 +462,7 @@ export class WriteQueue {
             const createdFile = presentation.captureCreatedFile && group.entries.length===1 && group.entries[0].op.kind==='create'
                 ? group.entries[0].file : undefined;
             const createdFiles = presentation.captureCreatedFiles ? group.entries.filter(entry => entry.op.kind === 'create').map(entry => entry.file) : undefined;
-            return {id,changed:group.entries.length,undoable:this.#batches.has(id),...(createdFile ? {createdFile} : {}),...(createdFiles ? {createdFiles} : {})};
+            return {id,changed:group.entries.length,undoable:this.#batches.has(id),...(createdFile ? {createdFile,createdText:group.entries[0].after} : {}),...(createdFiles ? {createdFiles} : {})};
             } finally {
                 try {await release?.();} finally {releaseSelectedIds?.();}
             }

@@ -65,10 +65,11 @@ export function createBookAddCreationHost(app: App, readSelection: () => MediaFo
                     return isScopedBookNote(frontmatter) ? [{file, frontmatter}] : [];
                 });
             },
-            scan: async (newSearchCandidate = false) => {
+            scan: async (newSearchCandidate = false, checkPhase?: () => void) => {
+                const verifyScope = checkPhase ? () => {check(); checkPhase();} : check;
                 try {
                     return ordinaryUnpinnedAdd && newSearchCandidate
-                        ? await scanBookAddPeers(vault, scope, check) : await scanScopedBooks(vault, scope, check);
+                        ? await scanBookAddPeers(vault, scope, verifyScope) : await scanScopedBooks(vault, scope, verifyScope);
                 }
                 catch (error) {
                     // This Add preflight has not called its writer. Do not say this
@@ -91,7 +92,7 @@ export function createBookAddCreationHost(app: App, readSelection: () => MediaFo
                 });
                 return {...saved, image: {file: saved.files[0], path: saved.createdPath}};
             },
-            replace(plan: {file: TFile; path: string; before: string; after: string}, _label: string, verify?: () => void) {
+            replace(plan: {file: TFile; path: string; before: string; after: string}, _label: string, verify?: () => void, checkPhase?: () => void) {
                 // A fresh cache can still find an existing title during Search. A
                 // peer-only exception must not turn that into a replacement grant.
                 const blocked = ordinaryBookAddPeerProof(vault, scope, verify)?.firstMarkerPath;
@@ -102,6 +103,7 @@ export function createBookAddCreationHost(app: App, readSelection: () => MediaFo
                 const current = String(before.Status ?? before.status);
                 return replaceScopedBook(app, scope, plan, alive, () => {
                     verify?.();
+                    checkPhase?.();
                     checkDestination(destination, current);
                 });
             },

@@ -1,15 +1,15 @@
 # Metadata services
 
-Movies and TV share one TMDB key. Games need two values from the same Twitch app. Books use Open Library without an account or API key.
+Movies and TV share one TMDB key. Games need two values from the same Twitch app. Books use Open Library without a key. Link your own Google Books key to search Google Books first.
 
-Guided setup shows only the keys for the collections you chose. It skips this step for Books alone. To review all services later, open **Settings → Library → Metadata services**.
+Guided setup shows only the keys for the collections you chose. In a Books-only collection, the Google Books key is optional. To review all services later, open **Settings → Library → Metadata services**.
 
 ![Metadata services in Settings with storage information, Link buttons for TMDB and IGDB, and key-free access to Open Library and Wikipedia](../images/services-list.png)
 
 | What you want to look up | What to link | How to check it |
 | --- | --- | --- |
 | Movies, TV shows, seasons, episodes and artwork | [TMDB API key](#movies-and-tv) | Run **Library: Add movie** and search **TMDB** for `Little Women`. Look for the 2019 release. |
-| Books and editions | [Open Library](#books) needs no key | Run **Library: Add book** and enter a title, author or ISBN. |
+| Books and editions | [Open Library or Google Books](#books) · Google Books needs your own key | Run **Library: Add book** and enter a title, author or ISBN. |
 | Games, platforms and screenshots | Both [IGDB values](#games) from one Twitch application | Run **Library: Add game**. On **IGDB**, enter `A Short Hike`. |
 | Article text | No key for Wikipedia or Wikidata | Open **From Wikipedia** on a supported note. |
 
@@ -57,7 +57,11 @@ Library’s public scripting API runs supported Add and navigation commands. It 
 
 ## Books
 
-[Open Library](https://openlibrary.org/dev/docs/api/search) supplies the book catalog for Add, pasted lists, playlist searches, metadata updates and cover selection.
+**Without a Google key:** [Open Library](https://openlibrary.org/dev/docs/api/search) handles title and author searches. An ISBN or Open Library link looks up that edition or work directly.
+
+**With a Google key:** Enable the Books API in your Google Cloud project, create an API key and restrict it to the Books API. Follow [Google’s setup instructions](https://developers.google.com/books/docs/v1/using), then link the key under **Google Books API key** in Obsidian. An old key from a previous Library version must be linked again; Library does not read the retired slot. Unlink the key to return to Open Library.
+
+A title search starts with Google Books. If Google is rate-limited or temporarily unavailable, Library tries Open Library once. An empty result, invalid key or response Library cannot verify does not start a second search. Choose **Search Open Library** to try it yourself. Pasting a Google Books volume link never falls back to a different edition.
 
 Library starts at most **one Open Library catalog request per second**. See [Open Library’s API guidance](https://openlibrary.org/developers/api). Add, playlist searches, pasted lists and updates share that limit within the plugin. A single title can need several requests. Cached results can appear immediately.
 

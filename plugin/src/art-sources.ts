@@ -3,6 +3,7 @@ import {requestUrl, type App, type TFile} from 'obsidian';
 import type {createProviders} from './providers';
 import type {ArtSources} from './art-chooser';
 import {bookArt, igdbArt, tmdbArt} from './art-model';
+import {pinnedGoogleBook} from './book-provider-identities';
 import {stringValue} from './lens';
 import {AttachmentChanged, type AttachmentNote} from './attachment-ownership';
 import {isTitleCandidate} from './manual-title-matches';
@@ -25,7 +26,14 @@ function seasonNumber(fm: Fields, path: string) {
     const {seasonNumber: season} = tvIdentity(fm, path);
     return fm.Season !== undefined && season !== null && consistentTvNumbers(fm, path, season) ? season : null;
 }
+export class BookArtUnavailable extends Error {}
+function requireArtworkOwner(pin: ReturnType<typeof pinnedGoogleBook>): void {
+    if (pin.kind === 'google') throw new BookArtUnavailable('Library doesn’t download covers for Google Books volumes. Your current artwork is unchanged.');
+    if (pin.kind === 'invalid') throw new BookArtUnavailable('The saved book source is invalid or conflicting. Check Properties before choosing a cover.');
+}
+export function checkBookArtwork(fm: Fields): void {requireArtworkOwner(pinnedGoogleBook(fm));}
 const bookSource = (file: TFile, fm: Fields) => ({
+    pin: pinnedGoogleBook(fm),
     key: stringValue(fm['Open Library Key'] ?? ''), google: stringValue(fm['Google Books ID'] ?? ''),
     title: stringValue(fm.Title ?? '') || file.basename, author: stringValue(fm.Author ?? ''),
 });
@@ -149,6 +157,7 @@ export function createArtSources(app: App, providers: ReturnType<typeof createPr
             const identity = lookup.source;
             if (!identity) return [];
             if ('key' in identity) {
+                requireArtworkOwner(identity.pin);
                 const {key, title, author} = identity;
                 let covers: number[] = [];
                 if (/^\/(?:works\/OL\d+W|books\/OL\d+M)$/u.test(key)) {

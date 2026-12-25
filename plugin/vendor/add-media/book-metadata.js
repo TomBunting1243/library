@@ -17,7 +17,7 @@ function duplicateReviewError(item, match) {
 
 function applySearchMetadata(frontmatter, item, identity, today) {
     const candidate = identity.candidateFromSearchItem(item);
-    const preferredUrl = candidate.openLibraryUrl || "";
+    const preferredUrl = candidate.source === "googleBooks" ? candidate.googleBooksUrl : candidate.openLibraryUrl || "";
     identity.applyCanonicalSchema(frontmatter, candidate, { today });
     if (candidate.publishYear) frontmatter["Publish Year"] = candidate.publishYear;
     if (candidate.publishedDate) {

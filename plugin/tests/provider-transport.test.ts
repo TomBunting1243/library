@@ -1,4 +1,4 @@
-import {describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {createHash} from 'node:crypto';
 import type {RequestUrlParam, RequestUrlResponse} from 'obsidian';
 import {MemoryProviderCache} from '../src/providers/cache';
@@ -72,6 +72,129 @@ describe('provider transport boundaries', () => {
         vi.useFakeTimers(); try {const transport = setup({timeoutMs:100,request:()=>new Promise(()=>undefined)}); const promise = transport.request(input); const assertion = expect(promise).rejects.toMatchObject({code:'network'}); await vi.advanceTimersByTimeAsync(100); await assertion; expect(vi.getTimerCount()).toBe(0);} finally {vi.useRealTimers();}
     });
     it('redacts nested values without discarding public Open Library keys', () => {expect(sanitizePayload({key:'/works/OL3W',nested:[{authorization:'bad',text:'a secret'}]},['secret'])).toEqual({key:'/works/OL3W',nested:[{text:'a [redacted]'}]});});
+});
+
+describe('Google-only browser route without ambient credentials', () => {
+    const google: ProviderRequest = {
+        provider:'googleBooks', identity:'volumes', url:'https://www.googleapis.com/books/v1/volumes/A-1',
+        headers:{'X-Goog-Api-Key':'private-google-fixture'}, secrets:['private-google-fixture'], cache:false,
+    };
+    function reply(options?: {url?: string; redirected?: boolean; status?: number; headers?: Record<string,string>}) {
+        const value = new Response(JSON.stringify({title:'A Book', echo:'private-google-fixture'}),
+            {status:options?.status ?? 200, headers:options?.headers});
+        Object.defineProperties(value, {url:{value:options?.url ?? google.url}, redirected:{value:options?.redirected ?? false}});
+        return {value, body:vi.spyOn(value,'arrayBuffer')};
+    }
+    beforeEach(() => network.request.mockReset());
+    afterEach(() => {vi.unstubAllGlobals();vi.useRealTimers();network.request.mockReset();});
+
+    it('dispatches the key only to the verified GET with redirect rejection and no ambient credentials or HTTP cache', async () => {
+        const {value, body} = reply();
+        const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(value);
+        vi.stubGlobal('activeWindow',{fetch});
+        const cache = new MemoryProviderCache(), get = vi.spyOn(cache,'get'), set = vi.spyOn(cache,'set');
+        const result = await setup({request:undefined,cache}).request(google);
+        expect(result).toEqual({title:'A Book',echo:'[redacted]'});
+        expect(fetch).toHaveBeenCalledExactlyOnceWith(google.url, {
+            method:'GET',headers:google.headers,redirect:'error',credentials:'omit',
+            referrerPolicy:'no-referrer',cache:'no-store',signal:expect.any(AbortSignal),
+        });
+        expect(body).toHaveBeenCalledOnce();expect(network.request).not.toHaveBeenCalled();
+        expect(get).not.toHaveBeenCalled();expect(set).not.toHaveBeenCalled();
+    });
+
+    it('does not follow even an otherwise valid foreign redirect or retry with the native requestUrl bridge', async () => {
+        const physical: string[] = [];
+        const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async (target, init) => {
+            physical.push(String(target));
+            // The browser would follow an unsafe redirect with a custom header if allowed.
+            if (init?.redirect !== 'error') {
+                physical.push('https://untrusted.example/books');
+                return reply({url:physical[1],redirected:true}).value;
+            }
+            throw new TypeError('redirect refused (private-google-fixture)');
+        });
+        vi.stubGlobal('activeWindow',{fetch});
+        const failure = await setup({request:undefined}).request(google).catch(error=>error);
+        expect(failure).toMatchObject({provider:'googleBooks',code:'network'});
+        expect(String(failure)).not.toContain('private-google-fixture');
+        expect(physical).toEqual([google.url]);
+        expect(fetch).toHaveBeenCalledOnce();expect(network.request).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        {redirected:true},
+        {url:'https://untrusted.example/books/v1/volumes/A-1'},
+        {url:'https://www.googleapis.com/books/v1/volumes/B-2'},
+        {url:''},
+        {status:302},
+    ])('rejects unverified response metadata before reading its body (%j)',async changed=>{
+        const {value,body}=reply(changed), fetch=vi.fn<typeof globalThis.fetch>().mockResolvedValue(value);
+        vi.stubGlobal('activeWindow',{fetch});
+        await expect(setup({request:undefined}).request(google)).rejects.toMatchObject({provider:'googleBooks',code:'payload'});
+        expect(body).not.toHaveBeenCalled();expect(fetch).toHaveBeenCalledOnce();expect(network.request).not.toHaveBeenCalled();
+    });
+
+    it('treats a native browser CORS refusal as a redacted network error without using requestUrl',async()=>{
+        const fetch = vi.fn<typeof globalThis.fetch>().mockRejectedValue(new TypeError('CORS private-google-fixture'));
+        vi.stubGlobal('activeWindow',{fetch});
+        const failure=await setup({request:undefined}).request(google).catch(error=>error);
+        expect(failure).toMatchObject({provider:'googleBooks',code:'network'});
+        expect(String(failure)).not.toContain('private-google-fixture');
+        expect(fetch).toHaveBeenCalledOnce();expect(network.request).not.toHaveBeenCalled();
+    });
+
+    it('retains typed Google HTTP quota handling on an exact response',async()=>{
+        const {value}=reply({status:429,headers:{'Retry-After':'120'}});
+        const fetch=vi.fn<typeof globalThis.fetch>().mockResolvedValue(value);
+        vi.stubGlobal('activeWindow',{fetch});
+        const transport=setup({request:undefined,now:()=>10000});
+        await expect(transport.request(google)).rejects.toMatchObject({provider:'googleBooks',code:'rate-limit',status:429,retryAfterMs:120000});
+        await expect(transport.request({...google,identity:'other'})).rejects.toMatchObject({code:'rate-limit',retryAfterMs:120000});
+        expect(fetch).toHaveBeenCalledOnce();expect(network.request).not.toHaveBeenCalled();
+    });
+
+    it.each(['timeout','dispose'] as const)('aborts actual Google I/O on %s without a secondary network route',async trigger=>{
+        vi.useFakeTimers();
+        let signal: AbortSignal | null | undefined;
+        const fetch=vi.fn<typeof globalThis.fetch>().mockImplementation((_target,init)=>{
+            signal=init?.signal;
+            return new Promise<Response>((_resolve,reject)=>signal?.addEventListener('abort',()=>reject(new DOMException('private-google-fixture','AbortError')),{once:true}));
+        });
+        vi.stubGlobal('activeWindow',{fetch});
+        const transport=setup({request:undefined,timeoutMs:100});
+        const result=transport.request(google).catch(error=>error);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(signal?.aborted).toBe(false);
+        if(trigger==='dispose') transport.dispose();
+        else await vi.advanceTimersByTimeAsync(100);
+        expect(await result).toMatchObject({provider:'googleBooks',code:trigger==='dispose'?'disposed':'network'});
+        expect(signal?.aborted).toBe(true);
+        expect(fetch).toHaveBeenCalledOnce();expect(network.request).not.toHaveBeenCalled();
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('validates the initial endpoint before dispatch on the browser route',async()=>{
+        const fetch=vi.fn<typeof globalThis.fetch>();
+        vi.stubGlobal('activeWindow',{fetch});
+        const transport=setup({request:undefined});
+        for(const url of [google.url.replace('https:','http:'),google.url.replace('googleapis.com','googleapis.com.evil.test'),
+            google.url+'?key=private-google-fixture',google.url+'/annotations',google.url.replace('www.','user@www.')]) {
+            await expect(transport.request({...google,url})).rejects.toMatchObject({code:'input'});
+        }
+        expect(fetch).not.toHaveBeenCalled();expect(network.request).not.toHaveBeenCalled();
+    });
+
+    it('leaves the other providers on the existing route and allows explicit test transport injection',async()=>{
+        const fetch=vi.fn<typeof globalThis.fetch>();
+        vi.stubGlobal('activeWindow',{fetch});
+        const request=vi.fn(async()=>response({fixture:true}));
+        expect(await setup({request}).request(google)).toEqual({fixture:true});
+        expect(request).toHaveBeenCalledOnce();
+        network.request.mockResolvedValueOnce(response({other:true}));
+        expect(await setup({request:undefined}).request(input)).toEqual({other:true});
+        expect(network.request).toHaveBeenCalledOnce();expect(fetch).not.toHaveBeenCalled();
+    });
 });
 
 describe('public metadata transport ownership', () => {

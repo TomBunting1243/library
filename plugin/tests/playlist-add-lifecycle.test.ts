@@ -210,7 +210,9 @@ describe('one creation token and originating runtime per playlist handoff', () =
                 const paths = f.m.writes.filter(write => write.operation === 'create').map(write => write.path); expect(paths).toHaveLength(1);
                 expect(creator).toHaveBeenCalledOnce(); expect(f.add).toHaveBeenCalledTimes(2);
                 const file = f.m.app.vault.getFileByPath(paths[0])!; expect(f.m.app.metadataCache.getFileCache(file)).toBeNull();
-                expect(f.handoff.added).toHaveBeenCalledExactlyOnceWith(file); expect(medium === 'book' ? f.openBook : f.plugin.productionAdd).toHaveBeenCalledOnce();
+                if (medium === 'book') expect(f.handoff.added).toHaveBeenCalledExactlyOnceWith(file,{file,path:file.path,text:f.m.texts.get(file.path)});
+                else expect(f.handoff.added).toHaveBeenCalledExactlyOnceWith(file);
+                expect(medium === 'book' ? f.openBook : f.plugin.productionAdd).toHaveBeenCalledOnce();
                 // Even the original stale Retry button cannot create again after terminal success.
                 retry.click(); await drain(); expect(creator).toHaveBeenCalledOnce(); expect(f.handoff.added).toHaveBeenCalledOnce();
                 expect(f.m.writes.filter(write => write.operation === 'create')).toHaveLength(1); f.sheet.close();
@@ -318,4 +320,56 @@ it.each(['document', 'fallback', 'foreign'])('uses validated work artwork and ge
         categories: scenario === 'document' ? ['Novel'] : ['Fiction'],
         cover: scenario === 'document' ? 'https://covers.openlibrary.org/b/id/99-M.jpg' : scenario === 'foreign' ? '' : cover})]);
     f.sheet.close();
+});
+
+it.each(['hidden', 'inert parent', 'changed selection'])('does not adopt a delayed standalone Google preselection after %s', async reason => {
+    const f = fixture('book', true), {playlistSession} = load('playlist-session');
+    const modal = f.sheet.modalEl, parent = document.body.createDiv(); parent.append(modal);
+    let finish!: (value: unknown) => void;
+    const resolve = vi.fn(() => new Promise(done => {finish = done;}));
+    const session = playlistSession(f.m.app, f.handoff, 'book'), toast = vi.fn();
+    session.attach(f.sheet, {keyOf: () => '', existing: () => false, resolve, source: 'search', toast});
+    await vi.advanceTimersByTimeAsync(61); expect(resolve).toHaveBeenCalledOnce();
+    if (reason === 'hidden') modal.hidden=true;
+    if (reason === 'inert parent') parent.setAttribute('inert','');
+    if (reason === 'changed selection') f.sheet.select([{id:'different'}]);
+    f.select.mockClear(); finish({title:'Delayed',googleBooksId:'volA'}); await vi.advanceTimersByTimeAsync(1);
+    expect(f.pin).not.toHaveBeenCalled(); expect(f.select).not.toHaveBeenCalled(); expect(toast).not.toHaveBeenCalled(); expect(f.jobs).toHaveLength(0);
+});
+
+describe('standalone Book picker to production Add', () => {
+    const ids = [{type:'ISBN_10',identifier:'0140328726'},{type:'ISBN_13',identifier:'9780140328721'}];
+    const sample = (identifiers: typeof ids) => ({source:'googleBooks',id:'volFixture',sourceUrl:'https://books.google.com/books?id=volFixture',
+        volumeInfo:{title:'Fixture',authors:['Writer'],industryIdentifiers:identifiers,publishedDate:'2001-02',publisher:'Fixture Press'}});
+    it.each(['stable','added ISBN','removed ISBN','changed edition'])('rechecks the actual scoped Book creation before writing: %s',async scenario=>{
+        const f=fixture('book',true), {googleVolumeRow}=load('bookSearchProvider');
+        const volume=vi.fn(async()=>sample(ids)), expected=googleVolumeRow(sample(scenario==='added ISBN'?[ids[0]]:ids));
+        const client={configured:async()=>true,volume};
+        const providers=f.tp.user.addProviders(); f.tp.user.addProviders=()=>({...providers,googleBooks:client});
+        Object.assign(f.handoff.pick,{source:'googlebooks',medium:'book',id:'volFixture',title:'Fixture',reviewedGoogle:expected});
+        volume.mockResolvedValueOnce(sample(scenario==='added ISBN'?[ids[0]]:ids));
+        const created=f.m.addFile('Library/Books/Fixture.md','actual committed text');
+        f.add.mockResolvedValue({files:[created],createdPath:created.path,createdText:'actual committed text',undo:async()=>{}} as never);
+        const spec=await f.open(); await vi.advanceTimersByTimeAsync(80);
+        expect(f.pin).toHaveBeenCalledOnce();
+        const row=f.pin.mock.calls[0][0][0];
+        if(scenario==='removed ISBN') volume.mockResolvedValueOnce(sample([ids[0]]));
+        if(scenario==='changed edition') volume.mockResolvedValueOnce({...sample(ids),id:'other'});
+        await spec.commit([row],'Index',f.sheet);expect(f.jobs).toHaveLength(1);
+        if(scenario!=='stable'){
+            await expect(f.jobs[0].run()).rejects.toThrow();expect(f.add).not.toHaveBeenCalled();expect(f.handoff.added).not.toHaveBeenCalled();return;
+        }
+        const saved=await f.jobs[0].run();
+        expect(f.add.mock.calls[0][0]).toMatchObject({metadata:{source:'googleBooks',googleBooksId:'volFixture'}});
+        await f.jobs[0].done({files:saved.files,failures:[]});
+        expect(f.handoff.added).toHaveBeenCalledExactlyOnceWith(created,{file:created,path:created.path,text:'actual committed text'});
+    });
+    it('passes the actual scoped Open Library postimage for a Book with a downloaded artwork path',async()=>{
+        const f=fixture('book',true),spec=await f.open(), provider=f.tp.user.bookSearchProvider(f.m.app,f.tp,{});
+        const row=provider.toPlaylistItem((await provider.search('Book')).items[0]),after='---\ndisplay_cover: "[[Artwork/Book.jpg]]"\n---\n';
+        const created=f.m.addFile('Library/Books/Book.md',after);
+        f.add.mockResolvedValue({files:[created],createdPath:created.path,createdText:after,undo:async()=>{}} as never);
+        await spec.commit([row],'Index',f.sheet);const saved=await f.jobs[0].run();await f.jobs[0].done({files:saved.files,failures:[]});
+        expect(f.handoff.added).toHaveBeenCalledExactlyOnceWith(created,{file:created,path:created.path,text:after});
+    });
 });

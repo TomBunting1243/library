@@ -1,5 +1,6 @@
 "use strict";
 
+const {pinnedGoogleBook} = require("../../src/book-provider-identities.ts");
 const { isbnKey } = require("./bookIdentifiers");
 
 function cleanText(value) {
@@ -185,6 +186,7 @@ function recordFromFile(file, frontmatter = {}) {
         frontmatter.Author || frontmatter.author || frontmatter.Authors || frontmatter.authors
     );
 
+    const pin = pinnedGoogleBook(frontmatter);
     return {
         file,
         path: file?.path || "",
@@ -199,7 +201,7 @@ function recordFromFile(file, frontmatter = {}) {
         isbn10: normalizeIdentifier(frontmatter["ISBN 10"] || frontmatter.ISBN10),
         isbn13: normalizeIdentifier(frontmatter["ISBN 13"] || frontmatter.ISBN13),
         isbn: normalizeIdentifier(frontmatter.ISBN),
-        googleBooksId: normalizeProviderId(frontmatter["Google Books ID"] || frontmatter.google_books_id),
+        googleBooksId: pin.kind === "google" ? pin.id : normalizeProviderId(frontmatter["Google Books ID"] || frontmatter.google_books_id),
         openLibraryKey: normalizeOpenLibraryKey(frontmatter["Open Library Key"] || frontmatter.open_library_key),
         readwiseBookId: cleanText(frontmatter["Readwise Book ID"] || frontmatter.readwise_book_id),
         frontmatter
@@ -306,6 +308,9 @@ function applyCanonicalSchema(frontmatter, rawCandidate, options = {}) {
 
     if (candidate.isbn10) frontmatter["ISBN 10"] = candidate.isbn10;
     if (candidate.isbn13) frontmatter["ISBN 13"] = candidate.isbn13;
+    if (candidate.source === "googleBooks" && candidate.googleBooksId && candidate.googleBooksUrl === "https://books.google.com/books?id=" + candidate.googleBooksId) {
+        frontmatter["Google Books ID"] = candidate.googleBooksId; frontmatter["Google Books URL"] = candidate.googleBooksUrl;
+    }
     if (candidate.openLibraryKey) frontmatter["Open Library Key"] = candidate.openLibraryKey;
     if (candidate.openLibraryUrl) frontmatter["Open Library URL"] = candidate.openLibraryUrl;
     if (candidate.readwiseBookId) frontmatter["Readwise Book ID"] = candidate.readwiseBookId;

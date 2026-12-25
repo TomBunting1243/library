@@ -37,7 +37,7 @@ export function bindProductionAdd(
             if (!file || file.path !== doc.path || app.vault.getFileByPath(doc.path) !== file) {
                 throw Object.assign(new Error('Library: the created note moved or was replaced'), {hasPartialWrites:true});
             }
-            return {files: [file], undo: () => writer.undo(result.id), createdPath: doc.path,
+            return {files: [file], undo: () => writer.undo(result.id), createdPath: doc.path, ...(medium === 'book' && typeof result.createdText === 'string' ? {createdText:result.createdText} : {}),
                 ...(presentation?.beforeCreate ? {preflight: () => writer.preflightSelectedUndo(result.id)} : {})};
         }
     };

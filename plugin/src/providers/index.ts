@@ -1,3 +1,5 @@
+import {createGoogleBooks} from './google-books';
+export {googleDiscoveryMayFallback} from './google-books';
 import {input, positive, object, rows, address} from './validation';
 import type {SecretId} from '../keys';
 import {ProviderError, ProviderTransport} from './transport';
@@ -234,6 +236,7 @@ export function createProviders(keys: ProviderKeys, settings: () => ProviderSett
             });
         },
     };
-    return {tmdb,igdb,openLibrary,clearCache: () => transport.clearCache(),dispose() {disposed = true; oauth = null; oauthFlight = null; transport.dispose();}};
+    const googleBooks = createGoogleBooks(transport, () => keys.get('jack-library-google-books'), () => active('googleBooks'));
+    return {tmdb,igdb,openLibrary,googleBooks,clearCache: () => transport.clearCache(),dispose() {disposed = true; oauth = null; oauthFlight = null; transport.dispose();}};
 }
 export type Providers = ReturnType<typeof createProviders>;
