@@ -147,6 +147,102 @@ describe('metadata dispatch pacing', () => {
         expect(starts).toHaveLength(5);
     });
 
+    it.each([['60', 60000], ['Wed, 23 Dec 2026 00:02:01 GMT', 120000], ['999999999999999999999999', Number.MAX_SAFE_INTEGER]] as const)(
+        'honors a full server deadline (%s) across uncached identities without sleeping the UI or blocking cache and other providers', async (header, duration) => {
+        let now = Date.parse('2026-12-23T00:00:00Z');
+        const starts: string[] = [], sleep = vi.fn(async (ms: number) => {now += ms;});
+        const transport = setup({now: () => now, sleep, request: async req => {
+            starts.push(req.url);
+            return req.url.endsWith('limited') ? response({},429,{'rEtRy-AfTeR': header}) : response({found:true});
+        }});
+        await transport.request(book('cached'));
+        now += 1000;
+        await expect(transport.request(book('limited'))).rejects.toMatchObject({provider:'openLibrary',code:'rate-limit',status:429});
+        await expect(transport.attempt(book('another'))).resolves.toMatchObject({kind:'rate-limit'});
+        expect(await transport.request(book('cached'))).toEqual({found:true});
+        expect(await transport.request(input)).toEqual({found:true});
+        expect(starts).toHaveLength(3);
+        expect(sleep).not.toHaveBeenCalled();
+        if (duration < Number.MAX_SAFE_INTEGER) {
+            now += duration - 1;
+            await expect(transport.request(book('early'))).rejects.toMatchObject({code:'rate-limit',status:429,retryAfterMs:1});
+            now++;
+            expect(await transport.request(book('ready'))).toEqual({found:true});
+            expect(starts).toHaveLength(4);
+        }
+    });
+    it('rechecks pending reads and the bridge fallback when an already-sent request reports 429', async () => {
+        vi.useFakeTimers();
+        const fetch = vi.fn();
+        vi.stubGlobal('activeWindow', {fetch});
+        try {
+            let finish!: (r: RequestUrlResponse) => void;
+            network.request.mockReset().mockImplementationOnce(() => new Promise<RequestUrlResponse>(resolve => {finish=resolve;}))
+                .mockRejectedValueOnce(new Error('net::ERR_FAILED'));
+            const transport = setup({request:undefined});
+            const first = Promise.allSettled([transport.request(book('first'))]);
+            await vi.advanceTimersByTimeAsync(0);
+            const rest = Promise.allSettled([transport.request(book('bridge')),transport.request(book('queued'))]);
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(network.request).toHaveBeenCalledTimes(2);
+            finish(response({},429,{'Retry-After':'120'}));
+            await vi.advanceTimersByTimeAsync(4000);
+            for (const actual of [...await first,...await rest])
+                expect(actual).toMatchObject({status:'rejected',reason:{code:'rate-limit',status:429}});
+            expect(network.request).toHaveBeenCalledTimes(2);
+            expect(fetch).not.toHaveBeenCalled();
+        } finally {vi.useRealTimers();vi.unstubAllGlobals();delete (window as Window & {__libraryNetworkStopped?:boolean}).__libraryNetworkStopped;}
+    });
+    it('retains the longest overlapping deadline, even if later observations specify a shorter one', async () => {
+        vi.useFakeTimers();
+        try {
+            const pending: Array<(v: RequestUrlResponse)=>void> = [];
+            const transport = setup({maxRetries:0,request: () => new Promise(resolve=>pending.push(resolve))});
+            const work = Promise.allSettled([transport.request(book('a')),transport.request(book('b'))]);
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(pending).toHaveLength(2);
+            pending[0](response({},429,{'Retry-After':'120'})); await vi.advanceTimersByTimeAsync(100);
+            pending[1](response({},429,{'Retry-After':'6'})); await work;
+            expect(await transport.attempt(book('other'))).toEqual({kind:'rate-limit',retryAfterMs:119900});
+        } finally {vi.useRealTimers();}
+    });
+    it('still respects a late response after the caller times out', async () => {
+        vi.useFakeTimers();
+        try {
+            let finish!: (v: RequestUrlResponse)=>void;
+            const request = vi.fn(() => new Promise<RequestUrlResponse>(resolve=>{finish=resolve;}));
+            const transport = setup({timeoutMs:100,request});
+            const work = Promise.allSettled([transport.request(book('late'))]);
+            await vi.advanceTimersByTimeAsync(101);
+            expect((await work)[0]).toMatchObject({status:'rejected',reason:{code:'network'}});
+            finish(response({},429,{'Retry-After':'100'})); await vi.advanceTimersByTimeAsync(0);
+            await expect(transport.request(book('other'))).rejects.toMatchObject({code:'rate-limit',status:429,retryAfterMs:100000});
+            expect(request).toHaveBeenCalledOnce();
+        } finally {vi.useRealTimers();}
+    });
+    it('refuses excess local queue entries as busy, without inventing an upstream HTTP status', async () => {
+        vi.useFakeTimers();
+        try {
+            const request=vi.fn(async () => response({ok:true}));
+            const transport=setup({request});
+            const work=Promise.allSettled(Array.from({length:10},(_,i)=>transport.request(book(String(i)))));
+            await vi.advanceTimersByTimeAsync(6000);
+            const rows=await work;
+            expect(rows.some(row=>row.status==='rejected')).toBe(true);
+            expect(rows.some(row=>row.status==='fulfilled')).toBe(true);
+            for (const row of rows.filter(row=>row.status==='rejected'))
+                expect(row.reason).toMatchObject({code:'busy',status:undefined});
+            expect(request.mock.calls.length).toBe(rows.filter(row=>row.status==='fulfilled').length);
+        } finally {vi.useRealTimers();}
+    });
+    it('backs off for malformed headers and does not retry on an early timer wake', async () => {
+        let now = 0;
+        const sleep = vi.fn(async (ms: number) => {now += ms - 1;});
+        const request = vi.fn(async () => response({},429,{'Retry-After':'???'}));
+        const transport = setup({now:()=>now,sleep,request});
+        await expect(transport.request(book('test'))).rejects.toMatchObject({code:'rate-limit',status:429,retryAfterMs:1});
+        expect(sleep.mock.calls).toEqual([[500]]);expect(request).toHaveBeenCalledOnce();
+    });
     it('shares IGDB data capacity across endpoints, excluding OAuth and unrelated requests', async () => {
         let now = 0;
         const starts: number[] = [];
@@ -183,7 +279,7 @@ describe('metadata dispatch pacing', () => {
         const request = vi.fn(async () => response({}));
         const transport = setup({request, now: () => now, sleep: async () => {now += 6000;}});
         await transport.request(book('a'));
-        await expect(transport.request(book('b'))).rejects.toMatchObject({code:'rate-limit'});
+        await expect(transport.request(book('b'))).rejects.toMatchObject({code:'busy',status:undefined});
         const closing = setup({request, now: () => now, sleep: async () => {closing.dispose();}});
         await closing.request(book('c'));
         await expect(closing.request(book('d'))).rejects.toMatchObject({code:'disposed'});

@@ -158,7 +158,7 @@ export function createArtSources(app: App, providers: ReturnType<typeof createPr
                     } catch (error) {
                         // Avoid a second lookup when the queue is full or the provider has closed.
                         const code = (error as {code?: string} | null)?.code;
-                        if (code === 'rate-limit' || code === 'disposed') {
+                        if (code === 'busy' || code === 'rate-limit' || code === 'disposed') {
                             await lookup.verify();
                             lookup.check();
                             throw error;

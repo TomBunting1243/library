@@ -1,6 +1,6 @@
 import {describe, expect, it, vi} from 'vitest';
 import {bookUpdatePatch, searchQuery} from '../src/book-update';
-import {bookFacts, bookIdentity, bookMatches, matchWorkEdition, resolveBook, type BookRecord, type BookSource} from '../src/book-update-source';
+import {bookFacts, bookIdentity, bookUpdateError, bookMatches, matchWorkEdition, resolveBook, type BookRecord, type BookSource} from '../src/book-update-source';
 
 const edition: BookRecord = {key: '/books/OL102M', title: 'Sample', authors: ['Sample Writer'], pages: 245,
     publisher: 'Example, Sample Press', published: '2020', isbn13: '9781234567132'};
@@ -163,4 +163,11 @@ describe('book facts patch', () => {
         const fm = {Publisher: 'Keep', Pages: '100', Subtitle: 'Keep', 'Open Library Key': edition.key};
         expect(bookUpdatePatch(fm, {key: edition.key, title: 'Ignored', subtitle: '', pages: 0, isbn10: '0306406152'}).patch).toEqual({'ISBN 10':'0306406152'});
     });
+});
+
+it('distinguishes book-update admission pressure, remote cooldown and unrelated failures',()=>{
+    expect(bookUpdateError({provider:'openLibrary',code:'busy'})).toBe('Book lookup is busy. Try again in a moment.');
+    expect(bookUpdateError({provider:'openLibrary',code:'rate-limit',status:429,retryAfterMs:2000}))
+        .toBe('Open Library is rate limiting requests. Try again in 2 seconds.');
+    expect(bookUpdateError({provider:'openLibrary',code:'network'})).toBe('Couldn’t reach Open Library. Try again.');
 });

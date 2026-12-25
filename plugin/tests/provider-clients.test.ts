@@ -15,6 +15,16 @@ describe('typed provider clients',()=>{
         const f=fixture(()=>({}));
         expect(f.clients).not.toHaveProperty('omdb');expect(f.request).not.toHaveBeenCalled();
     });
+    it('coalesces same-work document and details reads, reuses the cache, and keeps edition identity distinct',async()=>{
+        const f=fixture(r=>({key:new URL(r.url).pathname.replace('.json',''),title:'Fixture'}));
+        const work='/works/OL1W', edition='/books/OL1M';
+        const [a,b]=await Promise.all([f.clients.openLibrary.details(work),f.clients.openLibrary.document(work)]);
+        expect(a).toEqual(b);expect(a).not.toBe(b);
+        expect((await f.clients.openLibrary.document(work)).key).toBe(work);
+        expect(f.request).toHaveBeenCalledOnce();
+        expect((await f.clients.openLibrary.document(edition)).key).toBe(edition);
+        expect(f.request).toHaveBeenCalledTimes(2);
+    });
     it('returns work and edition metadata without a credential or a second book provider',async()=>{
         const doc={key:'/works/OL1W',title:'Book',author_name:['Writer'],cover_edition_key:'OL2M',number_of_pages_median:205};
         const edition={key:'/books/OL2M',title:'Book',authors:[{name:'Writer'}],identifiers:{isbn_13:['9781234567890']}};

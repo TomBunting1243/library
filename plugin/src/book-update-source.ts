@@ -1,3 +1,4 @@
+import {bookPressureMessage} from './providers/book-pressure';
 import {isbnKey, oneIsbn} from '../vendor/add-media/bookIdentifiers.js';
 import {canonicalOpenLibraryKey} from './book-provider-identities';
 import type {Providers} from './providers';
@@ -13,7 +14,7 @@ const workKey = /^\/works\/OL\d+W$/u, editionKey = /^\/books\/OL\d+M$/u;
 const conflict = 'The ISBN and Open Library record don’t match. Check the book’s properties.';
 const unclear = 'Open Library couldn’t verify this edition. Check the ISBN or choose another result.';
 class MatchError extends Error {}
-export const bookUpdateError = (error: unknown): string => error instanceof MatchError ? error.message : 'Couldn’t reach Open Library. Try again.';
+export const bookUpdateError = (error: unknown): string => error instanceof MatchError ? error.message : bookPressureMessage(error) ?? 'Couldn’t reach Open Library. Try again.';
 const clean = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 const names = (values: unknown) => Array.isArray(values) ? values.map(clean).filter(Boolean) : [];
 const compact = (isbn: string) => isbn.replace(/[- ]/gu, '').toUpperCase();

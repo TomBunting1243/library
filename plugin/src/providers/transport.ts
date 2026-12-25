@@ -5,7 +5,7 @@ import type {ProviderCache} from './cache';
 import type {Json} from './types';
 export type ProviderName = 'tmdb' | 'igdb' | 'openLibrary' | 'readwise';
 export class ProviderError extends Error {
-    constructor(public readonly provider: ProviderName, public readonly code: 'credentials' | 'network' | 'http' | 'rate-limit' | 'payload' | 'input' | 'disposed', public readonly status?: number) {super(`Library: ${provider} ${code}${status === undefined ? '' : ' (HTTP ' + status + ')'}`); this.name = 'ProviderError';}
+    constructor(public readonly provider: ProviderName, public readonly code: 'credentials' | 'network' | 'http' | 'rate-limit' | 'busy' | 'payload' | 'input' | 'disposed', public readonly status?: number, public readonly retryAfterMs?: number) {super(`Library: ${provider} ${code}${status === undefined ? '' : ' (HTTP ' + status + ')'}`); this.name = 'ProviderError';}
 }
 export interface TransportOptions {request?: (request: RequestUrlParam) => Promise<RequestUrlResponse>; cache?: ProviderCache; cacheMinutes: () => number; now?: () => number; sleep?: (ms: number) => Promise<void>; hash?: (text: string) => Promise<string>; maxRetries?: number; maxRetryDelayMs?: number; timeoutMs?: number;}
 export interface ProviderRequest {validate?:(value:Json)=>void;onCacheHit?:()=>void;provider: ProviderName; identity: string; url: string; method?: 'GET' | 'POST' | 'PATCH'; headers?: Record<string, string>; body?: string; secrets?: string[]; cache?: boolean; tokenResponse?: boolean;}
@@ -27,6 +27,13 @@ export function retryDelay(headers: Record<string, string>, attempt: number, now
     const seconds = raw === undefined || raw.trim() === '' ? NaN : Number(raw), date = raw !== undefined && /^[A-Za-z]{3,9}[,\s]/u.test(raw.trim()) ? Date.parse(raw) : NaN;
     const delay = Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : Number.isFinite(date) ? Math.max(0, date - now) : 500 * 2 ** attempt;
     return Math.min(maximum, delay);
+}
+/** A server deadline is not the interactive retry budget. Never schedule a very long timer. */
+function bookRetryAfter(headers: Record<string, string>, now: number, attempt: number): number {
+    const raw = Object.entries(headers).find(([k]) => k.toLowerCase() === 'retry-after')?.[1]?.trim() ?? '';
+    if (/^\d+(?:\.\d+)?$/u.test(raw)) return Math.min(Number.MAX_SAFE_INTEGER, Math.ceil(Number(raw) * 1000));
+    const date = /^[A-Za-z]{3,9}[,\s]/u.test(raw) ? Date.parse(raw) : NaN;
+    return Number.isFinite(date) ? Math.max(0, date - now) : 500 * 2 ** attempt;
 }
 const origins: Partial<Record<ProviderName, readonly string[]>> = {tmdb: ['https://api.themoviedb.org'], igdb: ['https://api.igdb.com','https://id.twitch.tv'], openLibrary: ['https://openlibrary.org']};
 export class ProviderTransport {
@@ -54,26 +61,43 @@ export class ProviderTransport {
     private readonly books = {tail: Promise.resolve(), waiting: 0, next: 0, open: 0, interval: 1000, limit: 8};
     private readonly games = {tail: Promise.resolve(), waiting: 0, next: 0, open: 0, interval: 250, limit: 8};
 
+    private bookNotBefore = 0;
+    private clock(): number {return this.options.now && this.options.sleep ? this.now() : performance.now();}
+    private bookWait(): number {return Math.max(0, this.bookNotBefore - this.clock());}
+    private checkBookCooldown(provider: ProviderName): void {
+        const wait = provider === 'openLibrary' ? this.bookWait() : 0;
+        if (wait > 0) throw new ProviderError(provider, 'rate-limit', 429, wait);
+    }
+
     /** Serialize starts so four list workers can share a lane with interactive reads. */
-    private async dispatch(provider: ProviderName, params: RequestUrlParam): Promise<RequestUrlResponse> {
+    private async dispatch(provider: ProviderName, params: RequestUrlParam, attempt = 0): Promise<RequestUrlResponse> {
         const lane = provider === 'openLibrary' ? this.books
             : provider === 'igdb' && new URL(params.url).origin === 'https://api.igdb.com' ? this.games : undefined;
         const start = () => new Promise<RequestUrlResponse>((resolve, reject) => {
-            const fail = () => reject(new ProviderError(provider, this.disposed ? 'disposed' : 'network'));
+            const fail = (error?: unknown) => reject(!this.disposed && provider === 'openLibrary' && error instanceof ProviderError && error.provider === provider
+                && (error.code === 'rate-limit' || error.code === 'busy') ? error : new ProviderError(provider, this.disposed ? 'disposed' : 'network'));
             let expired = false;
             const timer = window.setTimeout(() => {expired = true; fail();}, this.timeout);
             // A caller timeout cannot abort requestUrl. Keep its slot until the actual request settles.
             const send = async () => {
                 if (lane) lane.open++;
                 try {
-                    if (this.options.request) return await this.options.request(params);
-                    if (provider !== 'openLibrary') return await readRequestUrl(params);
-                    // The desktop bridge starts another physical GET. Reuse our open slot,
-                    // but queue its start and refuse it if the original caller timed out.
-                    return await readRequestUrl(params, fallback => this.paced(provider, this.books, () => {
-                        if (expired) throw new ProviderError(provider, 'network');
-                        return fallback();
-                    }, true));
+                    let response: RequestUrlResponse;
+                    if (this.options.request) response = await this.options.request(params);
+                    else if (provider !== 'openLibrary') response = await readRequestUrl(params);
+                    else {
+                        // The desktop bridge starts another physical GET in the original slot.
+                        response = await readRequestUrl(params, fallback => this.paced(provider, this.books, () => {
+                            if (expired) throw new ProviderError(provider, 'network');
+                            return fallback();
+                        }, true));
+                    }
+                    // Even a late 429 (after the caller timeout) applies to future physical reads.
+                    if (!this.disposed && provider === 'openLibrary' && response.status === 429) {
+                        const delay = bookRetryAfter(response.headers ?? {}, this.now(), attempt);
+                        this.bookNotBefore = Math.max(this.bookNotBefore, this.clock() + delay);
+                    }
+                    return response;
                 }
                 finally {
                     if (lane) lane.open--;
@@ -91,9 +115,10 @@ export class ProviderTransport {
         return this.paced(provider, lane, start);
     }
     private async paced(provider: ProviderName, lane: typeof this.books, start: () => Promise<RequestUrlResponse>, ownsSlot = false): Promise<RequestUrlResponse> {
-        const clock = this.options.now && this.options.sleep ? this.now : () => performance.now();
-        const maxWait = 5000, deadline = clock() + maxWait;
-        if (lane.waiting >= maxWait / lane.interval) throw new ProviderError(provider, 'rate-limit');
+        this.checkBookCooldown(provider);
+        const busy = () => new ProviderError(provider, provider === 'openLibrary' ? 'busy' : 'rate-limit');
+        const maxWait = 5000, deadline = this.clock() + maxWait;
+        if (lane.waiting >= maxWait / lane.interval) throw busy();
         const previous = lane.tail;
         let release!: () => void;
         lane.tail = new Promise<void>(resolve => {release = resolve;});
@@ -103,7 +128,8 @@ export class ProviderTransport {
             this.check(provider);
             // Recheck after early timer wakes. Never spin on a broken clock or dispatch a stale backlog.
             for (let wake = 0; wake < 3; wake++) {
-                const now = clock();
+                this.checkBookCooldown(provider);
+                const now = this.clock();
                 if (now > deadline || lane.next > deadline) break;
                 if (now >= lane.next) {
                     if (!ownsSlot && lane.open >= lane.limit) break;
@@ -114,7 +140,7 @@ export class ProviderTransport {
                 catch {throw new ProviderError(provider, 'network');}
                 this.check(provider);
             }
-            throw new ProviderError(provider, 'rate-limit');
+            throw busy();
         } finally {
             lane.waiting--;
             release();
@@ -154,8 +180,14 @@ export class ProviderTransport {
         }
         for (let attempt = 0; attempt <= this.retries; attempt++) {
             this.check(input.provider);
-            const response = await this.dispatch(input.provider, {url: input.url, method: input.method ?? 'GET', headers: input.headers, body: input.body, throw: false});
+            const response = await this.dispatch(input.provider, {url: input.url, method: input.method ?? 'GET', headers: input.headers, body: input.body, throw: false}, attempt);
             this.check(input.provider);
+            if (response.status === 429 && input.provider === 'openLibrary') {
+                const wait = this.bookWait();
+                if (attempt === this.retries || wait > this.maxDelay) throw new ProviderError(input.provider, 'rate-limit', 429, wait);
+                if (wait > 0) await this.sleep(Math.ceil(wait));
+                continue;
+            }
             if (response.status === 429) {if (attempt === this.retries) throw new ProviderError(input.provider,'rate-limit',429); await this.sleep(retryDelay(response.headers ?? {},attempt,this.now(),this.maxDelay)); continue;}
             if (response.status < 200 || response.status >= 300) throw new ProviderError(input.provider,'http',response.status);
             let payload: Json;
@@ -173,9 +205,16 @@ export class ProviderTransport {
         this.check(input.provider);
         let url: URL; try {url = new URL(input.url);} catch {throw new ProviderError(input.provider,'input');}
         if (!this.acceptsOrigin(input.provider, url) || url.username || url.password || url.hash) throw new ProviderError(input.provider,'input');
-        const response = await this.dispatch(input.provider, {url: input.url, method: 'GET', headers: input.headers, throw: false});
+        let response: RequestUrlResponse;
+        try { response = await this.dispatch(input.provider, {url: input.url, method: 'GET', headers: input.headers, throw: false}); }
+        catch (error) {
+            if (input.provider === 'openLibrary' && error instanceof ProviderError && error.code === 'rate-limit' && error.status === 429)
+                return {kind: 'rate-limit', retryAfterMs: error.retryAfterMs ?? null};
+            throw error;
+        }
         this.check(input.provider);
         if (response.status === 429) {
+            if (input.provider === 'openLibrary') return {kind: 'rate-limit', retryAfterMs: this.bookWait()};
             const raw = Object.entries(response.headers ?? {}).find(([key]) => key.toLowerCase() === 'retry-after')?.[1]?.trim() ?? '';
             const seconds = raw === '' ? NaN : Number(raw), date = /^[A-Za-z]{3,9}[,\s]/u.test(raw) ? Date.parse(raw) : NaN;
             const wait = Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : Number.isFinite(date) ? Math.max(0, date - this.now()) : NaN;

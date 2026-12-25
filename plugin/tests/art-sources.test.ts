@@ -55,6 +55,12 @@ describe('note art sources', () => {
             'https://openlibrary.org' + key + '.json', 'https://openlibrary.org/search.json',
         ]);
     });
+    it('does not launch a secondary cover search after a 429', async () => {
+        request.mockResolvedValue({status:429,headers:{'Retry-After':'60'}});
+        const f=fixture({'Open Library Key':'/works/OL12W',Title:'Book'});
+        await expect(f.load('book')).rejects.toMatchObject({provider:'openLibrary',code:'rate-limit',status:429,retryAfterMs:60000});
+        expect(request).toHaveBeenCalledOnce();
+    });
     it('falls back to a title/author search when only a Google ID is present', async () => {
         request.mockResolvedValue({status: 200, json: {docs: [{cover_i: 9}, {cover_i: 9}, {cover_i: 10}]}});
         const f = fixture({'Google Books ID': 'legacy', Title: 'Book & title', Author: 'Author'});

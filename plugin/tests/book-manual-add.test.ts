@@ -1,3 +1,4 @@
+import {createProviders, MemoryProviderCache} from '../src/providers';
 import {bindTestProviders} from './add-provider-fixture';
 import {afterEach, expect, it, vi} from 'vitest';
 import * as obsidian from 'obsidian';
@@ -263,4 +264,69 @@ it('stops at a missing Goodreads-derived ISBN without searching for a title or o
     f.button(offline)!.click();
     expect(f.title().value).toBe('');
     expect(f.writes).toEqual([]);
+});
+
+
+it.each([
+    [{code:'rate-limit',status:429,retryAfterMs:120000}, 'Open Library is rate limiting requests. Try again in 2 minutes.'],
+    [{code:'busy'}, 'Book lookup is busy. Try again in a moment.'],
+] as const)('keeps the typed Add Book query and Retry action when the lookup reports %j', async (error, message) => {
+    const f=fixture();
+    f.openLibrary.mockRejectedValueOnce(Object.assign(new Error('redacted'),{provider:'openLibrary',...error}));
+    await f.open(); f.type('Cloud fixture');
+    await f.state(message);
+    expect(document.querySelector<HTMLInputElement>('.jp-sheet .jp-input')?.value).toBe('Cloud fixture');
+    expect(f.google).not.toHaveBeenCalled();expect(f.openLibrary).toHaveBeenCalledOnce();expect(f.writes).toEqual([]);
+    f.button('Try again')!.click();
+    await f.state('No books match');
+    expect(f.openLibrary).toHaveBeenCalledTimes(2);expect(f.writes).toEqual([]);
+});
+
+it('reports an exact-link cooldown instead of calling a rate-limited work a missing book', async () => {
+    const f=fixture();
+    f.documentLookup.mockRejectedValue(Object.assign(new Error(), {provider:'openLibrary', code:'rate-limit',status:429,retryAfterMs:120000}));
+    await pasteBook(f,pastedWork);
+    await vi.waitFor(()=>expect(document.body.textContent).toContain('Open Library is rate limiting requests.'));
+    expect(f.documentLookup).toHaveBeenCalledOnce();expect(f.openLibrary).not.toHaveBeenCalled();expect(f.writes).toEqual([]);
+});
+
+it('retries a real Add Book search only after the shared provider deadline, without losing the query', async () => {
+    const f = fixture();
+    let now = 0;
+    const request = vi.fn().mockResolvedValueOnce({status:429,headers:{'Retry-After':'60'}})
+        .mockResolvedValueOnce({status:200,json:{numFound:0,start:0,docs:[]}});
+    const providers = createProviders({get:()=>null}, () => ({cacheMinutes:{metadata:1}}), {
+        now:()=>now,sleep:async ms=>{now+=ms;},request,cache:new MemoryProviderCache(),hash:async text=>text,
+    });
+    f.openLibrary.mockImplementation(providers.openLibrary.search);
+    try {
+        await f.open(); f.type('Cloud fixture');
+        const message='Open Library is rate limiting requests. Try again in 1 minute.';
+        await f.state(message);
+        expect(request).toHaveBeenCalledOnce();
+        f.button('Try again')!.click();
+        await vi.waitFor(()=>expect(f.openLibrary).toHaveBeenCalledTimes(2));
+        await f.state(message);
+        expect(request).toHaveBeenCalledOnce();
+        expect(document.querySelector<HTMLInputElement>('.jp-sheet .jp-input')?.value).toBe('Cloud fixture');
+        now=60000;
+        f.button('Try again')!.click(); await f.state('No books match');
+        expect(request).toHaveBeenCalledTimes(2);
+        expect(f.google).not.toHaveBeenCalled();expect(f.writes).toEqual([]);
+    } finally {providers.dispose();}
+});
+
+it.each([
+    [{code:'rate-limit',status:429,retryAfterMs:120000}, 'Open Library is rate limiting requests. Try again in 2 minutes.'],
+    [{code:'busy'}, 'Book lookup is busy. Try again in a moment.'],
+] as const)('reports pressure while searching a title-only pasted Goodreads link (%j)', async (error, message) => {
+    const f = fixture();
+    f.requestUrl.mockResolvedValue({text:'<title>The Clockwork Comet | Goodreads</title>'});
+    f.openLibrary.mockRejectedValue(Object.assign(new Error(),{provider:'openLibrary',...error}));
+    await pasteBook(f,'https://www.goodreads.com/book/show/810909');
+    await vi.waitFor(()=>expect(document.body.textContent).toContain(message));
+    expect(document.body.textContent).not.toContain("Couldn't find that book");
+    expect(f.openLibrary).toHaveBeenCalledOnce();
+    expect(f.openLibrary.mock.calls[0][0]).toBe('The Clockwork Comet');
+    expect(f.isbnLookup).not.toHaveBeenCalled();expect(f.google).not.toHaveBeenCalled();expect(f.writes).toEqual([]);
 });
