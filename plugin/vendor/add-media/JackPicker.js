@@ -202,6 +202,18 @@ function JackPicker() {
         if (aside) root.addClass("has-preview");
         const foot = root.createDiv({ cls: "jp-foot" });
         const summary = foot.createDiv({ cls: "jp-summary" });
+        let savedCountLink = null, savedCountText = "", savedCountEntries = [];
+        const savedCount = () => {
+            const footer = config.footer || {};
+            const added = footer.added?.() || [];
+            return {added, label: added.length ? footer.countText?.() || `${added.length} added` : ""};
+        };
+        const savedReceiptTarget = () => {
+            if (destroyed || !savedCountLink?.isConnected || savedCountLink.parentElement !== summary
+                || savedCountLink.closest("[hidden],[inert]")) return;
+            const {added, label} = savedCount();
+            if (added.length && label === savedCountText && added.length === savedCountEntries.length) return savedCountLink;
+        };
         const actions = foot.createDiv({ cls: "jp-actions" });
         let primary = null;
         let secondary = null;
@@ -1163,7 +1175,20 @@ function JackPicker() {
         const renderFooter = ({ submitting = false } = {}) => {
             const footer = config.footer || {};
             foot.classList.toggle("is-post-save-idle", Boolean(footer.postSaveIdle?.()));
-            summary.empty();
+            // The saved-count button owns its short visual confirmation. Routine
+            // search/layout redraws must not destroy it, cancel its animation or
+            // leave the menu pointing at entries from an earlier render.
+            const {added, label} = savedCount();
+            if (!added.length || savedCountLink?.parentElement !== summary || label !== savedCountText || added.length !== savedCountEntries.length) {
+                savedCountLink?.remove();
+                savedCountLink = null;
+            }
+            savedCountText = label;
+            savedCountEntries = added;
+            for (const child of [...summary.childNodes]) if (child !== savedCountLink) child.remove();
+            const beforeCount = el => {
+                if (savedCountLink) summary.insertBefore(el, savedCountLink);
+            };
             const text = footer.summary?.() || "";
             const checked = config.checkedPreview?.();
             if (text && checked && detail && config.preview && !aside?.offsetWidth && !(config.compact && footer.isBatch?.())) {
@@ -1171,13 +1196,15 @@ function JackPicker() {
                 show.createSpan({text});
                 icon(show.createSpan({attr: {"aria-hidden":"true"}}), "chevron-right");
                 show.addEventListener("click", () => { if (show.isConnected && config.checkedPreview?.() === checked) peek(checked); });
-            } else if (text) summary.createSpan({ text });
-            const added = footer.added?.() || [];
-            if (added.length) {
-                const link = summary.createEl("button", { cls: "jp-link", text: footer.countText?.() || `${added.length} added`, attr: { type: "button" } });
+                beforeCount(show);
+            } else if (text) beforeCount(summary.createSpan({ text }));
+            if (added.length && !savedCountLink) {
+                const link = summary.createEl("button", { cls: "jp-link", text: label, attr: { type: "button" } });
+                savedCountLink = link;
                 link.addEventListener("click", () => {
+                    if (savedReceiptTarget() !== link) return;
                     const menu = new Menu();
-                    added.forEach((entry) => menu.addItem((item) => item.setTitle(entry.title).setIcon("file-text").onClick(entry.onOpen)));
+                    savedCountEntries.forEach((entry) => menu.addItem((item) => item.setTitle(entry.title).setIcon("file-text").onClick(entry.onOpen)));
                     const rect = link.getBoundingClientRect();
                     menu.showAtPosition({ x: rect.left, y: rect.top - 8 }, doc);
                 });
@@ -1580,6 +1607,7 @@ function JackPicker() {
             refresh() { compute({ keepScroll: true }); },
             invalidateStatus() { state.prepared = null; },
             refreshFooter: renderFooter,
+            savedReceiptTarget,
             dismissSuggestions,
             changeLayout,
             refreshPreview, layoutPreview,
@@ -1910,6 +1938,18 @@ function JackPicker() {
                     const root = this.step?.root || picker;
                     if (this.modalEl.contains(root) && !root.hidden) return root.querySelector(":scope > .jp-foot");
                 }
+            }
+
+            savedReceiptTarget(files) {
+                const picker = this.picker;
+                const root = picker?.root;
+                if (this.retired || this.step || !this.modalEl.isConnected || !root?.isConnected
+                    || !this.modalEl.contains(root) || root.closest("[hidden],[inert]")
+                    || !files.every(file => this.added.includes(file))) return;
+                const current = picker.savedReceiptTarget?.();
+                if (current) return current;
+                picker.refreshFooter();
+                return picker.savedReceiptTarget?.();
             }
 
             placeReceipts() {

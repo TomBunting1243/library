@@ -563,9 +563,12 @@ ${crew || "No production data available."}
         if (await scoped.findSeries(show.id, filePath, legacyFilePath)) {
             throw new Error(`Library: a matching TV series appeared during import · ${filePath}`);
         }
-        return await writer.create(filePath, draft);
+        const file = await writer.create(filePath, draft);
+        created++;
+        return file;
     }
 
+    let created = 0;
     const files = [];
     try {
         // Validate every consent before the first scoped Completed write.
@@ -586,7 +589,8 @@ ${crew || "No production data available."}
         }
         await writer.verifyCommit();
         if (options.suppressOpen === false && files.length) await app.workspace.getUnpinnedLeaf().openFile(files[files.length - 1]);
-        return { files, failures: [], undo: writer.undo };
+        return { files, failures: [], undo: writer.undo, savedKind: created === files.length ? "add" :
+            completions && files.every(file => writer.changedTitle?.(file)) ? "log" : undefined };
     } catch (error) {
         let message = error?.message || String(error);
         try { await writer.rollback(); }

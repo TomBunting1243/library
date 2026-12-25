@@ -1,3 +1,4 @@
+import {logPulseFor} from './log-saved-pulse';
 import {watchFeedback, watchUnconfirmed} from './watch-feedback';
 import {initialFinishDate} from './finish-date-default';
 import {ButtonComponent, type App, type DropdownComponent, type TFile} from 'obsidian';
@@ -229,7 +230,7 @@ export async function openMovieFolderLogSheet(app: App, file: TFile, scope: Movi
                 focus?.(false);
                 this.phase = 'saved';
                 const label = `${title} ${session.rewatch ? 'rewatched' : 'watched'}${submitted.rating ? ' · ' + submitted.rating.replace('-', '−') : ''}`;
-                try {if (alive()) undoToast(label, undo, 'Undo', {active: alive});}
+                try {if (alive()) logPulseFor(this.modalEl.ownerDocument)(undoToast(label, undo, 'Undo', {active: alive}));}
                 catch (error) {
                     reportError('runtime', error);
                     if (!this.closed) {

@@ -1,3 +1,4 @@
+import {logPulseFor, type LogPulse} from './log-saved-pulse';
 import {reconcileMarkdownGrade} from './markdown-grade';
 import {TvLogFeedback} from './undo-feedback';
 import type {App, TFile} from 'obsidian';
@@ -81,7 +82,7 @@ export function episodeUnwatchedPatch(fm: Record<string, unknown>): ProductionPa
 }
 
 /** Save uses the current grant. Undo and recovery keep only the original acknowledged note images. */
-export async function writeTvLog(app: App, capture: TvLogWriteCapture, items: readonly TvLogPatch[], label: string, viewActive = () => true, review?: WatchOrigin) {
+export async function writeTvLog(app: App, capture: TvLogWriteCapture, items: readonly TvLogPatch[], label: string, viewActive = () => true, review?: WatchOrigin, logged?: LogPulse) {
     const targets = new Set<TFile>();
     const steps: Step[] = items.flatMap(({note, patch, legacyGrade}) => {
         if (!capture.owns(note) || targets.has(note.file)) throw changed(note.path);
@@ -115,12 +116,13 @@ export async function writeTvLog(app: App, capture: TvLogWriteCapture, items: re
         if (legacyGrade) after = replaceLegacyEpisodeGrade(after, legacyGrade.episode, legacyGrade.grade);
         return note.before === after ? [] : [{note, after}];
     });
-    return publish(app, capture, steps, label, viewActive, review);
+    return publish(app, capture, steps, label, viewActive, review, undefined, logged);
 }
 
 /** An existing episode owns its prose, otherwise it stays in the selected guide.
  * Only the captured guide can supply or retire a matching inline review. */
 export async function writeTvReview(app: App, capture: TvLogCapture, n: number, value: SeasonReviewValue, label: string) {
+    const logged = logPulseFor();
     const {season, target} = capture, episode = capture.episodes.find(ep => ep.n === n);
     const note = episode?.note ? capture.episodeNote(episode.note) : undefined;
     if (!episode || (episode.note && !note) || (target !== season && target !== note)) throw changed(target.path);
@@ -138,11 +140,11 @@ export async function writeTvReview(app: App, capture: TvLogCapture, n: number, 
     if (steps.some(step => !capture.owns(step.note) || step.note.before.includes('\uFFFD'))) throw changed(target.path);
     // Only this ordered pair can retire a review's sole copy. A grouped Grade edit has independent fields.
     const transfer = steps.length === 2 ? {episode: steps[0], guide: steps[1]} : undefined;
-    return publish(app, capture, steps, label, capture.active, undefined, transfer);
+    return publish(app, capture, steps, label, capture.active, undefined, transfer, !episode.watched ? logged : undefined);
 }
 
 async function publish(app: App, capture: TvLogWriteCapture, steps: Step[], label: string, viewActive: () => boolean,
-    review?: WatchOrigin, transfer?: ReviewTransfer) {
+    review?: WatchOrigin, transfer?: ReviewTransfer, logged?: LogPulse) {
     const remaining = new Set<Step>(), generation = Symbol();
     let guideGeneration = transfer && generations.get(transfer.guide.note.file);
     let uncertainGuide = false, pendingGuideRestore = false;
@@ -436,7 +438,11 @@ async function publish(app: App, capture: TvLogWriteCapture, steps: Step[], labe
             check();
         };
         const open = () => {check(); return review.open(check, verifyWatch);};
-        showToast(label, [{text: 'Undo', run: undo, done: 'Undone'}, {text: review.text, run: open}], {active: capture.active});
-    } else if (remaining.size) undoToast(label, undo, 'Undo', {active: capture.active});
+        const receipt = showToast(label, [{text: 'Undo', run: undo, done: 'Undone'}, {text: review.text, run: open}], {active: capture.active});
+        logged?.(receipt);
+    } else if (remaining.size) {
+        const receipt = undoToast(label, undo, 'Undo', {active: capture.active});
+        logged?.(receipt);
+    }
     return undo;
 }

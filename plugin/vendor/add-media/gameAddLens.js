@@ -258,7 +258,7 @@ async function gameAddLens(tp, options = {}, openScopedCreation) {
             const online = manualAvailable && !remote.manual;
             if (online) onlineAdds += 1;
             services.queue.enqueue({
-                ...job, addedTo: sheet, searchRows: [remote], run: async () => {
+                ...job, addedTo: sheet, expectedSaves: 1, savedKind: scopedStart ? undefined : "add", searchRows: [remote], run: async () => {
                     scope.check();
                     const result = await create(scope, scope.check);
                     if (scopedStart) startCreated = result.start;

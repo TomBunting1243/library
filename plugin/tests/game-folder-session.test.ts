@@ -1,3 +1,4 @@
+import * as feedback from '../src/save-feedback';
 import {bindWishlist} from '../src/wishlist';
 import {bindFinishDateDefault} from '../src/finish-date-default';
 import {discardDraft} from './discard-draft';
@@ -526,7 +527,10 @@ describe('Finish this playthrough within the scoped Game session sheet', () => {
 
     it('reopens the real Add, Start and Log bytes, finishes only on confirmation and offers one exact Undo', async () => {
         const f = fixture();
+        const pulse = vi.spyOn(feedback, 'pulseSavedReceipt');
         const {file} = await f.addAndStart();
+        expect(pulse.mock.calls.map(([target, kind]) => [target.ownerDocument, kind])).toEqual([[document, 'log']]); // Add handed off to Start; not two celebrations.
+        pulse.mockClear();
         const run = () => f.bridge().playInFolder(file, f.scope(), 'session');
         const session = run();
         await log('2026-11-28', '1.25', 'Scattered keys');
@@ -535,6 +539,7 @@ describe('Finish this playthrough within the scoped Game session sheet', () => {
         await log('2026-11-26', '0.75', 'An earlier visit');
         await backdated;
         const before = f.texts.get(path)!;
+        expect(pulse.mock.calls.map(([target, kind]) => [target.ownerDocument, kind])).toEqual([[document, 'log'], [document, 'log']]);
         const changes = recentChanges().length, writes = f.writes.length;
         const pending = run();
         const action = await chooseFinish();
@@ -559,6 +564,7 @@ describe('Finish this playthrough within the scoped Game session sheet', () => {
         save.click();
         expect(await pending).toBeTypeOf('function');
         expect(f.writes).toHaveLength(writes + 1);
+        expect(pulse).toHaveBeenCalledTimes(3);
         expect(recentChanges()).toHaveLength(changes + 1);
         expect(recentChanges()[0].label).toBe('Signal · Playthrough finished');
         const completed = f.texts.get(path)!;
@@ -1059,6 +1065,7 @@ describe.each([...modes, 'finish'] as const)('%s publication and exact recovery'
         });
 
     it('never overwrites a newer edit at rollback and reports partial publication', async () => {
+        const pulse = vi.spyOn(feedback, 'pulseSavedReceipt');
         const f = fixture(), file = f.addFile(before), process = f.raw.vault.process;
         vi.spyOn(f.raw.vault, 'process').mockImplementationOnce(async (target, transform) => {
             const result = await process(target, transform);
@@ -1073,6 +1080,7 @@ describe.each([...modes, 'finish'] as const)('%s publication and exact recovery'
         await expect(pending).rejects.toMatchObject({hasPartialWrites: true});
         expect(f.writes.map(write => write.content)).toEqual([after]);
         expect(f.texts.get(path)).toBe(after + ' Handwritten');
+        expect(pulse).not.toHaveBeenCalled();
         expect(recentChanges()).toEqual([]);
     });
 

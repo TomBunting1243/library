@@ -576,7 +576,8 @@ async function replaceExistingMovie(host, file, payload, options) {
         }
         throw error;
     }
-    return {files: [file], undo: () => restore("undo")};
+    return {files: [file], undo: () => restore("undo"),
+        savedKind: payload.status === "Completed" && movie.before !== movie.after ? "log" : undefined};
 }
 
 // Each picker keeps its own host, including callbacks used after another picker opens.

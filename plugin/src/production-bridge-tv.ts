@@ -1,3 +1,4 @@
+import {logPulseFor, type LogPulse} from './log-saved-pulse';
 import {writeTitleGrade} from './title-grade-write';
 import {reconcileMarkdownGrade} from './markdown-grade';
 import {TvLogFeedback} from './undo-feedback';
@@ -297,7 +298,7 @@ export class TvProductionBridge implements ProductionBridge {
     }
 
 
-    private async completeShow(file: TFile, patch: ProductionPatch, review: string, grade: string, show = this.captureGradeChoice(file, 'tv-show'), showDraft = false): Promise<unknown> {
+    private async completeShow(file: TFile, patch: ProductionPatch, review: string, grade: string, show = this.captureGradeChoice(file, 'tv-show'), showDraft = false, logged?: LogPulse): Promise<unknown> {
         show.check();
         const fmOf = (season: TFile) => this.fm(season), seasons = [...this.deps.seasonsOf(file)], today = tvToday();
         const completing = new Set(seasonsToComplete(seasons, fmOf, today));
@@ -320,7 +321,7 @@ export class TvProductionBridge implements ProductionBridge {
             // Earlier writes changed their own fields, but all original handles must still be present.
             for (const choice of checks.values()) choice.checkHandle();
             check(target, splitMediaFrontmatter(current).fm);
-        }).catch(gradeSaveFailure);
+        }, logged).catch(gradeSaveFailure);
     }
     /** A Completed season with no grade (skipped, or finished on Plex): its one sheet. */
     private async finishSeason(season: TFile): Promise<unknown> {
@@ -353,11 +354,12 @@ export class TvProductionBridge implements ProductionBridge {
                 title: MARK_FINISHED, itemTitle: this.title(file).replace(/\s*\(\d{4}\)$/u, ''), subtitle: [stringValue(fm.Network ?? ''), fm['Total Seasons'] ? `${stringValue(fm['Total Seasons'])} ${Number(fm['Total Seasons']) === 1 ? 'season' : 'seasons'}` : ''].filter(Boolean).join(' · '), image: tvDateImage(app, file, null),
                 year: stringValue(fm['First Aired'] ?? '').slice(0, 4), required: false, withReview: true, date: initialDate, release: releaseDate, grade: initialGrade, primary: MARK_FINISHED,
                 save: async ({grade, date, review}) => {
+                    const logged = logPulseFor();
                     const patch: ProductionPatch = {...statusPatch(fm, 'Completed'), 'Date Completed': date, ...(grade ? {Rating: grade} : {})};
-                    if (kind === 'tv-show') {show = () => this.completeShow(file, patch, review, grade, original, review !== '' || grade !== initialGrade || date !== initialDate); return;}
+                    if (kind === 'tv-show') {show = () => this.completeShow(file, patch, review, grade, original, review !== '' || grade !== initialGrade || date !== initialDate, logged); return;}
                     validateSeason(this.fm(file));
                     resolve(await edits.editWithReview(file, patch, review, `${this.title(file)} → Finished${grade ? ' · ' + grade.replace('-', '−') : ''}`,
-                        [], undefined, (_, current) => validateSeason(splitMediaFrontmatter(current).fm)).catch(gradeSaveFailure));
+                        [], undefined, (_, current) => validateSeason(splitMediaFrontmatter(current).fm), logged).catch(gradeSaveFailure));
                 },
                 saved: () => {if (show) resolve(show());},
                 cancel: () => resolve(undefined),
@@ -406,16 +408,17 @@ export class TvProductionBridge implements ProductionBridge {
         const show = season && this.deps.showOf(season);
         const proof = show && season && this.pinEpisodeWatch(show, season, shown);
         return async (on: boolean) => {
+            const logged = on ? logPulseFor() : undefined;
             check();
             if (file !== (note ?? season) || !proof || !current() || !proof.live()) throw changedEpisode();
             const scope = await this.logCapture(file, note ? 'tv-episode' : 'tv-season');
             if (!scope) throw changedEpisode();
             check(scope.target.fm);
-            return this.writeEpisodeWatch(scope, n, on, current, proof);
+            return this.writeEpisodeWatch(scope, n, on, current, proof, logged);
         };
     }
 
-    private writeEpisodeWatch(scope: TvLogCapture, n: number, on: boolean, current?: () => boolean, rendered?: WatchProof) {
+    private writeEpisodeWatch(scope: TvLogCapture, n: number, on: boolean, current?: () => boolean, rendered?: WatchProof, logged?: LogPulse) {
         const episode = scope.episodes.find(ep => ep.n === n);
         if (!episode || on === episode.watched) throw changedEpisode();
         const owner = episode.note ? scope.episodeNote(episode.note) : scope.season;
@@ -440,7 +443,7 @@ export class TvProductionBridge implements ProductionBridge {
             ? on ? this.episodeWatchedPatch(owner.fm, date) : episodeUnwatchedPatch(owner.fm)
             : {['ep-' + n + '-watched']: on ? date : undefined};
         const title = episode.note ? stringValue(owner.fm.Title ?? episode.note.basename) : `S${scope.seasonNumber} E${n}`;
-        return writeTvLog(this.deps.app, scope, [{note: owner, patch}], title + (on ? ' watched' : ' unwatched'), scope.active, {current: live});
+        return writeTvLog(this.deps.app, scope, [{note: owner, patch}], title + (on ? ' watched' : ' unwatched'), scope.active, {current: live}, on ? logged : undefined);
     }
 
     actions(preview: HeaderActions, viewFile?: TFile): HeaderActions & Pick<EpisodeActions, 'rowField'> & Required<Pick<HeaderActions, 'favorite'>> {
@@ -568,6 +571,7 @@ export class TvProductionBridge implements ProductionBridge {
             };
             const check = () => checkSource();
             const run = async () => {
+                const logged = watch ? logPulseFor() : undefined;
                 if (!current() || !season) throw changed();
                 check();
                 const onSeason = file === season;
@@ -644,7 +648,7 @@ export class TvProductionBridge implements ProductionBridge {
                                     || saved.title !== episode.title || saved.aired !== episode.aired) throw changed();
                                 return this.review(season, saved, checkReceipt, undefined, fresh);
                             },
-                        });
+                        }, logged);
                     } finally {publishing = false;}
                 }
                 if (action === 'continue') return app.workspace.getLeaf(false).openFile(note ?? season);
@@ -759,13 +763,13 @@ export class TvProductionBridge implements ProductionBridge {
                 if ((action === 'update-series' && kind === 'tv-show') || (action === 'update-season' && kind === 'tv-season')) return this.update(file, kind === 'tv-season');
                 if (action === 'season-abandoned' && kind === 'tv-season') return edits.edit(file, statusPatch(this.fm(file), 'Abandoned'), `${this.title(file)} → Abandoned`);
                 if ((action === 'watched' || action === 'unwatched') && kind === 'tv-episode') {
-                    const watched = action === 'watched';
+                    const watched = action === 'watched', logged = watched ? logPulseFor() : undefined;
                     const scoped = await this.logCapture(file, 'tv-episode');
                     if (scoped) {
                         checkBound(file);
                         const episode = scoped.episodes.find(ep => ep.note === file);
                         if (!episode) throw changedEpisode();
-                        return this.writeEpisodeWatch(scoped, episode.n, watched, current);
+                        return this.writeEpisodeWatch(scoped, episode.n, watched, current, undefined, logged);
                     }
                     const patch = watched ? this.episodeWatchedPatch(this.fm(file), today()) : {Completed: false, 'Date Watched': undefined};
                     return edits.edit(file, patch, `${this.title(file)} ${action}`);
@@ -819,7 +823,7 @@ export class TvProductionBridge implements ProductionBridge {
                         if (!ep.note) return this.seasonEpisode(file, ep.n, change, boundLog.check, ep, selection);
                         const target = scope.episodeNote(ep.note);
                         if (!target) throw changedEpisode();
-                        if ('watched' in change) return this.writeEpisodeWatch({...scope, target}, ep.n, change.watched, live);
+                        if ('watched' in change) return this.writeEpisodeWatch({...scope, target}, ep.n, change.watched, live, undefined, logPulseFor());
                         if ('favorite' in change) return personalField(ep.note, 'Favorite', change.favorite,
                             change.favorite ? 'Added to favourites' : 'Removed from favourites', undefined, selection);
                         return personalField(ep.note, 'Rating', change.grade ?? undefined,
@@ -1060,6 +1064,7 @@ export class TvProductionBridge implements ProductionBridge {
     }
     async seasonEpisode(season: TFile, n: number, change: {watched?: boolean; grade?: string | null; favorite?: boolean}, checkView?: (fm: FM) => void, shown?: Readonly<TvEpisode>, selection?: EpisodeSelection): Promise<unknown> {
         const {app, edits} = this.deps;
+        const logged = change.watched ? logPulseFor() : undefined;
         const scoped = selection?.scope ?? await this.logCapture(season, 'tv-season');
         if (selection && (selection.scope.target.file !== season || !selection.current())) throw changedEpisode();
         if (scoped) checkView?.(scoped.target.fm);
@@ -1097,7 +1102,7 @@ export class TvProductionBridge implements ProductionBridge {
             return edits.edit(season, {[key('rating')]: grade || undefined}, grade ? `${code} → ${grade}` : `${code} · grade cleared`);
         }
         if (change.watched !== undefined) {
-            if (scoped) return this.writeEpisodeWatch(scoped, n, change.watched, selection?.current);
+            if (scoped) return this.writeEpisodeWatch(scoped, n, change.watched, selection?.current, undefined, logged);
             const patch = {[key('watched')]: change.watched ? tvToday() : undefined};
             return edits.edit(season, patch, `${code} ${change.watched ? 'watched' : 'unwatched'}`);
         }
@@ -1160,6 +1165,7 @@ export class TvProductionBridge implements ProductionBridge {
         });
     }
     private async seasonWatched(season: TFile, asked: {grade: string; started: string; finished: string}, pinned?: TvLogCapture, viewActive?: () => boolean) {
+        const logged = logPulseFor();
         const scoped = pinned ?? await this.logCapture(season, 'tv-season');
         const seasonFm = scoped?.season.fm ?? this.fm(season), seasonPatch: ProductionPatch = statusPatch(seasonFm, 'Completed');
         if (tvSeasonIsComplete(seasonFm)) throw new Error('This season is already finished.');
@@ -1198,6 +1204,6 @@ export class TvProductionBridge implements ProductionBridge {
         }
         const count = pending.length;
         const label = `Season ${scoped?.seasonNumber ?? this.deps.seasonNumber(season)} watched` + (count ? ` · ${count} episode${count === 1 ? '' : 's'}` : '');
-        return scoped ? writeTvLog(this.deps.app, scoped, scopedItems, label, viewActive, {current}) : this.deps.edits.editMany(items, label);
+        return scoped ? writeTvLog(this.deps.app, scoped, scopedItems, label, viewActive, {current}, logged) : this.deps.edits.editMany(items, label, {onVerifiedChange: logged});
     }
 }

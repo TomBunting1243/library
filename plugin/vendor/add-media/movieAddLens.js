@@ -346,7 +346,7 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
             const doc = previewWriter.prepare(details, status, draft, snapshotDetails);
             const receipt = await previewWriter.commit(doc, `Added ${cleanTitle(movie.title)}`);
             const file = app.vault.getFileByPath(doc.path);
-            return file ? { files: [file], undo: () => previewWriter.undo(receipt.id) } : { files: [], failures: [{ message: "the preview writer did not create the note" }] };
+            return file ? { files: [file], savedKind: "add", undo: () => previewWriter.undo(receipt.id) } : { files: [], failures: [{ message: "the preview writer did not create the note" }] };
         };
         const finishDraft = (completion) => completion ? {
             date: completion.date, rating: completion.rating || "", viewingMode: completion.viewingMode,
@@ -406,7 +406,7 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
             }
             const request = {metadata, status, finish: finishDraft(completion), details: snapshotDetails,
                 ...(!movie.manual && completion?.reviewLater === true && {reviewLater: true})};
-            return scoped.add(request, `Added ${movie.manual ? movie.title : cleanTitle(movie.title)}`, beforeCreate);
+            return {...await scoped.add(request, `Added ${movie.manual ? movie.title : cleanTitle(movie.title)}`, beforeCreate), savedKind: "add"};
         };
         const writeMovie = async (movie, status, completion, snapshotDetails, expectedPath, writer, check) => {
             const plugin = app.plugins?.getPlugin?.("jack-library");
@@ -435,7 +435,7 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
                         if (playlistWriter && match(metadata)) throw new Error(existingTitle);
                         return writer.add(request, label, { silent: true, ...(verify || venue ? { beforeCreate: () => { check(); verify?.(); venue?.(); } } : {}) });
                     }
-                    return production.add(request, label);
+                    return {...await production.add(request, label), savedKind: "add"};
                 }
             }
 
@@ -452,7 +452,7 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
         const compactSingle = () => sheet?.compact && !playlist && !preserveExistingStatus && options.enableBulkSelection !== true;
         const pendingMovie = movie => pendingMovies.size > 0 && pendingMovies.has(keyOf(movie));
         let onlineAdds = 0;
-        const enqueue = (movie, status, completion = null, manual, retain = compactSingle()) => {
+        const enqueue = (movie, status, completion = null, manual, retain = compactSingle(), feedbackGroup) => {
             if (!manual && pendingMovie(movie)) return;
             const key = retain && !manual && !movie.manual ? keyOf(movie) : null;
             const entry = key && sheet.selected.get(key);
@@ -497,7 +497,7 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
                 onlineAdds += 1;
             }
             const job = {
-                addedTo: sheet,
+                addedTo: sheet, expectedSaves: 1, feedbackGroup,
                 searchRows: online && !preserveExistingStatus ? [movie] : undefined,
                 label: `Adding ${title}`,
                 title,
@@ -1371,19 +1371,21 @@ async function movieAddLens(tp, options = {}, openMovieCreation) {
                 if (playlist && (playlist.submitted || rows.some(existingTitleRow))) return { handedOff: true };
                 if (playlist && rows.length !== 1) { new obsidian.Notice("Add one title at a time"); return { handedOff: true }; }
                 const retainSelection = compactSingle() && rows.length === 1;
+                // Per-title jobs keep their individual Undo; the action gets at most one success cue.
+                const feedbackGroup = rows.length > 1 ? {expected: rows.length, files: []} : undefined;
                 if (paneMode()) {
                     if (destination === "Completed" && !rows.every((movie) => validCompletion(draftFor(movie)))) return { handedOff: true };
                     rows.forEach((movie) => {
                         const d = draftFor(movie);
                         if (!perTitleDetails) Object.assign(details, { playlistLinks: [...d.playlistLinks], quickNote: d.quickNote });
-                        enqueue(movie, destination, destination === "Completed" ? completionFrom(d) : null, undefined, retainSelection);
+                        enqueue(movie, destination, destination === "Completed" ? completionFrom(d) : null, undefined, retainSelection, feedbackGroup);
                         if (!retainSelection) drafts.delete(keyOf(movie));
                     });
                 } else if (destination === "Completed") {
                     openRating(current, rows[0]);
                     return { handedOff: true };
                 } else {
-                    rows.forEach((movie) => enqueue(movie, destination, null, undefined, retainSelection));
+                    rows.forEach((movie) => enqueue(movie, destination, null, undefined, retainSelection, feedbackGroup));
                 }
                 return retainSelection ? { queued: true, retainSelection: true } : { queued: true };
             }

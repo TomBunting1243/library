@@ -8,10 +8,10 @@ import {ListProviders} from './list-add-providers';
 import {memberships, playlistCandidates} from './production-playlists';
 import {playlistState} from './playlist-model';
 import {paintRowGlyphs, posterSignals} from './poster-signals';
-import {writeList, type ListBatchWriter} from './list-add-writer';
+import {writeList, type ListWriteResult, type ListBatchWriter} from './list-add-writer';
 import {writeTvList} from './list-add-tv';
 import {reviewTvForList, type TvListReview} from './tv-list-review';
-import {undoToast, toastMessage} from './undo-toast';
+import {undoToast, toastMessage, type Toast} from './undo-toast';
 import {displayStatus} from './display-format';
 import type {Providers} from './providers';
 import type {MediaRow} from './lens-index';
@@ -511,6 +511,16 @@ export class ListAddSheet extends MobileModal {
             const ready = selected.filter(line => line.ticked);
             if (!ready.length) return;
             const label = listOutcomeLabel(this.medium, ready.length, playlistLabel || status);
+            let confirmed = false, receipt: Toast | undefined;
+            const origin = this.modalEl.ownerDocument;
+            const completeReview = () => this.alive && ready.length === selected.length
+                && !this.lines.some(line => line.error || line.state === 'unchecked') && !this.later.length;
+            const completeReceipt = (result: ListWriteResult, expected: number) => {
+                try {
+                    return expected > 0 && result.files.length === expected && new Set(result.files).size === expected
+                        && result.files.every(file => this.app.vault.getFileByPath(file.path) === file);
+                } catch {return false;} // The visual cue must not replace or mask the writer’s Undo.
+            };
             if (this.medium === 'tv') {
                 const tv = this.tvReview;
                 if (!tv) throw new Error('Library: the selected TV folder is unavailable');
@@ -518,16 +528,19 @@ export class ListAddSheet extends MobileModal {
                     ? {file: line.library.file, show: tv.existingShow(line.library)}
                     : {show: this.source.tvShows([line.candidate!])[0]});
                 const scoped = tv.confirm(targets, () => this.alive);
-                await writeTvList(this.app, this.deps.compat, targets.map(target => target.show), status, label, scoped);
+                await writeTvList(this.app, this.deps.compat, targets.map(target => target.show), status, label, scoped,
+                    ready.every(line => !line.library) ? target => target.ownerDocument === origin && completeReview() : undefined);
             } else if (game) {
                 const result = await game.add(ready.map(line => prepared.get(line)!), label, () => this.alive);
-                if (game.active()) undoToast(label, () => result.undo(), 'Undo', {active: game.active});
+                confirmed = game.active() && completeReceipt(result, ready.length);
+                if (game.active()) receipt = undoToast(label, () => result.undo(), 'Undo', {active: game.active});
             } else {
                 const pasted = ready.map(line => line.library ? {existing: line.library.file} : {created: requests.push(prepared.get(line)!) - 1});
                 const batch = review ? null : await this.deps.batch(this.medium);
                 const scoped = review ? {review, viewActive: () => this.alive, playlistPath, choices: this.playlists} : undefined;
                 const result = await writeList(this.app, this.medium, batch, requests, ready.flatMap(line => line.library ? [line.library.file] : []), pasted, playlist, label, scoped);
-                if (!review || review.active()) undoToast(label, () => result.undo(), 'Undo', {active: review?.active});
+                confirmed = (!review || review.active()) && completeReceipt(result, requests.length);
+                if (!review || review.active()) receipt = undoToast(label, () => result.undo(), 'Undo', {active: review?.active});
             }
             if (!this.alive) return;
             // A successful write invalidates the review's pinned collection and playlist.
@@ -538,7 +551,10 @@ export class ListAddSheet extends MobileModal {
                 if (pending.length) this.error = `${ready.length} added · ${pending.length} couldn’t be checked or added. ${pending.length === 1 ? 'That title is' : 'Those titles are'} first below.`;
                 else this.error = `${ready.length} added · ${this.later.length} remaining`;
                 this.lines = []; this.later = []; this.step = 'paste'; this.draw();
-            } else this.finish();
+            } else {
+                if (confirmed && completeReview()) receipt?.pulseSaved?.('add', origin);
+                this.finish();
+            }
         } catch (error) {this.error = toastMessage(error, 'Couldn’t add these titles');}
         finally {this.saving = false; if (this.alive) this.sync();}
     }

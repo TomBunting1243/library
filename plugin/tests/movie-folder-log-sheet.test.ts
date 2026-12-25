@@ -1,3 +1,4 @@
+import * as feedback from '../src/save-feedback';
 import {readFileSync} from 'node:fs';
 import {bindTestProviders} from './add-provider-fixture';
 import {bindFinishDateDefault} from '../src/finish-date-default';
@@ -304,6 +305,7 @@ describe('selected Movie log sheet', () => {
         const {source, path} = await manualAdd();
         const f = fixture(source, path);
         expect(await f.index()).toMatchObject({Title: title, Type: 'movie', Status: 'Queue'});
+        const pulse = vi.spyOn(feedback, 'pulseSavedReceipt');
         const first = await open(f);
         expect(get('.modal-title').textContent).toBe('Log watch');
         expect(get('.library-finish-identity h3').textContent).toBe(title);
@@ -323,6 +325,8 @@ describe('selected Movie log sheet', () => {
         first.save.click();
         expect(await first.done).toBe(true);
         expect(first.modal.isConnected).toBe(false);
+        expect(pulse.mock.calls.map(([target, kind]) => [target.ownerDocument, kind])).toEqual([[first.modal.ownerDocument, 'log']]);
+        expect(document.querySelector('.library-toast-label > [data-library-saved-receipt]')).toBeTruthy();
         expect(notices).toHaveBeenCalledOnce();
         expect(recentChanges()).toHaveLength(1);
         const beforeRepeat = new Map(f.texts), fm = await f.index();
@@ -339,6 +343,7 @@ describe('selected Movie log sheet', () => {
         change(repeat.notes, 'Earlier | matinee');
         repeat.save.click();
         expect(await repeat.done).toBe(true);
+        expect(pulse.mock.calls.map(([target, kind]) => [target.ownerDocument, kind])).toEqual([[first.modal.ownerDocument, 'log'], [repeat.modal.ownerDocument, 'log']]);
         expect(notices).toHaveBeenCalledTimes(2);
         expect(recentChanges()).toHaveLength(2);
         expect(document.querySelectorAll('.library-toast-action')).toHaveLength(1);
@@ -498,6 +503,7 @@ describe('selected Movie log sheet', () => {
     });
 
     it('refuses another save or a success receipt after a lost acknowledgement', async () => {
+        const pulse = vi.spyOn(feedback, 'pulseSavedReceipt');
         const f = fixture(), sheet = await open(f);
         const process = f.app.vault.process.bind(f.app.vault);
         vi.spyOn(f.app.vault, 'process').mockImplementationOnce(async (file, edit) => {
@@ -510,6 +516,7 @@ describe('selected Movie log sheet', () => {
         sheet.save.dispatchEvent(new MouseEvent('click'));
         sheet.close.click();
         expect(await sheet.done).toBe(false);
+        expect(pulse).not.toHaveBeenCalled();
         expect(f.writes).toHaveLength(1);
         expect(notices).not.toHaveBeenCalled();
         expect(recentChanges()).toEqual([]);

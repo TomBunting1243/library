@@ -46,13 +46,13 @@ async function captureTitle(app: App, file: TFile, checkTarget: Check, active: (
         if (await vault.adapter.read(path) !== before) throw changed();
         check(before);
     };
-    const replace = async (edits: ProductionEdits, after: string, label: string, peers?: {check: () => void; verifyBytes: () => Promise<void>; verifyPublished: (after: string) => Promise<void>}) => {
+    const replace = async (edits: ProductionEdits, after: string, label: string, peers?: {check: () => void; verifyBytes: () => Promise<void>; verifyPublished: (after: string) => Promise<void>}, onVerifiedChange?: import('./log-saved-pulse').LogPulse) => {
         await verify();
         if (peers) await peers.verifyBytes();
         return edits.replace([{file, before, after, expectedIdentity: {path, file}, validate: source => {
             check(source);
             peers?.check();
-        }}], label, undefined, {exactText: true, guard: alive, verifyPublished: peers && (() => peers.verifyPublished(after)), preserveUnacknowledged: true});
+        }}], label, undefined, {onVerifiedChange, exactText: true, guard: alive, verifyPublished: peers && (() => peers.verifyPublished(after)), preserveUnacknowledged: true});
     };
     return {path, before, fm, body, check, verify, replace};
 }

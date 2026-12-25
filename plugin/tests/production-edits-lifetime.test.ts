@@ -109,3 +109,32 @@ it.each(['personal', 'playlists', 'replace'])('unload immediately before %s Undo
     await expect(undo()).rejects.toThrow(refused);
     expect(f.texts.get(f.file.path)).toBe(current);expect(f.writes).toHaveLength(writes);expect(f.notice).not.toHaveBeenCalled();
 });
+
+it.each(['verified', 'different bytes', 'unloaded', 'expired'] as const)('keeps optional %s feedback separate from the save and Undo receipt', async outcome => {
+    const f = fixture(), after = BEFORE.replace('Rating: A', 'Rating: B'), pulse = vi.fn();
+    let finish!: (text: string) => void;
+    vi.spyOn(f.raw.vault.adapter, 'read').mockImplementationOnce(() => new Promise<string>(resolve => {finish = resolve;}));
+    const now = vi.spyOn(performance, 'now').mockReturnValue(10);
+    try {
+        const undo = await f.edits.replace([{file: f.file, before: BEFORE, after}], 'Saved', undefined, {onVerifiedChange: pulse});
+        expect(typeof undo).toBe('function');
+        expect(pulse).not.toHaveBeenCalled();
+        if (outcome === 'unloaded') ProductionEdits.dispose(f.app);
+        if (outcome === 'expired') now.mockReturnValue(2000);
+        finish(outcome === 'different bytes' ? 'A later edit' : after);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(pulse).toHaveBeenCalledTimes(outcome === 'verified' ? 1 : 0);
+        if (outcome !== 'unloaded') {
+            await undo();
+            expect(f.texts.get(f.file.path)).toBe(BEFORE);
+            expect(pulse).toHaveBeenCalledTimes(outcome === 'verified' ? 1 : 0);
+        }
+    } finally {now.mockRestore();}
+});
+
+it('does not read back for feedback on an unchanged replacement', async () => {
+    const f = fixture(), pulse = vi.fn(), read = vi.spyOn(f.raw.vault.adapter, 'read');
+    await f.edits.replace([{file: f.file, before: BEFORE, after: BEFORE}], 'Unchanged', undefined, {onVerifiedChange: pulse});
+    expect(read).not.toHaveBeenCalled();
+    expect(pulse).not.toHaveBeenCalled();
+});
