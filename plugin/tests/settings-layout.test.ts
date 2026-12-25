@@ -70,15 +70,23 @@ function render() {
     return {containerEl, scroller, rows, panel, plugin, details, summary, field, choose, mock};
 }
 
-it('explains poster links and the per-title download without offering a global download switch', () => {
-    const h = render(), row = h.rows.get('Poster and cover storage')!;
+it('offers linked or downloaded posters for new titles in Metadata services without rewriting notes', async () => {
+    const h = render(), name = 'Download posters for new titles', row = h.rows.get(name)!;
     expect(row.settingEl.closest('[data-group]')?.getAttribute('data-group')).toBe('Metadata services');
-    expect(row.desc).toContain('Catalog titles link to available posters and covers');
-    expect(row.desc).toContain('run Library: Page actions… and choose Download current poster');
+    expect(row.desc).toContain('links to the online poster or cover');
     expect(row.desc).toContain('Artwork folder beside the note');
-    expect(row.desc).toContain('doesn’t download these images to your vault automatically');
-    expect(row.controlEl.childElementCount).toBe(0);
+    expect(row.desc).toContain('run Library: Page actions… and choose Download current poster');
+    expect(row.desc).toContain('If the download fails, the note keeps the online link');
+    expect(row.desc).toContain('Existing notes stay as they are');
+    expect(h.plugin.settings.downloadNewPosters).toBe(false);
     expect(h.plugin.saveSettings).not.toHaveBeenCalled();
+    for (const value of [true, false]) {
+        h.field(name).click();
+        await settle();
+        expect(h.plugin.settings.downloadNewPosters).toBe(value);
+        h.panel.refresh();
+        expect(h.field(name).classList.contains('is-enabled')).toBe(value);
+    }
     expect(h.mock.writes).toEqual([]);
 });
 

@@ -1,3 +1,4 @@
+import {editorsAgree, UNSAVED_EDITOR} from './editor-write-guard';
 import {assertPlaylistSource, playlistDirectory, playlistSourceIssue} from './playlist-source';
 import {TFile, TFolder, type App} from 'obsidian';
 import {parseDocument, stringify} from 'yaml';
@@ -116,6 +117,9 @@ export function createMoviePlaylistChoices(app: App, scope: MovieCreationScope, 
             if (!match) throw changed();
             return match;
         });
+        // Keep the first byte-checked review for subsequent synchronous guards, including
+        // the time between fetching an optional poster and creating its attachment.
+        const reviewed = new Map<TFile, string>();
         // Only deduplicate existing links here. Discovery and permission always use pinned handles.
         const selectedFiles = new Map(selected.map(({file, path}) => [file, path.slice(0, -3)]));
         const resolveAuthored = (link: string, from: string) => {
@@ -132,6 +136,8 @@ export function createMoviePlaylistChoices(app: App, scope: MovieCreationScope, 
                 if (!currentFile(folder, file, path, children)
                     || mtime !== stamp.mtime || ctime !== stamp.ctime || size !== stamp.size
                     || !eligible(file)) throw changed();
+                const text = reviewed.get(file);
+                if (text !== undefined && !editorsAgree(app,file,text)) throw Error(UNSAVED_EDITOR);
             }
         };
 
@@ -161,7 +167,12 @@ export function createMoviePlaylistChoices(app: App, scope: MovieCreationScope, 
                     throw changed();
                 }
                 assertPlaylistSource({medium: 'movie', root: scope.path, path, fm, text, app, file});
+                const prior = reviewed.get(file);
+                if (prior !== undefined && prior !== text) throw changed();
+                if (!editorsAgree(app,file,text)) throw Error(UNSAVED_EDITOR);
+                reviewed.set(file,text);
             }
+            guard();
         };
         await verifyBytes();
         guard();

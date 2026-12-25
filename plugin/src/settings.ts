@@ -68,6 +68,7 @@ export interface LibrarySettings {
     renderBlocks: boolean;
     plainMarkdown: boolean;
     markdownOnlyNewNotes: boolean;
+    downloadNewPosters: boolean;
     writeMarkdownGrade: boolean;
     wishlistEnabled: boolean;
     collectionSectionCommands: boolean;
@@ -100,6 +101,7 @@ export const DEFAULT_SETTINGS: LibrarySettings = {
     renderBlocks: true,
     plainMarkdown: false,
     markdownOnlyNewNotes: false,
+    downloadNewPosters: false,
     writeMarkdownGrade: true,
     wishlistEnabled: false,
     collectionSectionCommands: false,

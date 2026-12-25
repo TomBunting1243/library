@@ -113,7 +113,7 @@ export async function reviewGamesForList(app: App, {scope, active}: GameListAcce
             }
             throw error;
         }
-        return {files: created, undo};
+        return {files: created, undo, preflightPosters: () => writer.preflightCreationPosters(receipt.id)};
     }
     return {active, check, rows, matches, add};
 }

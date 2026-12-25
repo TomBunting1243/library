@@ -1,3 +1,5 @@
+import {creationPosterPeers, creationPostersEnabled, stageCreationPoster, type CreationPosterReceipt} from './creation-poster';
+import {editorsAgree} from './editor-write-guard';
 import {reconcileMarkdownGrade} from './markdown-grade';
 import {titleGrade} from './title-grade';
 import {requireTitlePath} from './hub-ownership';
@@ -18,7 +20,7 @@ export type TvImportResult = ListWriteResult & {failures?: {message: string}[]; 
 type Job = {label: string; title: string; destination: string; ownedWrites: true; quiet: boolean; cancel(): void; success(): string; run(): Promise<TvImportResult>; done(result: Pick<TvImportResult, 'files' | 'failures'>): void;};
 export type TvListShow = Record<string, unknown> & {id: number; name: string};
 
-interface NoteChange {file: TFile; path: string; before?: string; after: string; flat?: {parent: TFolder; mtime: number; size: number};}
+interface NoteChange {file: TFile; path: string; before?: string; after: string; createdParent?: TFolder; flat?: {parent: TFolder; mtime: number; size: number};}
 const decoder = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
 const retained = (path: string) => new Error(`Library: newer edits or an unverified write prevent Undo · ${path}`);
 
@@ -132,6 +134,12 @@ export function createTvImportWriter(app: App, isActive: () => boolean, scope: T
     const checkActive = () => { if (!isActive()) throw new Error('Library: Add Media closed'); };
     const changes = new Map<string, NoteChange>();
     const created = new Map<string, TFile | TFolder>();
+    const posters = new Map<string, CreationPosterReceipt>();
+    const peers = creationPosterPeers(app, async file => {
+        const owned = changes.get(file.path);
+        if (!owned || owned.file !== file || uncertain.has(file.path)) return;
+        return await read(file,file.path) === owned.after ? owned.after : undefined;
+    });
     const flatSeasons: ReturnType<typeof pinFlatSeasons>[] = [];
     const uncertain = new Set<string>();
     const canReverse = ({path}: NoteChange) => !uncertain.has(path);
@@ -150,7 +158,10 @@ export function createTvImportWriter(app: App, isActive: () => boolean, scope: T
         scope.requirePath(path);
     };
     const sameFile = (file: TFile, path: string) => {
-        const flat = changes.get(path)?.flat;
+        const entry = changes.get(path), flat = entry?.flat, parent = entry?.createdParent;
+        if (posters.size && entry && entry.before === undefined && (!parent || file.parent !== parent
+            || parent.path !== path.slice(0,path.lastIndexOf('/')) || vault.getFolderByPath(parent.path) !== parent
+            || !parent.children.includes(file))) return false;
         return file instanceof TFile && file.path === path && vault.getFileByPath(path) === file
             && flatSeasons.every(seasons => seasons.matches(path))
             && (!flat || (file.parent === flat.parent && flat.parent.children.includes(file)
@@ -177,7 +188,7 @@ export function createTvImportWriter(app: App, isActive: () => boolean, scope: T
         if (flatSeasons.length) created.set(path, added);
     }
 
-    async function create(path: string, after: string, flat?: {parent: TFolder; verify(): void}): Promise<TFile> {
+    async function create(path: string, after: string, flat?: {parent: TFolder; verify(): void}, offer?: {id: string; url: string}): Promise<TFile> {
         validPath(path);
         after = prepareNewTvNote(app, path, after);
         if (!path.endsWith('.md')) throw new Error('Library: invalid TV note path');
@@ -188,9 +199,34 @@ export function createTvImportWriter(app: App, isActive: () => boolean, scope: T
         try {
             checkCurrent();
             if (vault.getAbstractFileByPath(path) || await vault.adapter.exists(path)) throw new Error(`Library: a note already exists · ${path}`);
+            const urlDraft = after;
+            if (offer && creationPostersEnabled(app) && !flat && /^[1-9]\d*$/u.test(offer.id)) {
+                const parts = path.slice(scope.root.length+1).split('/');
+                if (parts.length !== 2 || parts[0] + '.md' !== parts[1] || tvImportSeriesIdentity(splitMediaFrontmatter(after).fm,path)?.tmdbId !== offer.id) {
+                    throw new Error('Library: poster does not belong to a newly selected TV series');
+                }
+                try {
+                    const poster = await stageCreationPoster(app,'tv-show',path,after,offer.url,{forward: checkCurrent, original: checkOriginal, peers});
+                    if (poster) {posters.set(path,poster); after = poster.content;}
+                } catch (error) {
+                    if (error instanceof Error && 'uncertainPaths' in error && Array.isArray(error.uncertainPaths)) {
+                        for (const target of error.uncertainPaths) if (typeof target === 'string') uncertain.add(target);
+                    }
+                    throw error;
+                }
+                checkCurrent();
+                if (vault.getAbstractFileByPath(path) || await vault.adapter.exists(path)) throw retained(path);
+            }
+            const staged = posters.get(path);
+            const checkStaged = staged && await staged.verify();
+            if (staged && !staged.enabled()) {
+                // The user disabled storage while the binary write was pending. Restore the URL-only plan.
+                await staged.discard(); posters.delete(path); after = urlDraft;
+            } else {checkStaged?.();}
             let file: TFile;
             checkCurrent();
             flat?.verify();
+            const createdParent = vault.getFolderByPath(path.slice(0,path.lastIndexOf('/'))) ?? undefined;
             try {file = await vault.create(path, after);}
             catch (error) {
                 // A rejected create has no returned identity. Even matching bytes cannot establish ownership.
@@ -199,8 +235,14 @@ export function createTvImportWriter(app: App, isActive: () => boolean, scope: T
                 throw error;
             }
             if (flatSeasons.length) created.set(path, file);
-            changes.set(path, {file, path, after, flat: flat && {parent: flat.parent, mtime: file.stat.mtime, size: file.stat.size}});
-            if (await read(file, path) !== after || !sameFile(file, path)) throw retained(path);
+            changes.set(path, {file, path, after, createdParent, flat: flat && {parent: flat.parent, mtime: file.stat.mtime, size: file.stat.size}});
+            try {
+                if (await read(file, path) !== after || !sameFile(file, path)) throw retained(path);
+                await posters.get(path)?.verify(file);
+            } catch (error) {
+                if (posters.size) uncertain.add(path);
+                throw error;
+            }
             return file;
         } finally {await release();}
     }
@@ -232,7 +274,7 @@ export function createTvImportWriter(app: App, isActive: () => boolean, scope: T
         if (before.includes('\uFFFD') || after.includes('\uFFFD')) {
             throw new Error('Library: cannot safely edit this note’s text encoding');
         }
-        const change = {file, path, before: previous ? previous.before : before, after};
+        const change = {file, path, before: previous ? previous.before : before, createdParent: previous?.createdParent, after};
         let offered = false;
         try {
             await vault.process(file, current => {
@@ -257,12 +299,13 @@ export function createTvImportWriter(app: App, isActive: () => boolean, scope: T
         changes.set(path, change);
     }
 
-    async function reverse(change: NoteChange): Promise<void> {
+    async function reverse(change: NoteChange, recheck?: () => void): Promise<void> {
         const {path, file, before, after} = change;
-        if (await read(file, path) !== after || !sameFile(file, path)) throw retained(path);
+        if (await read(file, path) !== after || !sameFile(file, path) || (posters.size && !editorsAgree(app,file,after))) throw retained(path);
         if (before === undefined) {
             // Only trash a file returned by this invocation's create, still at its original path and bytes.
             checkOriginal();
+            recheck?.();
             try {await moveToTrash(app, file);}
             catch (error) {
                 if (vault.getAbstractFileByPath(path) || await vault.adapter.exists(path)) throw error;
@@ -275,7 +318,8 @@ export function createTvImportWriter(app: App, isActive: () => boolean, scope: T
             try {
                 await vault.process(file, current => {
                     checkOriginal();
-                    if (!sameFile(file, path) || current !== after) throw retained(path);
+                    recheck?.();
+                    if (!sameFile(file, path) || current !== after || (posters.size && !editorsAgree(app,file,after))) throw retained(path);
                     offered = true;
                     return before;
                 });
@@ -288,22 +332,60 @@ export function createTvImportWriter(app: App, isActive: () => boolean, scope: T
 
     let reversal: Promise<void> | undefined;
     const restore = (rollback: boolean): Promise<void> => reversal ??= (async () => {
+        const retainedPaths = () => [...new Set([...uncertain, ...changes.keys(), ...[...posters.values()].map(p => p.path)])];
+        const incomplete = (paths: string[]) => Object.assign(
+            new Error('Library: TV notes or posters retained; check ' + [...new Set(paths)].join(', ')),
+            {hasPartialWrites: true, uncertainPaths: [...new Set(paths)]});
+        // A title/season may already exist after an unacknowledged write. Removing other known
+        // members can break its references. Keep all evidence until the user can inspect it.
+        if (uncertain.size && (posters.size || creationPostersEnabled(app))) throw incomplete(retainedPaths());
         const notes = [...changes.values()].filter(canReverse).reverse();
-        if (!rollback && notes.length) {
-            for (const {file, path, after} of notes) if (await read(file, path) !== after) throw retained(path);
+        const stamps = posters.size ? notes.map(change => ({change, stat: {...change.file.stat}})) : [];
+        const recheckNotes = () => {
+            for (const {change, stat} of stamps) {
+                const {file, path, after} = change;
+                if (changes.get(path) !== change) continue; // an acknowledged reversal in this invocation
+                if (!sameFile(file,path) || file.stat.mtime !== stat.mtime || file.stat.ctime !== stat.ctime
+                    || file.stat.size !== stat.size || !editorsAgree(app,file,after)) throw retained(path);
+            }
+        };
+        if ((!rollback || posters.size) && notes.length) {
+            for (const {file, path, after} of notes) if (await read(file, path) !== after || (posters.size && !editorsAgree(app,file,after))) throw retained(path);
+            const verifiedImages: Array<() => void> = [];
+            for (const [path, poster] of posters) {
+                try {verifiedImages.push(await poster.verify(changes.get(path)?.file,true));}
+                catch (error) {
+                    if (!changes.has(path)) throw incomplete(retainedPaths());
+                    throw error;
+                }
+            }
+            for (const verify of verifiedImages) verify();
         }
         const failed = [...uncertain];
         for (const change of notes) {
-            try {await reverse(change);}
+            try {
+                const poster = posters.get(change.path);
+                const verifiedImage = await poster?.verify(change.file,true);
+                await reverse(change, () => {recheckNotes(); verifiedImage?.();});
+            }
             catch {
                 // expected: an unverified reversal must report the affected path and retain its receipt.
                 failed.push(change.path);
             }
         }
-        if (failed.length) throw new Error(`Library: TV notes retained or restoration unverified · ${failed.join(', ')}`);
+        // A later retry must still own every JPEG until *all* note reversals finish.
+        if (failed.length && posters.size) throw incomplete(retainedPaths());
+        for (const [notePath, poster] of posters) {
+            try {
+                if (uncertain.has(notePath) || changes.has(notePath)) throw retained(notePath);
+                await poster.discard();
+                posters.delete(notePath);
+            } catch {failed.push(poster.path);}
+        }
+        if (failed.length) throw incomplete(failed);
     })().finally(() => {reversal = undefined;});
 
-    async function verifyCommit(): Promise<void> {
+    async function verifyCommit() {
         checkCurrent();
         for (const seasons of flatSeasons) {
             await seasons.verify();
@@ -311,10 +393,18 @@ export function createTvImportWriter(app: App, isActive: () => boolean, scope: T
             const {file, path, before} = seasons.series;
             if (!changes.has(path) && await read(file, path) !== before) throw new Error(`Library: TV series changed during import · ${path}`);
         }
+        const verifiedImages: Array<() => void> = [];
         for (const {file, path, after} of changes.values()) {
-            if (await read(file, path) !== after) throw retained(path);
+            if (await read(file, path) !== after || (posters.size && !editorsAgree(app,file,after))) throw retained(path);
+            const poster = posters.get(path);
+            if (poster) verifiedImages.push(await poster.verify(file));
         }
-        checkCurrent();
+        const recheck = () => {
+            checkCurrent();
+            for (const verify of verifiedImages) verify();
+        };
+        recheck();
+        return recheck;
     }
 
     function planFlatSeasons(series: FlatSeries, id: number, sibling: string, plans: SeasonPlans) {
@@ -329,7 +419,7 @@ export function createTvImportWriter(app: App, isActive: () => boolean, scope: T
 
     return {
         ensureFolder, create, edit, checkCurrent, checkCreated, verifyCommit, planFlatSeasons, read, undo: () => restore(false), rollback: () => restore(true),
-        hasPartialWrites: () => [...changes.values()].some(canReverse),
+        hasPartialWrites: () => posters.size > 0 || uncertain.size > 0 || [...changes.values()].some(canReverse),
     };
 }
 
@@ -347,7 +437,10 @@ export function bindTvScopedImportPort(app: App, scope: TvImportScope, isActive:
         if (context !== app) throw new Error('Library: TV import context changed');
         const journal = createTvImportWriter(app, isActive, scope);
         const additions = new Map<string, string>();
-        const writer = {...journal, verifyCommit};
+        const writer = {...journal, verifyCommit, createSeries: (path: string, content: string, id: number, poster: unknown) => {
+            if (additions.get(String(id)) !== path) throw retained(path);
+            return journal.create(path,content,undefined,typeof poster === 'string' ? {id: String(id), url: poster} : undefined);
+        }};
 
         function noteAt(path: string): TFile | null {
             scope.requirePath(path);
@@ -394,14 +487,14 @@ export function bindTvScopedImportPort(app: App, scope: TvImportScope, isActive:
         }
 
         async function verifyCommit(): Promise<void> {
-            if (!additions.size) return journal.verifyCommit();
+            if (!additions.size) {const recheck = await journal.verifyCommit(); recheck(); return;}
             // A same-ID series can appear elsewhere while Vault.create is pending.
             // Read the scoped roster once per batch, then recheck the owned images.
             journal.checkCurrent();
             const members = () => vault.getMarkdownFiles().filter(file => scope.contains(file.path));
             const pinned = new Map(members().map(file => [file, {path: file.path, ...file.stat}]));
             const notes = await seriesNotes();
-            await journal.verifyCommit();
+            const recheck = await journal.verifyCommit();
             journal.checkCurrent();
             const latest = members();
             if (latest.length !== pinned.size || latest.some(file => {
@@ -416,6 +509,7 @@ export function bindTvScopedImportPort(app: App, scope: TvImportScope, isActive:
                 if (!match || match.path !== path) throw new Error(`Library: TV series selection changed · ${path}`);
                 journal.checkCreated(match.file, path);
             }
+            recheck();
         }
 
         async function nextQueuePosition() {return nextTvQueuePosition(await seriesNotes());}

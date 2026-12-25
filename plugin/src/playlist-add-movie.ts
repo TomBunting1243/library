@@ -1,3 +1,4 @@
+import {editorsAgree, UNSAVED_EDITOR} from './editor-write-guard';
 import type {TFile} from 'obsidian';
 import type {CreationRequest} from './media-creation';
 import type {MoviePlaylist} from './playlist-movie-actions';
@@ -50,13 +51,17 @@ export function moviePlaylistWriter({app, active, register}: Pick<PlaylistPageDe
                 if (request.details?.playlistLinks?.includes(primary)) throw changed();
                 const doc = await writer.prepare({...request, medium: 'movie', today: tvToday()}, secondary);
                 await playlist.verify();
-                const result = await writer.commit([doc], label, {silent: true, captureCreatedFile: true, beforeCreate: options.beforeCreate});
+                const beforeCreate = () => {
+                    options.beforeCreate(); playlist.unchanged();
+                    if (!editorsAgree(app,playlist.list,playlist.before)) throw Error(UNSAVED_EDITOR);
+                };
+                const result = await writer.commit([doc], label, {silent: true, captureCreatedFile: true, beforeCreate});
                 const file = result.createdFile;
                 try {
                     if (!file || file.path !== doc.path || app.vault.getFileByPath(doc.path) !== file || !active()) throw changed();
                     await playlist.verify();
-                    await join(file, doc.content);
-                    return {files: [file], createdPath: doc.path, createdText: doc.content};
+                    await join(file, result.createdText ?? doc.content);
+                    return {files: [file], createdPath: doc.path, createdText: result.createdText ?? doc.content};
                 } catch (cause) {
                     try {
                         // A foreign Items edit may have retained the new title.

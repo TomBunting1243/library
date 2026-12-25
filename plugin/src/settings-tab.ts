@@ -6,6 +6,7 @@ import type LibraryPlugin from "./main";
 import {openMediaFolderEntry} from "./media-folder-entry";
 import {DEFAULT_LAYOUTS, KIND_LABELS, buildLine, type Block, type LibrarySettings, type PageKind} from "./settings";
 import {button} from "./kit/button";
+import {posterSetting, posterDescription} from "./poster-storage-help";
 import {metadataServices} from "./metadata-services";
 import {SettingsEdit} from "./settings-edit";
 import {refreshWishlist} from "./wishlist";
@@ -320,30 +321,38 @@ export class SettingsPanel {
                             model => model.checkTvEpisodes === true, (model, value) => { model.checkTvEpisodes = value; });
                     });
             }),
-            afterServices: group => group.addSetting(setting => {
-                const name = "Metadata cache";
-                setting.setName(name).setDesc("Reuse results from TMDB, IGDB and Open Library on this device for the selected number of hours.")
-                    .addSlider(slider => {
-                        const hours = (value: number) => value === 1 ? "1 hour" : value + " hours";
-                        slider.setLimits(1, 72, 1);
-                        const input = slider.sliderEl;
-                        input?.setAttribute("aria-label", name);
-                        // Older versions of Obsidian only show a tooltip while dragging.
-                        let output: HTMLElement | undefined;
-                        if (typeof slider.setDisplayFormat === "function" && requireApiVersion("1.13.0")) slider.setDisplayFormat(hours);
-                        else output = setting.controlEl.createSpan({cls: "library-cache-hours"});
-                        const display = (value: number) => {
-                            input?.setAttribute("aria-valuetext", hours(value));
-                            if (output) output.textContent = hours(value);
-                        };
-                        input?.addEventListener("input", () => display(input.valueAsNumber));
-                        this.pageControl(setting, "metadata", slider, model => {
-                            const value = model.cacheMinutes.metadata / 60;
-                            display(value);
-                            return value;
-                        }, (model, value) => { model.cacheMinutes.metadata = value * 60; });
-                    });
-            }),
+            afterServices: group => {
+                group.addSetting(setting => setting.setName(posterSetting).setDesc(posterDescription)
+                    .addToggle(toggle => {
+                        toggle.toggleEl?.setAttribute("aria-label", posterSetting);
+                        this.pageControl(setting, "downloadNewPosters", toggle, model => model.downloadNewPosters,
+                            (model, value) => { model.downloadNewPosters = value; });
+                    }));
+                group.addSetting(setting => {
+                    const name = "Metadata cache";
+                    setting.setName(name).setDesc("Reuse results from TMDB, IGDB and Open Library on this device for the selected number of hours.")
+                        .addSlider(slider => {
+                            const hours = (value: number) => value === 1 ? "1 hour" : value + " hours";
+                            slider.setLimits(1, 72, 1);
+                            const input = slider.sliderEl;
+                            input?.setAttribute("aria-label", name);
+                            // Older versions of Obsidian only show a tooltip while dragging.
+                            let output: HTMLElement | undefined;
+                            if (typeof slider.setDisplayFormat === "function" && requireApiVersion("1.13.0")) slider.setDisplayFormat(hours);
+                            else output = setting.controlEl.createSpan({cls: "library-cache-hours"});
+                            const display = (value: number) => {
+                                input?.setAttribute("aria-valuetext", hours(value));
+                                if (output) output.textContent = hours(value);
+                            };
+                            input?.addEventListener("input", () => display(input.valueAsNumber));
+                            this.pageControl(setting, "metadata", slider, model => {
+                                const value = model.cacheMinutes.metadata / 60;
+                                display(value);
+                                return value;
+                            }, (model, value) => { model.cacheMinutes.metadata = value * 60; });
+                        });
+                });
+            },
         });
     }
 

@@ -1,3 +1,4 @@
+import {editorsAgree, UNSAVED_EDITOR} from './editor-write-guard';
 import {Notice, type App, type DataWriteOptions, type TFile} from 'obsidian';
 import {commandContext} from './command-context';
 import type {TemplaterCompat} from './templater-compat';
@@ -144,9 +145,15 @@ export async function addPlaylistTitle(state: PlaylistState, host: PlaylistPageD
     }
     const games = gameScope ? await reviewGamePlaylist(app, gameScope, {file: playlist, path}) : undefined;
     const gameWork = games ?? (medium === 'game' ? await reviewGameWorkPlaylist(app, {file: playlist, path}) : undefined);
+    const playlistOpening = movies?.before ?? bookReview?.before ?? gameWork?.before;
+    const draftPeers = new Map<TFile,string>();
+    const checkDrafts = () => {
+        if (playlistOpening !== undefined && !editorsAgree(app,playlist,playlistOpening)) throw Error(UNSAVED_EDITOR);
+        for (const [file,text] of draftPeers) if (!editorsAgree(app,file,text)) throw Error(UNSAVED_EDITOR);
+    };
     const scopeActive = () => {
         if (!deps.active()) return false;
-        try {bookReview?.check(); gameWork?.unchanged(); movies?.unchanged(); return true;}
+        try {checkDrafts(); bookReview?.check(); gameWork?.unchanged(); movies?.unchanged(); return true;}
         catch {return false;}
     };
     const checkScope = () => {
@@ -214,8 +221,18 @@ export async function addPlaylistTitle(state: PlaylistState, host: PlaylistPageD
         if (!canSelect()) return;
         if (!scopeActive()) {new Notice(playlistSourceChanged); return;}
         let added = false;
-        void deps.openAdd(medium, {title, pick, ...(scope ? {bookScope: scope} : {}),
-            ...(movies ? {verifyMoviePlaylist: movies.verify, active: scopeActive,
+        const openRemote = async () => {
+            draftPeers.clear();
+            if (playlistOpening !== undefined) {
+                const related = new Set([...state.entries.map(entry=>entry.file), ...currentItemsOrder(app,playlist,playlistOpening).map(entry=>entry.file)]);
+                for (const peer of related) {
+                    if (peer !== playlist) draftPeers.set(peer,await app.vault.adapter.read(peer.path));
+                }
+                checkDrafts();
+            }
+            if (!scopeActive()) throw Error(NOTE_CHANGED);
+            await deps.openAdd(medium, {title, pick, ...(scope ? {bookScope: scope} : {}),
+            ...(movies ? {verifyMoviePlaylist: async () => {checkDrafts(); const verify = await movies.verify(); checkDrafts(); return verify;}, active: scopeActive,
                 movieWriter: moviePlaylistWriter(deps, movies, async (file, text) => {
                     if (!await waitForFrontmatter(app, file, deps) || !deps.active()) throw new Error(NOTE_CHANGED);
                     const offer = movies.offer(file);
@@ -225,12 +242,17 @@ export async function addPlaylistTitle(state: PlaylistState, host: PlaylistPageD
                     if (deps.active()) undoToast(`${titleOf(app, file)} added to Library and to ${title}`, quietAfterUnload(deps, joined.undo));
                 })} : {}),
             ...(games ? {gameScope: games.scope} : {}),
-            ...(gameWork ? {active: scopeActive, verifyGamePlaylist: gameWork.verify} : {}),
-            ...(bookReview ? {verifyBookPlaylist: bookReview.verify} : {}),
+            ...(gameWork ? {active: scopeActive, verifyGamePlaylist: async () => {checkDrafts(); await gameWork.verify(); checkDrafts();}} : {}),
+            ...(bookReview ? {verifyBookPlaylist: async () => {
+                checkDrafts(); const verify = await bookReview.verify(); checkDrafts();
+                return () => {checkDrafts(); verify();};
+            }} : {}),
             added: async (file, created) => {
             if (movies || added || !deps.active()) return; added = true;
             await addNewPlaylistTitle(file, playlist, joining, path, title, scope, games, created);
-        }}).catch(() => {if (deps.active()) addSheetUnavailable();});
+            }});
+        };
+        void openRemote().catch(() => {if (deps.active()) addSheetUnavailable();});
     }, () => {owned.delete(picker);}, catalog);
     if (!canSelect()) {picker.dispose(); return;}
     // The header owns preparation only. From here the picker and any writes
@@ -437,6 +459,16 @@ async function joinLocked(file: TFile, playlist: TFile, deps: JoinDeps, playlist
     movie?.checkTitle(fm);
     if (eligiblePlaylistTitle(app, file, memberFolder, fm)?.medium !== medium
         || (reviewed !== undefined && reviewed !== beforeTitle)) throw new Error(NOTE_CHANGED);
+    // A standalone playlist join owns membership, not the newly created title or JPEG.
+    // Check both editors before its first write and inside each atomic transform.
+    const protectPoster = reviewed !== undefined && typeof fm.display_cover === 'string'
+        && /(?:^|\/)Artwork\/[^/]+\.jpg$/u.test(fm.display_cover);
+    const protectPeers = protectPoster || gamePlaylist && !game;
+    const checkEditor = (target:TFile,text:string) => {
+        if (protectPeers && !editorsAgree(app,target,text)) throw Error(UNSAVED_EDITOR);
+    };
+    checkEditor(file,beforeTitle); checkEditor(playlist,beforePlaylist);
+    if (scope && protectPeers) scope.checkWrite = checkEditor;
     const Playlists = playlistMembershipUpdate(app, file, playlist, fm, 'add');
     if (!Playlists) return null;
     // After unload, owned recovery is honoured only for a rollback (cancellation, or an Undo compensating its own first step);
@@ -500,6 +532,7 @@ async function joinLocked(file: TFile, playlist: TFile, deps: JoinDeps, playlist
     const expectPair = async (expectedOrder: string, expectedTitle: string | undefined) => {
         const pair = await readPair();
         if (pair.invalidated || pair.order !== expectedOrder || pair.title !== expectedTitle || expectedTitle === undefined) throw new Error(NOTE_CHANGED);
+        checkEditor(playlist,expectedOrder); checkEditor(file,expectedTitle);
     };
     const withPeer = async <T>(peer: TFile, expected: string, write: () => Promise<T>, checkAfter = true): Promise<T> => {
         const path = identities.get(peer)!;
@@ -512,6 +545,7 @@ async function joinLocked(file: TFile, playlist: TFile, deps: JoinDeps, playlist
             if (!await matchesImage(peer, expected) || !current()) throw new Error(NOTE_CHANGED);
             peerIsCurrent = () => {
                 if (tv) checkHubEditors(app, peer, expected);
+                checkEditor(peer,expected);
                 return current();
             };
             const result = await write();

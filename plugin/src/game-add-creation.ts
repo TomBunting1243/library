@@ -152,7 +152,7 @@ export function createGameAddCreationHost(app: App, readSelection: () => MediaFo
                 const receipt = await owned.commit([doc], label, {silent: true, captureCreatedFile: true, beforeCreate});
                 const file = receipt.createdFile;
                 if (!file) throw Object.assign(new Error('Library: could not verify the created Game'), {hasPartialWrites: true});
-                return {files: [file], createdPath: doc.path, createdText: doc.content};
+                return {files: [file], createdPath: doc.path, createdText: receipt.createdText ?? doc.content};
             },
         };
     }

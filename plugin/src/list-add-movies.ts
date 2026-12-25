@@ -104,7 +104,7 @@ export async function reviewMoviesForList(app: App, readSelection: () => MediaFo
         const beforeUndo = () => {if (!active()) throw new Error('Library: session Undo is unavailable');};
         const receipt = await writer.commit(docs, label, {silent: true, captureCreatedFiles: true, beforeCreate, beforeUndo});
         const created = receipt.createdFiles ?? [];
-        const images = docs.map(({path, content}, i) => ({file: created[i], path, text: content}));
+        const images = docs.map(({path, content}, i) => ({file: created[i], path, text: receipt.createdTexts?.[i] ?? content}));
         const undo = () => writer.undo(receipt.id, beforeUndo);
         try {
             checkSave();
@@ -116,7 +116,7 @@ export async function reviewMoviesForList(app: App, readSelection: () => MediaFo
                 + docs.map(doc => doc.path).join(', ')), {hasPartialWrites: true});}
             throw error;
         }
-        return {files: created, images, undo};
+        return {files: created, images, undo, preflightPosters: () => writer.preflightCreationPosters(receipt.id)};
     }
     return {scope, active, check, checkFile, rows, originals, matches, playlists, add};
 }
