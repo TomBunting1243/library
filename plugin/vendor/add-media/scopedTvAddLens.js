@@ -152,7 +152,7 @@ async function scopedTvAddLens(tp, options, openScoped, tvAdd) {
         const enqueue = (shows, destination, scopedImport, onDone) => {
             const names = shows.map((show) => show.name);
             services.queue.enqueue({
-                addedTo: sheet, searchRows: shows,
+                addedTo: sheet, expectedSaves: shows.length, searchRows: shows,
                 label: `Adding ${names.length === 1 ? names[0] : `${names.length} shows`}`,
                 title: names.length === 1 ? names[0] : `${names.length} shows`,
                 destination,
@@ -308,7 +308,7 @@ async function scopedTvAddLens(tp, options, openScoped, tvAdd) {
                     try {
                         scoped.check();
                         services.queue.enqueue({
-                            feedbackTo: current,
+                            feedbackTo: current, expectedSaves: 1, savedKind: "add",
                             label: `Adding ${confirmed.title}`, title: confirmed.title, destination: confirmed.status,
                             ownedWrites: true, quiet: true, run: confirmed.run, done, cancel: () => done(),
                             undone() {

@@ -1,3 +1,4 @@
+import {showSavedPulse} from './save-feedback';
 import {finishIdentity} from './finish-identity';
 import {attachQuickDates} from './quick-dates';
 import {tvFinishPatch} from './tv-writer-core';
@@ -47,7 +48,7 @@ export function createBundledAddServices(app: App, obsidian: typeof import('obsi
                 remove: name => saved.remove(name).catch(() => { new obsidian.Notice('Couldn’t remove the search'); }),
             };
         },
-    }, bindAppearance);
+    }, bindAppearance, showSavedPulse);
 }
 export const bundledAddWriters = {
     statusMirrors,

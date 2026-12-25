@@ -48,6 +48,7 @@ function nextScopedQueuePosition(rows, helpers) {
 
 async function writeOwnedBooks(app, tp, targets, destination, { today, helpers, identity, seedFrom, enrich, scope }) {
     const files = [], failures = [], effects = [], savedPaths = new Set(), savedSearchRecords = [];
+    let created = 0;
     const ownership = tp.user.bookAddOwnership;
     const { splitMediaFrontmatter } = ownership;
     const plugin = app.plugins?.getPlugin?.("jack-library");
@@ -152,6 +153,7 @@ async function writeOwnedBooks(app, tp, targets, destination, { today, helpers, 
                 file = result.files[0];
                 if (!file) throw new Error("Library: no created book was returned");
                 uncertain = false;
+                created++;
             }
             if (item) {
                 const fm = identity.applyCanonicalSchema({ Author: item.authors, "Publish Year": item.publishYear }, item);
@@ -193,7 +195,7 @@ async function writeOwnedBooks(app, tp, targets, destination, { today, helpers, 
             }
         } finally { undoing = false; }
     } : undefined;
-    return { files, failures, undo, hasPartialWrites: Boolean(undo && !files.length) };
+    return { files, failures, undo, savedKind: created > 0 && created === targets.length ? "add" : undefined, hasPartialWrites: Boolean(undo && !files.length) };
 }
 
 module.exports = writeOwnedBooks;

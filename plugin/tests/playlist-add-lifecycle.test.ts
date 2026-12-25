@@ -10,7 +10,12 @@ describe('actual Add scripts forward creation presentation', () => {
         const f = fixture(medium, playlist), spec = await f.open();
         const provider = medium === 'book' ? f.tp.user.bookSearchProvider(f.m.app, f.tp, {}) : null;
         const row = provider ? provider.toPlaylistItem((await provider.search('Book')).items[0]) : f.meta[medium];
-        await spec.commit([row], 'Backlog', f.sheet); expect(f.jobs).toHaveLength(1); await f.jobs[0].run();
+        await spec.commit([row], 'Backlog', f.sheet); expect(f.jobs).toHaveLength(1); const receipt = await f.jobs[0].run();
+        if (playlist) expect(f.jobs[0].expectedSaves).toBeUndefined(); // Only a confirmed membership may celebrate.
+        else {
+            expect(f.jobs[0].expectedSaves).toBe(1);
+            expect(receipt.savedKind ?? f.jobs[0].savedKind).toBe('add');
+        }
         if (medium === 'book') {
             expect(f.details).toHaveBeenCalledExactlyOnceWith(f.meta.book.key);
             expect(f.add.mock.calls[0][0]).toMatchObject({metadata: {id: f.meta.book.key, openLibrary: f.meta.book.key, title: 'Book', authors: ['Author']}});

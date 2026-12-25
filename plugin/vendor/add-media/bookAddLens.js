@@ -287,7 +287,7 @@ async function bookAddLens(tp, options = {}, openScope) {
             }
             if (captureManualJob && !jobScope) return false;
             services.queue.enqueue({
-                addedTo: sheet,
+                addedTo: sheet, expectedSaves: rows.length,
                 searchRows: rows,
                 label: `Adding ${names.length === 1 ? names[0] : `${names.length} books`}`,
                 title: names.length === 1 ? names[0] : `${names.length} books`,

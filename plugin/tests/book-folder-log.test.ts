@@ -1,3 +1,4 @@
+import * as feedback from '../src/save-feedback';
 import {bindDocumentDefaults} from '../src/document-defaults';
 import {Setting, TextComponent, type TFile} from 'obsidian';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -180,6 +181,7 @@ describe('selected Books folder reading controls', () => {
     });
 
     it('does not overwrite a newer edit made while finish is open', async () => {
+        const pulse = vi.spyOn(feedback, 'showSavedPulse');
         const f = setup(), newer = original + 'Another edit.\r\n';
         f.finishSheet.mockImplementationOnce(async (_file, _review, _mode, confirm) => {
             f.texts.set(path, newer);
@@ -188,6 +190,7 @@ describe('selected Books folder reading controls', () => {
         });
         await expect(f.actions.noteControls(f.file, 'finish')).rejects.toThrow(/changed/u);
         expect(f.texts.get(path)).toBe(newer);
+        expect(pulse).not.toHaveBeenCalled();
         expect(f.writes).toEqual([]);
         expect(recentChanges()).toHaveLength(0);
     });
@@ -211,8 +214,10 @@ describe('selected Books folder reading controls', () => {
     });
 
     it('uses the existing finish, reread and edit-finish transforms', async () => {
+        const pulse = vi.spyOn(feedback, 'showSavedPulse');
         const f = setup();
         await f.actions.noteControls(f.file, 'finish');
+        expect(pulse.mock.calls).toEqual([[document, 'log']]);
         const first = f.texts.get(path)!;
         expect(f.finishSheet.mock.calls[0][2]).toBe('finish');
         expect(first).toContain('My review.');
@@ -220,6 +225,7 @@ describe('selected Books folder reading controls', () => {
 
         await f.actions.noteControls(f.file, 'reread');
         const second = f.texts.get(path)!;
+        expect(pulse.mock.calls).toEqual([[document, 'log'], [document, 'log']]);
         expect(f.finishSheet.mock.calls[1][2]).toBe('reread');
         expect(second).toContain('### Rereads\r\n');
         expect(second).toContain(`| ${draft.date} | ${draft.grade} | First read |`);
@@ -236,6 +242,7 @@ describe('selected Books folder reading controls', () => {
         f.choose();
         await undoRecent(recentChanges()[0].id);
         expect(f.texts.get(path)).toBe(second);
+        expect(pulse).toHaveBeenCalledTimes(2); // Neither editing the existing finish nor Undo logged another read.
     });
 
     it('retains completion-month history rules, explicit dates and duplicate guards', async () => {

@@ -49,8 +49,9 @@ function addProblem(error, fallback) {
 /** @template Saved
  * @param {Saved} saved The plugin injects the same saved-search store used by dashboard views.
  * @param {(root: HTMLElement) => (() => void) | undefined} [bindAppearance]
+ * @param {(doc: Document, kind: "add" | "log") => void} [showSavedPulse]
  */
-function createServices(app, obsidian, saved, bindAppearance) {
+function createServices(app, obsidian, saved, bindAppearance, showSavedPulse) {
     const { Notice } = obsidian;
 
     /* ------------------------------------------------------------ cache */
@@ -268,6 +269,9 @@ function createServices(app, obsidian, saved, bindAppearance) {
         const succeeded = job.searchRows?.filter(row => !failed.some(failure => failure.row === row));
         const forgetResults = files.length && succeeded?.length === files.length
             ? sheet?.rememberResults?.(succeeded, job.destination) : undefined;
+        // Capture the live owner immediately before its own completion callback: it may
+        // legitimately close the sheet. A user cancellation during the write stays quiet.
+        const pulseDoc = !sheet?.retired && sheet?.modalEl?.isConnected ? sheet.modalEl.ownerDocument : undefined;
         const settled = job.done?.({ files, failures: failed, undo: result.undo });
         if (job.silent) {
             try { await settled; }
@@ -280,6 +284,7 @@ function createServices(app, obsidian, saved, bindAppearance) {
         const undo = async () => {
             if (disposed || undoClaimed) return;
             undoClaimed = true;
+            if (job.feedbackGroup) job.feedbackGroup.interrupted = true;
             try {
                 await result.undo();
             } catch (error) {
@@ -325,6 +330,23 @@ function createServices(app, obsidian, saved, bindAppearance) {
                 return app.workspace.getLeaf(false).openFile(files[0]);
             } }] : [];
             report(job.success?.(files) || `${files.length === 1 ? files[0].basename : `${files.length} items`} → ${job.destination}`, [...open, ...undoActions]);
+            // Silent playlist handoffs have their own final membership receipt. A move,
+            // partial batch or retired search must never inherit an Add confirmation.
+            const kind = result.savedKind ?? job.savedKind;
+            if (showSavedPulse && (kind === "add" || kind === "log") && !result.hasPartialWrites && pulseDoc
+                && files.length > 0 && files.length === job.expectedSaves && result.files.length === files.length) {
+                try {
+                    const group = job.feedbackGroup;
+                    if (group) {
+                        group.files.push(...files);
+                        group.kind ??= kind;
+                        if (group.kind !== kind) group.interrupted = true;
+                    }
+                    const saved = group?.files ?? files;
+                    if (!disposed && (!group || !group.interrupted && saved.length === group.expected) && new Set(saved).size === saved.length
+                        && saved.every(file => app.vault.getFileByPath(file.path) === file)) showSavedPulse(pulseDoc, kind);
+                } catch { /* Losing the window must not interrupt Undo or the remaining queue. */ }
+            }
         }
     };
 

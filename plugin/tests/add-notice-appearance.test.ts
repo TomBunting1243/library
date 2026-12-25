@@ -1,3 +1,4 @@
+import * as feedback from '../src/save-feedback';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import * as obsidian from 'obsidian';
 import {createBundledAddServices} from '../src/bundled-add-media';
@@ -47,8 +48,60 @@ function fixture() {
         expect(button, text).toBeDefined();
         button!.click();
     };
-    return {service, look, released, bind, stack, row, press, file: m.addFile('Catalog/One.md', 'One')};
+    return {service, look, released, bind, stack, row, press, addFile: m.addFile, file: m.addFile('Catalog/One.md', 'One')};
 }
+
+describe('interactive Add queue completion feedback', () => {
+    async function complete(mode: string) {
+        const pulse = vi.spyOn(feedback, 'showSavedPulse').mockImplementation(() => {});
+        cleanups.push(() => pulse.mockRestore());
+        const f = fixture(), host = document.body.createDiv(), sheet = {modalEl: host, retired: false};
+        let release!: () => void;
+        const permission = new Promise<void>(resolve => {release = resolve;});
+        f.service.queue.enqueue({addedTo: sheet, label: 'Adding', title: 'One',
+            expectedSaves: mode === 'missing entry' ? 2 : 1, silent: mode === 'handoff',
+            run: async () => {
+                await permission;
+                if (mode === 'lost acknowledgement') throw Error('lost acknowledgement');
+                return {
+                    files: mode === 'zero' ? [] : mode === 'wrong file' ? [{path: f.file.path}] : [f.file],
+                    savedKind: mode === 'unmarked' ? undefined : 'add',
+                    failures: mode === 'failed batch' ? [{message: 'one row failed'}] : [],
+                    hasPartialWrites: mode === 'uncertain', undo: async () => {},
+                };
+            }, done() {
+                if (mode === 'return') {sheet.retired = true; host.remove();}
+            },
+        });
+        expect(pulse).not.toHaveBeenCalled();
+        if (mode === 'cancel') {sheet.retired = true; host.remove();}
+        if (mode === 'unload') f.service.dispose();
+        release();
+        await vi.waitFor(() => expect(f.service.queue.status().running).toBeNull());
+        return pulse;
+    }
+    it('shows one confirmation even when done closes the initiating picker', async () => {
+        expect(await complete('return')).toHaveBeenCalledExactlyOnceWith(document, 'add');
+    });
+    it.each(['complete', 'failure', 'mixed', 'reversed'])('celebrates a multi-Movie action once, and only for a complete group · %s', async mode => {
+        const pulse = vi.spyOn(feedback, 'showSavedPulse').mockImplementation(() => {});
+        cleanups.push(() => pulse.mockRestore());
+        const f = fixture(), group = {expected: 2, files: []}, sheet = {modalEl: document.body.createDiv()};
+        const other = f.addFile('Catalog/Two.md', 'Two');
+        const job = {addedTo: sheet, label: 'Movie', feedbackGroup: group, expectedSaves: 1};
+        for (const [i, file] of [f.file, other].entries()) {
+            f.service.queue.enqueue({...job, run: () => ({files: [file], savedKind: i && mode === 'mixed' ? 'log' : 'add',
+                undo: async () => {}, failures: i && mode === 'failure' ? [{message: 'unconfirmed'}] : []})});
+            await vi.waitFor(() => expect(f.service.queue.status().running).toBeNull());
+            if (mode === 'reversed' && i === 0) f.press('Undo');
+            expect(pulse).toHaveBeenCalledTimes(i && mode === 'complete' ? 1 : 0);
+        }
+    });
+    it.each(['cancel', 'unload', 'handoff', 'zero', 'wrong file', 'unmarked', 'missing entry',
+        'failed batch', 'uncertain', 'lost acknowledgement'])('never celebrates %s', async mode => {
+        expect(await complete(mode)).not.toHaveBeenCalled();
+    });
+});
 
 describe('bundled Add Notice appearance', () => {
     it('releases only the removed row on native dismissal, replacement and timeout', async () => {

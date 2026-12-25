@@ -1,3 +1,4 @@
+import {showSavedPulse} from './save-feedback';
 import {watchFeedback, watchUnconfirmed} from './watch-feedback';
 import {initialFinishDate} from './finish-date-default';
 import {ButtonComponent, type App, type DropdownComponent, type TFile} from 'obsidian';
@@ -238,6 +239,7 @@ export async function openMovieFolderLogSheet(app: App, file: TFile, scope: Movi
                         return;
                     }
                 }
+                if (alive()) showSavedPulse(this.modalEl.ownerDocument, 'log');
                 if (this.closed) resolve(true);
                 else this.close();
             }

@@ -1,4 +1,5 @@
-import {describe,it,expect} from 'vitest';
+import {describe,it,expect,vi} from 'vitest';
+import * as feedback from '../src/save-feedback';
 import {parseHistory} from '../src/movie-rewatch';
 import {splitTvNote} from '../src/tv-writer-core';
 import {historyRoutes,movieHistoryFixture,movieHistoryWriterFixture} from './movie-history-fixture';
@@ -20,4 +21,20 @@ describe('movie history line endings through every writer route',()=>{
   if(nl==='\r\n')expect(splitTvNote(saved).body.replace(/\r\n/gu,'')).not.toContain('\n');
   await h.undo();expect(Buffer.from(h.texts.get(h.file.path)!)).toEqual(Buffer.from(original));
  });
+});
+
+it('keeps verified Movie feedback in the submitting window when focus moves before acknowledgement', async () => {
+ const h=movieHistoryWriterFixture(movieHistoryFixture('\n')),origin=document,other=document.implementation.createHTMLDocument('Other window');
+ const pulse=vi.spyOn(feedback,'showSavedPulse'),process=h.raw.vault.process.bind(h.raw.vault);
+ vi.stubGlobal('activeDocument',origin);
+ try {
+  vi.spyOn(h.raw.vault,'process').mockImplementationOnce(async (file,transform)=>{
+   vi.stubGlobal('activeDocument',other);
+   return process(file,transform);
+  });
+  await h.save('header');
+  await vi.waitFor(()=>expect(pulse.mock.calls).toEqual([[origin,'log']]));
+  await h.undo();
+  expect(pulse).toHaveBeenCalledOnce();
+ } finally {vi.unstubAllGlobals();}
 });

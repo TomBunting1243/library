@@ -1,3 +1,4 @@
+import {logPulseFor} from './log-saved-pulse';
 import {guardDraft, type DraftGuard} from './draft-guard';
 import {ButtonComponent, SettingGroup, TFile, TFolder, type App} from 'obsidian';
 import {splitMediaFrontmatter} from './media-frontmatter';
@@ -86,7 +87,7 @@ export function captureTvFolderNext(app: App, options: TvLoggingOptions, file: T
                     await verify(images);
                     if (!open()) throw changed();
                 }};
-                await writeTvLog(app, proof, [{note, patch: fields}], name + ' watched', open);
+                await writeTvLog(app, proof, [{note, patch: fields}], name + ' watched', open, undefined, logPulseFor(sheet.modalEl.ownerDocument));
             }, failure => {
                 // Dismissing the sheet revokes the write, but the original session still owns any warning.
                 if (!log.active() || !(failure instanceof Error)) return;

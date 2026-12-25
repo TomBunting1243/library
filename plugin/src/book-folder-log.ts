@@ -1,3 +1,4 @@
+import {logPulseFor} from './log-saved-pulse';
 import {reconcileMarkdownGrade} from './markdown-grade';
 import type {App, TFile} from 'obsidian';
 import {isScopedBookNote, isScopedBookPath, type BookFolderScope} from './book-folder-scope';
@@ -21,6 +22,7 @@ export async function openBookFolderLog(app: App, file: TFile, path: string, sco
     const title = typeof frontmatter.Title === 'string' && frontmatter.Title.trim() ? frontmatter.Title.trim() : file.basename;
 
     const save = async (action: BookChange, label: string, today: string) => {
+        const logged = logPulseFor();
         const change = structuredClone(action);
         check();
         const [writer, {providerIdentities}] = await Promise.all([
@@ -58,7 +60,10 @@ export async function openBookFolderLog(app: App, file: TFile, path: string, sco
             }
         };
         const undo = await replace(after, verify);
-        if (after !== before && alive()) undoToast(label, undo, 'Undo', {active: alive});
+        if (after !== before && alive()) {
+            undoToast(label, undo, 'Undo', {active: alive});
+            if (change.kind !== 'edit-finish') logged();
+        }
         return {undo};
     };
     return {before, frontmatter, title, check, save};

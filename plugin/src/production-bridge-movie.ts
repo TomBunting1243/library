@@ -1,3 +1,4 @@
+import {logPulseFor} from './log-saved-pulse';
 import {reconcileMarkdownGrade} from './markdown-grade';
 import {titlePlaylistEntry, type TitlePlaylistFolder} from './title-playlist-entry';
 import {NoteFeedback} from './undo-feedback';
@@ -48,7 +49,7 @@ function movieDraftOptions(fm: FM, rewatch: boolean): MovieLogOptions {
     const releaseDay = !fm.release_date_precision || fm.release_date_precision === 'day' ? fm['Release Date'] : undefined;
     return {releaseDay, ...(!rewatch && needsLocatedMovieRow(fm) ? {shortViewingNote: true} : {})};
 }
-interface WatchScope {expectedIdentity: Readonly<{path: string; file: TFile}>; check: (source?: string) => void;}
+interface WatchScope {logged?: () => void; expectedIdentity: Readonly<{path: string; file: TFile}>; check: (source?: string) => void;}
 export interface MovieBridgeDeps {
     playlistFolder?: TitlePlaylistFolder;
     app: App;
@@ -113,8 +114,10 @@ export class MovieProductionBridge implements ProductionBridge {
     /** Capture before the first await. Only an explicit linked selection owns a theater association. */
     private selection(scope: WatchScope, draft: MovieLogDraft) {
         scope.check();
+        const pulse = logPulseFor(), active = ProductionEdits.sessionGuard(this.deps.app);
+        const logged = () => {if (active()) pulse();};
         const safe = {...draft, theater: [...draft.theater]};
-        if (safe.viewingMode !== 'Theater') return {safe, scope};
+        if (safe.viewingMode !== 'Theater') return {safe, scope: {...scope, logged}};
         const [link] = safe.theater;
         if (safe.theater.length !== 1 || !link?.trim()) throw new Error(THEATER_CHANGED);
         const path = theaterLinkPath(link), retained = safe.selectedTheater;
@@ -127,7 +130,7 @@ export class MovieProductionBridge implements ProductionBridge {
             if (!theaterIsCurrent(this.deps.app, chosen)) throw new Error('The theater was removed. Choose a theater before saving.');
         };
         check();
-        return {safe, scope: {expectedIdentity: scope.expectedIdentity, check}};
+        return {safe, scope: {expectedIdentity: scope.expectedIdentity, check, logged}};
     }
     /** Theater notes reuse the approved movie writer and its queued, byte-exact Undo path. */
     async logWatchAt(file: TFile, theaterPath: string, back?: (draft: MovieLogDraft) => void, initialDraft?: MovieLogDraft): Promise<unknown> {
@@ -332,7 +335,7 @@ export class MovieProductionBridge implements ProductionBridge {
         try {
             return await this.deps.edits.replace([{file, before, after, expectedIdentity: scope.expectedIdentity,
                 validate: current => {validate(current); offered = true;}}], label, undefined,
-                {exactText, preserveUnacknowledged: true});
+                {exactText, preserveUnacknowledged: true, onVerifiedChange: scope.logged});
         } catch (error) {
             if (!offered) throw error;
             throw Object.assign(new NoteFeedback('Could not confirm this watch. Check ' + scope.expectedIdentity.path + ' before logging it again.', [scope.expectedIdentity.path], {cause: error}),

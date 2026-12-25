@@ -1,3 +1,4 @@
+import {logPulseFor} from './log-saved-pulse';
 import {reconcileMarkdownGrade} from './markdown-grade';
 import {titlePlaylistEntry, type TitlePlaylistFolder} from './title-playlist-entry';
 import {writeTitleGrade} from './title-grade-write';
@@ -291,6 +292,7 @@ export class GameProductionBridge implements ProductionBridge {
     }
 
     private async startInFolder(file: TFile, readRevision: () => MediaFolderRevision, fromStatus: boolean, check: Forward) {
+        const logged = logPulseFor();
         const {app} = this.deps, alive = () => this.deps.alive();
         const target = {file, path: file.path};
         const scope = captureGameCreationScope(app.vault, readRevision);
@@ -305,7 +307,10 @@ export class GameProductionBridge implements ProductionBridge {
         check();
         const undo = await start.save(draft, this.deps.today());
         const name = start.frontmatter.Title;
-        if (alive()) undoToast(`${typeof name === 'string' && name.trim() ? name.trim() : file.basename} · Playing`, undo, 'Undo', {active: alive});
+        if (alive()) {
+            undoToast(`${typeof name === 'string' && name.trim() ? name.trim() : file.basename} · Playing`, undo, 'Undo', {active: alive});
+            if (!fromStatus) logged();
+        }
         return undo;
     }
 
@@ -342,6 +347,7 @@ export class GameProductionBridge implements ProductionBridge {
 
     /** One playthrough action. Discard of a generated legacy block uses the same guarded writer as modern notes. */
     private async play(file: TFile, mode: LibraryGameMode, check: Forward, preset?: Partial<LibraryGameDraft>, writer?: ProductionEdits): Promise<unknown> {
+        const logged = logPulseFor();
         // The Add handoff has no existing-note Start authority from the rendered header.
         if (mode === 'start' && this.deps.readGameFolderRevision) throw new Error('Library: open the Game note to start playing');
         const {app, edits} = this.deps, path = file.path;
@@ -411,9 +417,10 @@ export class GameProductionBridge implements ProductionBridge {
         assertGameActionFields(before, after);
         const label = {start: 'Playing', session: 'Session logged', finish: 'Playthrough finished', complete: 'Finished', abandon: 'Playthrough abandoned', dates: 'Dates updated', discard: 'Playthrough discarded'}[mode];
         const message = `${this.title(file)} · ${label}`;
-        if (retained) return retained.replace(writer ?? edits, after, message);
+        const onVerifiedChange = ['start', 'session', 'finish', 'complete'].includes(mode) ? logged : undefined;
+        if (retained) return retained.replace(writer ?? edits, after, message, undefined, onVerifiedChange);
         return (writer ?? edits).replace([{file, before, after, expectedIdentity: {path, file},
             validate: source => {checkBeforeOpen(); check(source); assertWishlistDestination(app, 'game', destination);}}], message, undefined,
-        {preserveUnacknowledged: true, guard: () => this.deps.alive()});
+        {onVerifiedChange, preserveUnacknowledged: true, guard: () => this.deps.alive()});
     }
 }

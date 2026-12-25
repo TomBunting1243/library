@@ -1,3 +1,4 @@
+import {logPulseFor} from './log-saved-pulse';
 import type {TFile} from 'obsidian';
 import type {GameBridgeDeps} from './production-bridge-game';
 import {scopedGameFiles, type GameFileStamp, type GameFileTarget} from './game-folder-file';
@@ -18,6 +19,7 @@ export async function playGameInFolder(
     scope: GameCreationScope,
     mode: FolderPlayMode,
 ) {
+    const logged = logPulseFor();
     const {file} = target, {vault} = deps.app;
     const files = scopedGameFiles(vault, scope);
     const alive = () => deps.alive();
@@ -89,6 +91,7 @@ export async function playGameInFolder(
         };
         const label = start ? ' · Playing' : draft.mode === 'finish' ? ' · Playthrough finished' : ' · Session logged';
         undoToast(name + label, undo, 'Undo', {active: alive});
+        if (before !== after) logged();
         return undo;
     } finally {busy.delete(file);}
 }

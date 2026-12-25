@@ -1,3 +1,4 @@
+import {logPulseFor} from './log-saved-pulse';
 import {assertWishlistDestination, watchWishlist, wishlistChoices} from './wishlist';
 import type {App, TFile} from 'obsidian';
 import {finishSheet} from './finish-sheet';
@@ -53,6 +54,7 @@ export function createGameAddCreationHost(app: App, readSelection: () => MediaFo
         async function start(target: GameFileTarget, handoff: StartHandoff, options: {
             binding?: {stamp: GameFileStamp; providerId?: string}; preflight?: () => Promise<void>;
         }) {
+            const logged = logPulseFor();
             check();
             const plugin = pluginById<Pick<LibraryPlugin, 'api' | 'modules' | 'disposed'>>(app, 'jack-library');
             const model = plugin?.api?.pageModel;
@@ -85,7 +87,10 @@ export function createGameAddCreationHost(app: App, readSelection: () => MediaFo
             if (!draft) return;
             const undo = await note.save(draft, tvToday());
             const name = note.frontmatter.Title;
-            if (alive()) undoToast(`${typeof name === 'string' && name.trim() ? name.trim() : target.file.basename} · Playing`, undo, 'Undo', {active: alive});
+            if (alive()) {
+                undoToast(`${typeof name === 'string' && name.trim() ? name.trim() : target.file.basename} · Playing`, undo, 'Undo', {active: alive});
+                logged();
+            }
         }
 
         let writer: Promise<MediaCreationWriter> | undefined;

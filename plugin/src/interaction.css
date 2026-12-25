@@ -62,6 +62,17 @@ body.library-keyboard .library-ui :is(.library-ep-row,.library-sheet-ep-name,but
 
 
 
+/* After Add / Log the owning sheet can close immediately. The mark floats above the returning view. */
+.library-saved-pulse{position:fixed;z-index:calc(var(--layer-modal,50) + 1);top:max(calc(env(safe-area-inset-top,0px) + 3rem),25%);left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 7px;border:1px solid var(--background-modifier-border);border-radius:var(--folio-radius-pill,999px);background:var(--background-primary);color:var(--text-normal);box-shadow:var(--shadow-s);font:var(--font-semibold,600) var(--font-ui-small,13px)/1.25 var(--font-interface);pointer-events:none;user-select:none}
+.library-saved-mark{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:var(--color-green);background:color-mix(in srgb,currentColor 15%,transparent)}
+.library-saved-mark svg{width:15px;height:15px;stroke-width:3}
+@media (prefers-reduced-motion:no-preference){
+  :root:not([data-library-reduced-motion]) .library-saved-pulse:not(.is-still){animation:library-saved-visible 960ms ease-out both}
+  :root:not([data-library-reduced-motion]) .library-saved-pulse:not(.is-still) .library-saved-mark{animation:library-saved-check var(--folio-motion-settle) var(--folio-ease) both}
+}
+@keyframes library-saved-visible{0%,100%{opacity:0}12%,82%{opacity:1}}
+@keyframes library-saved-check{0%{transform:scale(.7)}62%{transform:scale(1.12)}100%{transform:scale(1)}}
+
 /* Solid and lifted, so toolbar icons under it don't show through its words; it drops in from where it stays. */
 .notice.library-toast{align-items:center;min-height:44px;min-width:var(--library-toast-settled-width,0);padding:4px 4px 4px 14px;border-radius:12px;background:linear-gradient(var(--background-modifier-message),var(--background-modifier-message)),var(--background-primary);box-shadow:0 4px 16px rgba(0,0,0,.24),0 0 0 .5px rgba(255,255,255,.08);animation:folio-drop var(--folio-motion-move) var(--folio-ease)}
 .notice.library-toast>.notice-message{display:flex;flex:1 1 auto;align-items:center;gap:8px;min-width:0}

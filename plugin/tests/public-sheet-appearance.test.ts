@@ -1,3 +1,4 @@
+import * as feedback from '../src/save-feedback';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {Component, Modal, type TFile} from 'obsidian';
 import {connectFolioAppearance} from '../src/folio-appearance';
@@ -203,6 +204,37 @@ function button(root: ParentNode, text: string) {
     expect(found, text).toHaveLength(1);
     return found[0];
 }
+
+it.each(['complete', 'partial', 'unconfirmed'] as const)('pasted-list save pulses only on a complete receipt · %s', async mode => {
+    const h = fixture(), pulse = vi.spyOn(feedback, 'showSavedPulse').mockImplementation(() => {});
+    vi.spyOn(ListProviders.prototype, 'lookup').mockImplementation(async entry =>
+        [{title: entry.title, id: entry.title, year: '', fact: '', cover: ''}]);
+    vi.spyOn(ListProviders.prototype, 'details').mockImplementation(async choice => {
+        if (mode === 'partial' && choice.title === 'South') throw Error('missing details');
+        return {metadata: {title: choice.title}, status: 'Backlog', today: '2026-01-03'};
+    });
+    const add = vi.fn(async (requests: readonly Record<string, unknown>[]) => ({
+        files: mode === 'unconfirmed' ? [] : requests.map((_, i) => h.note('Library/Movies/' + i + '.md', 'a film')),
+        undo: async () => {},
+    }));
+    const list = new ListAddSheet({app: h.app, providers: {} as never, compat: {} as never, rows: () => [],
+        batch: async () => ({add}), today: () => '2026-01-03', cover: () => '', register: vi.fn()},
+    {medium: 'movie', text: 'North\nSouth'});
+    list.open();
+    const root = list.modalEl;
+    button(root, 'Find 2 titles').click();
+    await vi.waitFor(() => expect(button(root, 'Add 2').disabled).toBe(false));
+    expect(pulse).not.toHaveBeenCalled();
+    button(root, 'Add 2').click();
+    await vi.waitFor(() => expect(add).toHaveBeenCalledOnce());
+    if (mode === 'complete') {
+        await vi.waitFor(() => expect(pulse).toHaveBeenCalledExactlyOnceWith(document, 'add'));
+        expect(root.isConnected).toBe(false);
+    } else {
+        await vi.waitFor(() => expect(root.textContent).not.toContain('Adding 2…'));
+        expect(pulse).not.toHaveBeenCalled();
+    }
+});
 
 it('keeps a phone list bound through redraw, candidate cancellation and Back without a second lookup', async () => {
     document.body.classList.add('is-mobile');

@@ -1,3 +1,4 @@
+import * as feedback from '../src/save-feedback';
 import {bindDocumentDefaults} from '../src/document-defaults';
 import {bindTestProviders} from './add-provider-fixture';
 import {afterEach, describe, expect, it, vi} from 'vitest';
@@ -198,6 +199,7 @@ type Place = 'Theater' | 'Plex' | 'Service or format';
 type Journey = {completed: boolean; date: string; where: Place; review: string};
 
 async function submitViewing(root: string, {completed, date, where, review}: Journey, plain = false) {
+    const pulse = vi.spyOn(feedback, 'showSavedPulse').mockImplementation(() => {});
     const f = await open(root, completed), path = f.file.path;
     if (plain) bindDocumentDefaults(f.app, () => undefined, () => true, () => true);
     expect(readHistory(f.before.get(path)!)).toEqual(completed ? [initial] : []);
@@ -244,6 +246,7 @@ async function submitViewing(root: string, {completed, date, where, review}: Jou
     undo()[0].click();
     await vi.waitFor(() => expect(document.querySelector('.jp-toast')?.textContent).toContain('Undid ' + title));
     expect(f.texts).toEqual(f.before);
+    expect(pulse).toHaveBeenCalledExactlyOnceWith(document, 'log');
     expect(f.files.get(path)).toBe(f.file);
     expect(receipt).toContain(f.file.basename);
     expect(receipt).toContain(completed ? 'Rewatch logged' : 'Watched');

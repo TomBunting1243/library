@@ -14,7 +14,7 @@ import {reserveCreationPaths} from './creation-lease';
 import type {TemplaterCompat, TemplaterContext} from './templater-compat';
 import type {ListWriteResult} from './list-add-writer';
 
-export type TvImportResult = ListWriteResult & {failures?: {message: string}[]; hasPartialWrites?: boolean};
+export type TvImportResult = ListWriteResult & {savedKind?: 'add' | 'log'; failures?: {message: string}[]; hasPartialWrites?: boolean};
 type Job = {label: string; title: string; destination: string; ownedWrites: true; quiet: boolean; cancel(): void; success(): string; run(): Promise<TvImportResult>; done(result: Pick<TvImportResult, 'files' | 'failures'>): void;};
 export type TvListShow = Record<string, unknown> & {id: number; name: string};
 
@@ -329,6 +329,10 @@ export function createTvImportWriter(app: App, isActive: () => boolean, scope: T
 
     return {
         ensureFolder, create, edit, checkCurrent, checkCreated, verifyCommit, planFlatSeasons, read, undo: () => restore(false), rollback: () => restore(true),
+        changedTitle(file: TFile) {
+            const change = changes.get(file.path);
+            return !!change && change.file === file && change.before !== change.after && canReverse(change);
+        },
         hasPartialWrites: () => [...changes.values()].some(canReverse),
     };
 }
@@ -438,7 +442,7 @@ export interface ScopedTvListWrite {
 }
 
 /** Both TV entry points use the packaged importer's receipt and the same JackMediaServices queue. */
-export async function writeTvList(app: App, compat: TemplaterCompat, shows: readonly TvListShow[], status: string, label: string, scoped: ScopedTvListWrite): Promise<ListWriteResult> {
+export async function writeTvList(app: App, compat: TemplaterCompat, shows: readonly TvListShow[], status: string, label: string, scoped: ScopedTvListWrite): Promise<TvImportResult> {
     if (!scoped) throw new Error('Library: the selected TV folder is unavailable');
     scoped.checkBeforeQueue();
     const tp = await compat.create('mediaAddLens');
