@@ -20,6 +20,11 @@ const privateRunRoots = [
 ];
 const inPrivateRun = (key: string): boolean => privateRunRoots.some(root => key === root || key.startsWith(root + '/'));
 
+/** Queue occupancy includes legacy quoted or Markdown-emphasized status values. */
+export function occupiesBookQueue(status: unknown): boolean {
+    return stringValue(status ?? '').replace(/[*"]/gu, '').trim().toLowerCase() === 'queue';
+}
+
 export function captureBookFolderScope(vault: Vault, readSelection: () => MediaFolderRevision): BookFolderScope {
     const {selection, revision} = readSelection();
     const path = selection?.paths.book ?? LEGACY_MEDIA_FOLDERS.book;

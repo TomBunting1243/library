@@ -5,8 +5,9 @@ import type {App, TFile, Vault} from 'obsidian';
 import {isAlias, isMap, isScalar, parseDocument, visit} from 'yaml';
 import {bookProviderIdentities, comparableBookId} from './book-provider-identities';
 import {claimProviderIds} from './provider-id-claims';
-import {resolveFrontmatter} from './props';
-import {checkBookProviderRestoreScope, checkCurrentBookFolder, checkOriginalBookFolder, isScopedBookNote, isScopedBookPath, type BookFolderScope} from './book-folder-scope';
+import {stringValue} from './lens';
+import {resolveFrontmatter, resolveProperty} from './props';
+import {checkBookProviderRestoreScope, checkCurrentBookFolder, checkOriginalBookFolder, isScopedBookNote, isScopedBookPath, occupiesBookQueue, type BookFolderScope} from './book-folder-scope';
 
 interface BookReplacement {file: TFile; path: string; before: string; after: string;}
 type BookUndo = ((verify?: () => void) => Promise<void>) & {preflight(): Promise<void>; rollback(verify?: () => void): Promise<void>; checkCurrentReceipt?(): void;
@@ -59,7 +60,7 @@ function parseBookCandidate(content: string, literalPeer: boolean): Record<strin
     return fm as Record<string, unknown>;
 }
 
-/** Only a read-only Add peer can use this. Agree with the old parser's first
+/** Parse literal Properties without granting authority to write. Agree with the old parser's first
  * fence, but prove its boundary using actual LF/CRLF or absolute EOF. */
 export function readLiteralBookPeerHeader(content: string): Record<string, unknown> {
     const envelope = bookEnvelope.exec(content);
@@ -101,7 +102,7 @@ function uncertain(path: string, message: string, cause?: unknown): Error {
     });
 }
 
-export async function openBookFolderNote(app: App, file: TFile, path: string, scope: BookFolderScope, alive: () => boolean) {
+function captureBookFile(app: App, file: TFile, path: string, scope: BookFolderScope, alive: () => boolean) {
     const {vault} = app, {parent} = file;
     const check = () => {
         if (!alive()) throw new Error('Library: this Book action is no longer available');
@@ -111,7 +112,12 @@ export async function openBookFolderNote(app: App, file: TFile, path: string, sc
         }
     };
     check();
-    const before = await readScopedBookBytes(vault, file);
+    return {check, parent};
+}
+
+export async function openBookFolderNote(app: App, file: TFile, path: string, scope: BookFolderScope, alive: () => boolean) {
+    const {check, parent} = captureBookFile(app, file, path, scope, alive);
+    const before = await readScopedBookBytes(app.vault, file);
     check();
     const frontmatter = readBookCandidateFrontmatter(before);
     if (!isScopedBookNote(frontmatter)) throw new Error('Library: the note is no longer a Book');
@@ -129,14 +135,106 @@ export function replaceScopedBook(app: App, scope: BookFolderScope, replacement:
     return publishBook(app, scope, replacement, alive, verify, recoveryActive);
 }
 
+type MarkedStatus = {parent: TFile['parent']; initial: TFile['stat']; ids: Set<string>; priorRank?: number; nextRank?: number; allocatedTail: boolean};
+class BookRankCollision extends Error {}
+async function availableRank(vault: Vault, scope: BookFolderScope, file: TFile, rank: number, check: () => void, mustBeTail = false) {
+    const {scanScopedBooks} = await import('./book-folder-scan');
+    const scan = await scanScopedBooks(vault, scope, check, file);
+    if (scan.rows.some(({frontmatter: fm}) => occupiesBookQueue(fm.Status)
+        && (mustBeTail ? Number(fm['Queue Position']) >= rank : Number(fm['Queue Position']) === rank))) throw new BookRankCollision('Library: another Book now uses that Queue position');
+    return scan.verify;
+}
+const sameStat = (a: TFile['stat'], b: TFile['stat']) => a.mtime === b.mtime && a.ctime === b.ctime && a.size === b.size;
+
+/** Only this selected-title action can issue a marked-body write. The caller
+ * supplies a destination, never a replacement image, patch or parser escape. */
+export async function setBookHeldStatus(app: App, file: TFile, path: string, scope: BookFolderScope, alive: () => boolean, value: string) {
+    if (!['Index', 'Queue', 'Backlog', 'Wishlist'].includes(value)) throw Error('Unknown held Book status');
+    const {check, parent} = captureBookFile(app, file, path, scope, alive);
+    const initial = {...file.stat};
+    const before = await readScopedBookBytes(app.vault, file);
+    check();
+    const marked = before.includes('\uFFFD');
+    const {markedBookHeader, hasEffectiveMarker, assertSelectedBookIdentity, sameProperty} = await import('./book-exact-envelope');
+    const {splitMediaFrontmatter, preserveMediaFrontmatter} = await import('./media-frontmatter');
+    const {statusPatch, checkWishlistStatus} = await import('./status-change');
+    check();
+    const source = marked ? markedBookHeader(before) : before;
+    const raw = marked ? readLiteralBookPeerHeader(source) : readBookCandidateFrontmatter(before);
+    if (!isScopedBookNote(raw)) throw Error('Library: the note is no longer a Book');
+    if (marked) {
+        const {assertBookLiteralIdentity} = await import('./book-add-peer-frontmatter');
+        assertBookLiteralIdentity(raw);
+        assertSelectedBookIdentity(raw);
+        const types = resolveProperty(raw, 'Type').present;
+        const owned = ['Type','type','Status','status','Queue Position','Backlog Position','tags'];
+        const fold = (key: string) => key.normalize('NFKC').toLowerCase().replace(/[\s_-]/gu, '');
+        const keys = new Set(owned.map(fold));
+        const ambiguousKey = Object.keys(raw).some(k => !owned.includes(k) && keys.has(fold(k)));
+        const invalidRank = ['Queue Position', 'Backlog Position'].some(k => Object.hasOwn(raw,k)
+            && !((typeof raw[k] === 'number' || typeof raw[k] === 'string' && /^[1-9]\d*$/u.test(raw[k]))
+                && Number.isSafeInteger(Number(raw[k])) && Number(raw[k]) > 0));
+        if (!types.length || types.some(k => typeof raw[k] !== 'string' || raw[k].trim().toLowerCase() !== 'book')
+            || Object.hasOwn(raw, 'jack_preview_of') || hasEffectiveMarker(raw) || !sameStat(initial, file.stat)
+            || ambiguousKey || invalidRank || ['Status','status'].some(k => Object.hasOwn(raw, k) && typeof raw[k] !== 'string')) {
+            throw Error('Library: selected Book Properties need review');
+        }
+    }
+    const fm = resolveFrontmatter(raw), status = stringValue(fm.Status ?? '').trim();
+    const patch = statusPatch(raw, value);
+    let verify: (() => void) | undefined = value === 'Wishlist' ? () => checkWishlistStatus(app, file, raw) : undefined;
+    verify?.();
+    if (value === 'Wishlist' && status === value) return false;
+    const position = Number(raw['Queue Position']);
+    const allocatedTail = value === 'Queue' && (!occupiesBookQueue(status) || !Number.isFinite(position) || position <= 0);
+    if (allocatedTail) {
+        const {scanScopedBooks} = await import('./book-folder-scan');
+        const scan = await scanScopedBooks(app.vault, scope, check, file);
+        patch['Queue Position'] = scan.reserveQueuePosition();
+        verify = scan.verify;
+    } else if (marked && value === 'Queue') {
+        // Normalizing the selected note's existing Queue spelling is not a new
+        // allocation. Refuse a pre-existing conflicting rank before publishing.
+        verify = await availableRank(app.vault, scope, file, position, check);
+    }
+    const {fm: native, body} = splitMediaFrontmatter(source);
+    if (marked && body !== '') throw Error('Library: Book frontmatter boundary needs review');
+    const edited = preserveMediaFrontmatter(source, {...(marked ? native : raw), ...patch}, body);
+    const after = marked ? edited + before.slice(source.length) : edited;
+    let permit: MarkedStatus | undefined;
+    if (marked) {
+        // The body has never been passed to a transformer. Check both literal
+        // headers, the exact new boundary and every effective value in them.
+        const afterHeader = markedBookHeader(after);
+        if (afterHeader !== edited || after.slice(afterHeader.length) !== before.slice(source.length)) {
+            throw Error('Library: Book frontmatter boundary needs review');
+        }
+        const next = readLiteralBookPeerHeader(edited);
+        const expected = Object.fromEntries(Object.entries({...raw, ...patch}).filter(([, val]) => val !== undefined));
+        if (hasEffectiveMarker(next) || Object.keys(expected).length !== Object.keys(next).length
+            || Object.keys(expected).some(k => !Object.hasOwn(next, k) || !sameProperty(expected[k], next[k]))) {
+            throw Error('Library: Book Properties did not match the status change');
+        }
+        const ids = new Set(bookProviderIdentities(resolveFrontmatter(raw)));
+        const priorRank = occupiesBookQueue(status) && Number.isSafeInteger(position) ? position : undefined;
+        const nextRank = value === 'Queue' ? Number(next['Queue Position']) : undefined;
+        permit = {parent, initial, ids, priorRank, nextRank, allocatedTail};
+    }
+    const undo = await publishBook(app, scope, {file, path, before, after}, alive, verify, () => true, undefined, permit);
+    return {undo, changed: after !== before};
+}
+
 async function publishBook(app: App, scope: BookFolderScope, replacement: BookReplacement, alive: () => boolean,
-    verify: (() => void) | undefined, recoveryActive: () => boolean, finishDate?: {parent: TFile['parent']}): Promise<BookUndo> {
+    verify: (() => void) | undefined, recoveryActive: () => boolean, finishDate?: {parent: TFile['parent']}, marked?: MarkedStatus): Promise<BookUndo> {
     const {vault} = app, {file, path, before, after} = replacement;
     const parentPath = path.slice(0, path.lastIndexOf('/'));
+    const guarded = finishDate ?? marked;
+    const guardEditor = marked ? (await import('./editor-write-guard')).editorsAgree : undefined;
+    const checkEditor = (image: string) => {if (guardEditor && !guardEditor(app, file, image)) throw Error('Save your edits before changing this Book.');};
     const checkFile = () => {
         if (!isScopedBookPath(path, scope) || file.path !== path || vault.getFileByPath(path) !== file
-            || finishDate && (!finishDate.parent || file.parent !== finishDate.parent || file.parent.path !== parentPath
-                || vault.getFolderByPath(parentPath) !== finishDate.parent)) {
+            || guarded && (!guarded.parent || file.parent !== guarded.parent || file.parent.path !== parentPath
+                || vault.getFolderByPath(parentPath) !== guarded.parent)) {
             throw new Error('Library: the Book moved or was replaced');
         }
     };
@@ -145,7 +243,7 @@ async function publishBook(app: App, scope: BookFolderScope, replacement: BookRe
     const checkCurrent = () => { checkAlive(); checkCurrentBookFolder(vault, scope); checkFile(); };
     const read = async () => {
         checkOriginal();
-        const stamp = finishDate && {...file.stat};
+        const stamp = guarded && {...file.stat};
         const content = await readScopedBookBytes(vault, file);
         checkOriginal();
         if (stamp && (file.stat.mtime !== stamp.mtime || file.stat.ctime !== stamp.ctime || file.stat.size !== stamp.size)) {
@@ -179,7 +277,9 @@ async function publishBook(app: App, scope: BookFolderScope, replacement: BookRe
 
     return withBookWrite(file, async () => {
         checkCurrent();
-        const previousIds = bookIds(before), nextIds = bookIds(after);
+        const previousIds = marked?.ids ?? bookIds(before), nextIds = marked?.ids ?? bookIds(after);
+        if (marked && !sameStat(marked.initial, file.stat)) throw Error('Library: the Book changed; reopen the action');
+        checkEditor(before);
         if (await read() !== before) throw new Error('Library: the Book changed; reopen the action');
         checkCurrent();
         if (before === after) {
@@ -189,6 +289,7 @@ async function publishBook(app: App, scope: BookFolderScope, replacement: BookRe
             return Object.assign(unchanged, {preflight: unchanged, rollback: unchanged});
         }
 
+        let savedStat: TFile['stat'] | undefined;
         const checkReceipt = (rollback = false) => {
             if (!rollback) checkAlive();
             else if (!recoveryActive()) throw new Error('Library: this Book action is no longer available');
@@ -204,25 +305,60 @@ async function publishBook(app: App, scope: BookFolderScope, replacement: BookRe
         const restore = async (rollback: boolean, verify?: () => void, outerClaims?: ReadonlySet<string>) => {
             const check = () => checkRestore(rollback);
             check();
+            const verifyRank = marked?.priorRank !== undefined ? await availableRank(vault, scope, file, marked.priorRank, check) : undefined;
             const image = await read();
+            if (savedStat && !sameStat(savedStat, file.stat)) throw Error('Library: newer Book edits prevent Undo');
             if (rollback && image === before) return;
             if (image !== after) throw new Error('Library: newer Book edits prevent Undo');
             await withNewBookIds(vault, scope, file, nextIds, previousIds, check, async verifyPeer => {
-                let restoreOffered = false;
+                let restoreOffered = false, compensating = false, confirmedCompensation = false;
                 try {
                     const restored = await vault.process(file, current => {
                         verifyPeer();
+                        verifyRank?.();
                         verify?.();
                         if (current !== after) throw new Error('Library: newer Book edits prevent Undo');
+                        if (marked) check();
+                        if (savedStat && !sameStat(savedStat, file.stat)) throw Error('Library: newer Book edits prevent Undo');
+                        checkEditor(current);
                         restoreOffered = true;
                         return before;
                     });
+                    const restoredStat = marked ? {...file.stat} : undefined;
                     if (!restoreOffered || restored !== before || await read() !== before) {
                         throw new Error('Library: Book Undo was not acknowledged');
                     }
                     verifyPeer();
+                    if (marked?.priorRank !== undefined) {
+                        // A changed, unrelated peer is not a reason to undo an Undo.
+                        // Rescan the actual bytes to distinguish collision from uncertainty.
+                        try {
+                            const noCollision = await availableRank(vault, scope, file, marked.priorRank, check);
+                            if (await read() !== before || !restoredStat || !sameStat(restoredStat, file.stat)) throw Error('Library: newer Book edits prevent Undo');
+                            noCollision();
+                        } catch (collision) {
+                            if (!(collision instanceof BookRankCollision)) throw collision;
+                            compensating = true;
+                            let compensated = false;
+                            const response = await vault.process(file, current => {
+                                check();
+                                if (current !== before || !restoredStat || !sameStat(restoredStat, file.stat)) throw Error('Library: newer Book edits prevent restoration');
+                                checkEditor(current);
+                                compensated = true;
+                                return after;
+                            });
+                            const stamp = {...file.stat};
+                            if (!compensated || response !== after || await read() !== after || !sameStat(stamp, file.stat)) {
+                                throw Error('Library: Book compensation was not acknowledged');
+                            }
+                            check();
+                            savedStat = stamp;
+                            confirmedCompensation = true;
+                            throw Object.assign(collision, {retryableUndo: true});
+                        }
+                    }
                 } catch (error) {
-                    if (!restoreOffered || await read().catch(() => undefined) === after) throw error; // expected: an unreadable result is treated as uncertain below
+                    if (confirmedCompensation || !restoreOffered || !compensating && await read().catch(() => undefined) === after) throw error; // expected: an unreadable result is treated as uncertain below
                     receipts.delete(file);
                     throw uncertain(path, 'Library: could not verify whether Book Undo finished', error);
                 }
@@ -237,6 +373,8 @@ async function publishBook(app: App, scope: BookFolderScope, replacement: BookRe
                     if (current !== before) throw new Error('Library: the Book changed; reopen the action');
                     verify?.();
                     checkCurrent();
+                    if (marked && !sameStat(marked.initial, file.stat)) throw Error('Library: the Book changed; reopen the action');
+                    checkEditor(current);
                     offered = true;
                     return after;
                 });
@@ -252,9 +390,17 @@ async function publishBook(app: App, scope: BookFolderScope, replacement: BookRe
                 throw uncertain(path, finishDate ? uncertainDate : 'Library: could not verify whether the Book was saved', error);
             }
             receipts.set(file, receipt);
+            if (marked) savedStat = {...file.stat};
             try {
                 if (await read() !== after) throw new Error('Library: the saved Book changed; check again');
                 verifyPeer();
+                if (marked?.nextRank !== undefined) {
+                    verify?.(); // reject a changed reservation snapshot after acknowledgment
+                    const noCollision = await availableRank(vault, scope, file, marked.nextRank, checkCurrent, marked.allocatedTail);
+                    if (await read() !== after || !savedStat || !sameStat(savedStat, file.stat)) throw Error('Library: the saved Book changed; check again');
+                    noCollision();
+                    verify?.();
+                }
             } catch (error) {
                 try { await restore(true, undefined, claims); }
                 catch (failure) { throw uncertain(path, 'Library: could not restore the acknowledged Book save', failure); }
@@ -293,6 +439,8 @@ async function publishBook(app: App, scope: BookFolderScope, replacement: BookRe
             },
             preflight: () => withBookWrite(file, async () => {
                 await withNewBookIds(vault, scope, file, nextIds, previousIds, checkRestore, async verifyPeer => {
+                    if (marked?.priorRank !== undefined) (await availableRank(vault, scope, file, marked.priorRank, () => checkRestore()))();
+                    if (marked) {checkEditor(after); if (savedStat && !sameStat(savedStat, file.stat)) throw Error('Library: newer Book edits prevent Undo');}
                     if (await read() !== after) throw new Error('Library: newer Book edits prevent Undo');
                     verifyPeer();
                 });

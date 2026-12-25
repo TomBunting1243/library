@@ -256,6 +256,14 @@ export class BookProductionBridge implements ProductionBridge {
 
     private async scopedStatus(file: TFile, value: string, options: BookFolderLogOptions, scope: BookFolderScope) {
         if (!BOOK_STATUS_ORDER.includes(value)) throw Error('Unknown Book status');
+        if (value !== 'Completed' && value !== 'Reading') {
+            const path = file.path;
+            const {setBookHeldStatus} = await import('./book-folder-replacement');
+            const saved = await setBookHeldStatus(this.deps.app, file, path, scope, options.alive, value);
+            if (!saved) return false;
+            if (saved.changed && options.alive()) undoToast(statusLine(this.title(file), value, 'book'), saved.undo, 'Undo', {active: options.alive});
+            return saved.undo;
+        }
         const typed = this.deps.typed?.() === true;
         const note = await this.scopedNote(file, options, scope);
         const verifyCompletion = value === 'Completed' ? () => {
@@ -276,20 +284,9 @@ export class BookProductionBridge implements ProductionBridge {
         }
         const patch = statusPatch(raw, value);
         if (core && core.isHeldBookStatus(status)) core.assertHeldBookRestoration(note.before, tvToday());
-        const verifyWishlist = value === 'Wishlist' ? () => checkWishlistStatus(this.deps.app, file, raw) : undefined;
-        verifyWishlist?.();
-        if (value === 'Wishlist' && status === value) return false;
-        let verify = verifyCompletion ?? verifyWishlist;
-        const position = Number(raw['Queue Position']);
-        if (value === 'Queue' && (status !== 'Queue' || !Number.isFinite(position) || position <= 0)) {
-            const {scanScopedBooks} = await import('./book-folder-scan');
-            const scan = await scanScopedBooks(this.deps.app.vault, scope, note.check, file);
-            patch['Queue Position'] = scan.reserveQueuePosition();
-            verify = scan.verify;
-        }
         const {body} = splitMediaFrontmatter(note.before);
         const after = preserveMediaFrontmatter(note.before, {...raw, ...patch}, body);
-        return this.saveScoped(note, after, statusLine(this.title(file), value, 'book'), options, verify);
+        return this.saveScoped(note, after, statusLine(this.title(file), value, 'book'), options, verifyCompletion);
     }
 
     actions(preview: HeaderActions, target?: TFile): HeaderActions {

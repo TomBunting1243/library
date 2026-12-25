@@ -200,6 +200,42 @@ async function addOnlySelected(f: ReturnType<typeof fixture>, title: string, yea
     return fm;
 }
 
+it('can add an unrelated Book to Queue after setting a marked legacy title to Index, then undo both exactly', async () => {
+    const f = fixture();
+    const before = ['\uFEFF---', 'Type: book', 'Title: Local field notes', 'Author: A. Example', '---',
+        '## Highlights', '  � 📚 �  ', ''].join('\r\n');
+    const file = f.addFile(books + '/Local field notes.md', before) as unknown as obsidian.TFile;
+    const tail = f.addFile(books + '/Queue tail.md','---\nType: book\nTitle: Queue tail\nStatus: Queue\nQueue Position: 7\n---\n');
+    const original = new Map(f.texts);
+    const {BookProductionBridge} = await import('../src/production-bridge-book');
+    const {ProductionEdits} = await import('../src/production-edits');
+    cleanups.push(() => ProductionEdits.dispose(f.app));
+    const actions = new BookProductionBridge({app:f.app, edits:new ProductionEdits(f.app,vi.fn()), kindOf:()=>'book',
+        progressSheet:vi.fn(), finishSheet:vi.fn(), typed:()=>true, bookFolder:{alive:()=>true, readSelection:()=>selection(books)},
+        openLibrary:{search:vi.fn(),document:vi.fn(),isbn:vi.fn(),details:vi.fn()}}).actions({} as never,file);
+    const undo = await actions.setStatus(file,'Index') as () => Promise<void>;
+    const indexed = f.texts.get(file.path);
+    expect(indexed).toBe(before.replace('Author: A. Example\r\n','Author: A. Example\r\nStatus: Index\r\n'));
+    f.documentLookup.mockResolvedValue({key:'/books/OL456M',title:'New novel',publish_date:'2001'});
+    await pasteBook(f,'https://openlibrary.org/books/OL456M');
+    await vi.waitFor(() => expect(pasteRows().find(row => row.getAttribute('aria-selected') === 'true')?.textContent).toContain('New novel'));
+    pastePrimary().click();
+    const created = books + '/New novel.md';
+    await vi.waitFor(() => expect(f.texts.has(created)).toBe(true));
+    expect(splitMediaFrontmatter(f.texts.get(created)!).fm).toMatchObject({Status:'Queue','Queue Position':8});
+    expect(f.texts.get(file.path)).toBe(indexed);
+    expect(f.texts.get(tail.path)).toBe(original.get(tail.path));
+    const button = await vi.waitFor(() => {
+        const btn = f.button('Undo');
+        expect(btn).toBeDefined();
+        return btn!;
+    });
+    button.click();
+    await vi.waitFor(() => expect(f.texts.has(created)).toBe(false));
+    await undo();
+    expect(f.texts).toEqual(original);
+});
+
 it('retains a pasted edition’s own preview, date and key even when a work shares its title', async () => {
     const f = fixture();
     f.documentLookup.mockResolvedValue({key: '/books/OL456M', title: 'Edition', publishers: ['Edition Press'],
