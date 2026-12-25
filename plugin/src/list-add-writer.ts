@@ -1,3 +1,4 @@
+import {editorsAgree, UNSAVED_EDITOR} from './editor-write-guard';
 import {NoteFeedback} from './undo-feedback';
 import {assertWishlistDestination} from './wishlist';
 import {moveToTrash} from './trash';
@@ -21,7 +22,7 @@ import {checkOriginalMovieRoot, LEGACY_MEDIA_FOLDERS, pathKey} from './media-fol
 import type {MoviePlaylistGuard} from './movie-add-playlists';
 import {playlistMembershipText} from './media-frontmatter';
 
-export interface ListWriteResult {files: TFile[]; undo(): Promise<void>;}
+export interface ListWriteResult {files: TFile[]; undo(): Promise<void>; preflightPosters?(): Promise<() => void>;}
 export interface ListBatchWriter {add(requests: readonly Record<string, unknown>[], label: string): Promise<ListWriteResult>;}
 interface Image {file: TFile; path: string; text: string;}
 const image = async (app: App, file: TFile): Promise<Image> => ({file, path: file.path, text: await app.vault.read(file)});
@@ -43,6 +44,7 @@ function failureMessage(error: unknown): string {
 async function assertImages(app: App, images: readonly Image[], exact = false) {
     const witnesses = images.map(item => ({...item, ...item.file.stat}));
     const check = (item: typeof witnesses[number]) => {
+        if (!editorsAgree(app,item.file,item.text)) throw Error(UNSAVED_EDITOR);
         if (app.vault.getFileByPath(item.path) !== item.file || item.file.path !== item.path
             || (exact && (item.mtime !== item.file.stat.mtime || item.ctime !== item.file.stat.ctime || item.size !== item.file.stat.size))) {
             throw new NoteFeedback(`Library: newer edits prevent Undo · ${item.path}`, [item.path]);
@@ -91,7 +93,10 @@ export async function writeList(app: App, medium: ListMedium, batch: ListBatchWr
     if (playlist && 'newName' in playlist && expectedPath && expectedPath !== 'new') throw unavailable();
     let playlistOffered: {path: string; before?: Image} | undefined;
     let checkChoice: MoviePlaylistGuard | undefined;
+    const peerDrafts = new Map<TFile,string>();
+    const checkEditors = () => {for (const [file,text] of peerDrafts) if (!editorsAgree(app,file,text)) throw Error(UNSAVED_EDITOR);};
     const checkSave = () => {
+        checkEditors();
         for (const request of requests) assertWishlistDestination(app, medium, String(request.status));
         if (!session) return;
         if (!session.viewActive()) throw new Error('Library: Add from a list is closed');
@@ -110,6 +115,7 @@ export async function writeList(app: App, medium: ListMedium, batch: ListBatchWr
         }
         return original;
     }) : [];
+    for (const item of originals) peerDrafts.set(item.file,item.text);
     checkSave();
     if (session) {
         const offered = new Set(existing);
@@ -132,6 +138,17 @@ export async function writeList(app: App, medium: ListMedium, batch: ListBatchWr
             assertPlaylistSource({app, file: playlist, path: playlist.path, medium, root,
                 text: reviewedPlaylist, fm: readBookCandidateFrontmatter(reviewedPlaylist)});
         }
+    }
+    if (playlist instanceof TFile && reviewedPlaylist !== undefined) peerDrafts.set(playlist,reviewedPlaylist);
+    // Include legacy Game titles and implicit playlist members before writing the first new title.
+    if (playlist) {
+        const other = new Set(existing);
+        if (playlist instanceof TFile && reviewedPlaylist !== undefined) {
+            currentItemsOrder(app,playlist,reviewedPlaylist).forEach(member=>other.add(member.file));
+            playlistState(app,playlist).entries.forEach(member=>other.add(member.file));
+        }
+        for (const file of other) if (!peerDrafts.has(file)) peerDrafts.set(file,await app.vault.adapter.read(file.path));
+        checkEditors();
     }
     const path = playlist && 'newName' in playlist ? playlistPath(medium, playlist.newName, root) : '';
     if (path && !listPlaylistPath(path, root)) throw unavailable();
@@ -232,6 +249,8 @@ export async function writeList(app: App, medium: ListMedium, batch: ListBatchWr
         if (order.some(file => !file || (session && !imagesByFile.has(file)))) throw new Error('Library: batch did not create every note');
         const recheckTitles = session ? await assertImages(app, [...imagesByFile.values()], true) : undefined;
         checkSave();
+        const checkCreationAssets = await created?.preflightPosters?.();
+        checkCreationAssets?.(); checkEditors(); peerDrafts.clear();
         let checkPublished = checkSave;
         if (playlist) {
             if ('newName' in playlist) {
@@ -336,7 +355,12 @@ export async function writeList(app: App, medium: ListMedium, batch: ListBatchWr
                     if (!isScopedBookNote(fm)) throw new Error('Library: the note is no longer a Book');
                     const after = playlistMembershipText(item.text, [...links, canonical]);
                     restores.push(await replaceScopedBook(app, book.scope,
-                        {file, path: item.path, before: item.text, after}, book.active, checkMembership, book.active));
+                        {file, path: item.path, before: item.text, after, verifyPosterRestore: () => {
+                            if (!editorsAgree(app,file,after)) throw Error(UNSAVED_EDITOR);
+                        }}, book.active, () => {
+                            if (!editorsAgree(app,file,item.text)) throw Error(UNSAVED_EDITOR);
+                            checkMembership();
+                        }, book.active));
                     imagesByFile.set(file, {...item, text: after});
                 } else membership.push({file, patch: {Playlists: [...links, canonical]}, expectedContent});
             }
@@ -392,9 +416,10 @@ export async function writeList(app: App, medium: ListMedium, batch: ListBatchWr
         const undo = async () => {
             if (undone) return;
             checkGroup();
+            const recheckAssets = await created?.preflightPosters?.();
             const recheck = await assertImages(app, images, Boolean(session));
             for (const restore of restores) await restore.preflight();
-            recheck();
+            recheck(); recheckAssets?.();
             checkGroup();
             await undoOrder?.();
             checkRecovery();

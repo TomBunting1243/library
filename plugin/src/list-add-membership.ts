@@ -1,3 +1,4 @@
+import {editorsAgree, UNSAVED_EDITOR} from './editor-write-guard';
 import {NoteFeedback} from './undo-feedback';
 import type {App, TFile} from 'obsidian';
 import {checkOriginalMovieRoot} from './media-folders';
@@ -42,6 +43,7 @@ export async function addMovieMembership(app: App, review: MovieListReview, orig
     const preflight = async () => {
         checkRestore();
         if (await read() !== after) throw changed();
+        if (!editorsAgree(app,file,after)) throw Error(UNSAVED_EDITOR);
         checkRestore();
     };
     const restore = async (verify?: () => void) => {
@@ -53,6 +55,7 @@ export async function addMovieMembership(app: App, review: MovieListReview, orig
                 checkRestore();
                 verify?.();
                 if (current !== after) throw changed();
+                if (!editorsAgree(app,file,current)) throw Error(UNSAVED_EDITOR);
                 offered = true;
                 return before;
             });
@@ -69,6 +72,7 @@ export async function addMovieMembership(app: App, review: MovieListReview, orig
     try {
         const saved = await vault.process(file, current => {
             checkForward();
+            if (!editorsAgree(app,file,current)) throw Error(UNSAVED_EDITOR);
             if (!action.unchanged() || current !== before) throw changed();
             action.claim(); offered = true;
             return after;

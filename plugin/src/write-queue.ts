@@ -1,3 +1,5 @@
+import {creationPostersEnabled, creationPosterPeers, stageCreationPoster, type CreationPosterReceipt} from './creation-poster';
+import {editorsAgree, UNSAVED_EDITOR} from './editor-write-guard';
 import {NoteFeedback} from './undo-feedback';
 import {requireTitlePath} from './hub-ownership';
 import {moveToTrash} from './trash';
@@ -25,7 +27,7 @@ export type {MovieCreationScope} from './media-folders';
 const PREVIEW = 'Projects/Library System/';
 export type FrontmatterPatch = Record<string, Json | undefined>;
 export interface WriteOptions {approved?: boolean; dryRun?: boolean; expectedContent?: string; label?: string; guard?: () => boolean;}
-export type WriteOp = WriteOptions & ({kind: 'frontmatter'; file: TFile; patch: FrontmatterPatch} | {kind: 'create'; path: string; content: string; verifyPlaylists?: () => Promise<void>} | {kind: 'process'; file: TFile; process: (current: string) => string});
+export type WriteOp = WriteOptions & ({kind: 'frontmatter'; file: TFile; patch: FrontmatterPatch} | {kind: 'create'; path: string; content: string; verifyPlaylists?: () => Promise<void>; posterUrl?: string} | {kind: 'process'; file: TFile; process: (current: string) => string});
 export interface WriteResult {id: string; path: string; kind: WriteOp['kind']; status: 'dry-run' | 'written' | 'unchanged'; before: string | null; after: string; undoable: boolean;}
 export interface QueueNotice {hide?(): void;setMessage?(content:string|DocumentFragment):void;done?(text?:string):void;host?:ToastHost;}
 /** An undone write's toast says so in place; a host without that (a test double) just closes. */
@@ -45,9 +47,9 @@ function checkCurrentCreationFolder(vault: Vault, scope: SelectedCreationScope):
     else checkCurrentMovieScope(vault,scope);
 }
 export interface WriteQueueOptions {productionScope?:ProductionWriteScope;approved?: (operation: WriteOp) => boolean; dryRun?: boolean; notice?: NoticeFactory; maxJournalEntries?: number; maxJournalBytes?: number;}
-export interface BatchWriteResult {id: string; changed: number; undoable: boolean; createdFile?:TFile;createdFiles?:TFile[];}
+export interface BatchWriteResult {id: string; changed: number; undoable: boolean; createdFile?:TFile;createdFiles?:TFile[]; createdText?: string; createdTexts?: string[];}
 interface BatchJournal {entries: Journal[]; folders: string[]; uncertainPaths?: readonly string[]; notice?: QueueNotice;}
-interface Journal {op: WriteOp; path: string; file: TFile; before: string | null; after: string; notice?: QueueNotice; bytes: number;}
+interface Journal {op: WriteOp; path: string; file: TFile; before: string | null; after: string; notice?: QueueNotice; bytes: number; poster?: CreationPosterReceipt; noteRemoved?: boolean;}
 function pathGuard(path: string,scope?:ProductionWriteScope): void {
     // Production creation is opt-in for one G10 medium. The default queue remains preview-only.
     const roots={movie:['Library/Movies/'],book:['Library/Books/'],game:['Library/Video Games/'],plays:['Library/Podcast/','Library/YouTube/']};
@@ -341,6 +343,18 @@ export class WriteQueue {
             // No mutation until the full set, paths, guards, managed fields and capacity pass.
             const creates=planned.filter(e=>e.op.kind==='create').map(e=>e.path),release=creates.length?await (await import('./creation-lease')).reserveCreationPaths(this.app,creates):undefined;
             let releaseSelectedIds: (() => void) | undefined;
+            let pendingPoster: {receipt: CreationPosterReceipt; notePath: string} | undefined;
+            let offeredTitle = false;
+            let posterLane = false;
+            const uncertainPaths = (...paths: string[]) => {
+                group.uncertainPaths = Object.freeze([...new Set([...(group.uncertainPaths ?? []), ...paths])]);
+            };
+            const peers = creationPosterPeers(this.app, async file => {
+                const entry = group.entries.find(item => item.file === file && !item.noteRemoved);
+                if (!entry || !scope) return;
+                try { await this.verifySelectedReceipt(entry, scope, 'verify', undefined, undefined, false); return entry.after; }
+                catch { return; }
+            });
             try {
             try {
                 let requireCurrentScan: (() => void) | undefined;
@@ -389,19 +403,72 @@ export class WriteQueue {
                             presentation.beforeCreate?.();
                         }
                         if (entry.wishlist) assertWishlistDestination(this.app, this.#options.productionScope!.medium, 'Wishlist');
+                        let poster: CreationPosterReceipt | undefined;
+                        const requested = entry.op.posterUrl;
+                        const medium = this.#options.productionScope?.medium;
+                        if (scope && requested && medium && medium !== 'plays' && creationPostersEnabled(this.app)) {
+                            posterLane = true;
+                            const original = () => {
+                                if (this.disposed || this.#options.productionScope?.approved() !== true) throw Error('Library: creation session changed');
+                                if (isBookScope(scope)) checkOriginalBookFolder(this.app.vault,scope);
+                                else if (isGameScope(scope)) checkOriginalGameRoot(this.app.vault,scope);
+                                else checkOriginalMovieRoot(this.app.vault,scope);
+                            };
+                            const forward = () => {
+                                original();
+                                // Poster staging includes a network wait. The caller's approved peers and
+                                // live editor checks still govern the very first attachment/folder write.
+                                presentation.beforeCreate?.();
+                                this.check(entry.op,entry.path,true);
+                                if (this.occupied(entry.path,scope)) throw Error('Library: title path changed');
+                                requireCurrentScan?.();
+                                if (entry.wishlist) assertWishlistDestination(this.app,medium,'Wishlist');
+                            };
+                            offeredTitle = false;
+                            try {
+                                poster = await stageCreationPoster(this.app,medium,entry.path,entry.after,requested,{forward,original,peers});
+                            } catch (error) {
+                                if (error && typeof error === 'object' && 'hasPartialWrites' in error) {
+                                    const paths = 'uncertainPaths' in error && Array.isArray(error.uncertainPaths)
+                                        ? error.uncertainPaths.filter((path): path is string => typeof path === 'string') : [];
+                                    uncertainPaths(entry.path,...paths);
+                                }
+                                throw error;
+                            }
+                            if (poster) pendingPoster = {receipt:poster,notePath:entry.path};
+                            // Recheck peer/playlist bytes and the old selection after network/disk waits.
+                            if (entry.op.verifyPlaylists) await entry.op.verifyPlaylists();
+                            presentation.beforeCreate?.(); forward();
+                            if (poster && !poster.enabled()) {
+                                await poster.discard();
+                                pendingPoster = undefined; poster = undefined;
+                                presentation.beforeCreate?.(); forward();
+                            }
+                            if (poster) {
+                                const ready = await poster.verify();
+                                presentation.beforeCreate?.(); forward(); ready();
+                                if (!poster.enabled()) throw Error('Library: poster setting changed; try Add again');
+                                const nextBytes = bytes - this.size(null,entry.after) + this.size(null,poster.content);
+                                if (nextBytes > this.byteLimit) throw Error('Library: poster batch exceeds session Undo capacity');
+                                bytes = nextBytes;
+                                entry.after = poster.content;
+                            }
+                        }
                         let file: TFile;
+                        offeredTitle = true;
                         try { file = await this.app.vault.create(entry.path,entry.after); }
                         catch (error) {
                             if (!scope && !presentation.captureCreatedFile) throw error;
                             // No acknowledgement means no owned file to roll back. A create
                             // can already have published, moved, or disappeared at this point.
                             if (scope) {
-                                group.uncertainPaths = Object.freeze([entry.path]);
-                                throw uncertainMovieCreate('Library: could not verify whether the title was created',group.uncertainPaths);
+                                uncertainPaths(entry.path,...(poster ? [poster.path] : []));
+                                throw uncertainMovieCreate('Library: could not verify whether the title was created',group.uncertainPaths!);
                             }
                             throw Object.assign(new Error('Library: could not verify whether the title was created'), {hasPartialWrites:true});
                         }
-                        group.entries.push({...entry,file,bytes:this.size(null,entry.after)});
+                        group.entries.push({...entry,file,bytes:this.size(null,entry.after),poster});
+                        pendingPoster = undefined; offeredTitle = false;
                         if (scope && !movie) createdTitles.add(file);
                     } else if (entry.before !== entry.after) {
                         await this.app.vault.process(entry.op.file,current => {this.check(entry.op,entry.path,true); if (!sameNoteText(current, entry.before!)) throw new Error('Library: preview changed; preserve newer edits'); return keepBom(current, entry.after);});
@@ -420,6 +487,10 @@ export class WriteQueue {
                 for (const entry of planned) this.check(entry.op,entry.path,true);
                 if (this.disposed) throw new Error('Library: preview unloaded after write');
             } catch (error) {
+                if (pendingPoster && !offeredTitle) {
+                    try {await pendingPoster.receipt.discard();}
+                    catch {uncertainPaths(pendingPoster.notePath,pendingPoster.receipt.path);}
+                }
                 const remaining: Journal[] = [];
                 // An original file receipt survives a change of folders, but a List
                 // must never start another deletion after its owning session ends.
@@ -428,7 +499,11 @@ export class WriteQueue {
                     try {
                         session?.();
                         await this.restoreBatchEntry(entry,true,undefined,session);
-                    } catch {remaining.unshift(entry);}
+                    } catch {
+                        if (entry.poster && (entry.noteRemoved || this.app.vault.getFileByPath(entry.path) !== entry.file))
+                            uncertainPaths(entry.path,entry.poster.path);
+                        else remaining.unshift(entry);
+                    }
                 }
                 if (remaining.length && session) {
                     try { session(); }
@@ -452,6 +527,7 @@ export class WriteQueue {
                         : 'Library: partial rollback · use Undo for remaining changes';
                     throw Object.assign(new Error(message), {hasPartialWrites:true,...(scope ? {undoId:id} : {})});
                 }
+                if (posterLane && group.uncertainPaths) throw uncertainMovieCreate('Library: could not confirm the creation or rollback',group.uncertainPaths);
                 throw error;
             }
             if (!group.entries.length) return {id,changed:0,undoable:false};
@@ -462,7 +538,9 @@ export class WriteQueue {
             const createdFile = presentation.captureCreatedFile && group.entries.length===1 && group.entries[0].op.kind==='create'
                 ? group.entries[0].file : undefined;
             const createdFiles = presentation.captureCreatedFiles ? group.entries.filter(entry => entry.op.kind === 'create').map(entry => entry.file) : undefined;
-            return {id,changed:group.entries.length,undoable:this.#batches.has(id),...(createdFile ? {createdFile} : {}),...(createdFiles ? {createdFiles} : {})};
+            const createdText = createdFile ? group.entries[0].after : undefined;
+            const createdTexts = createdFiles ? group.entries.filter(entry => entry.op.kind === 'create').map(entry=>entry.after) : undefined;
+            return {createdText,createdTexts,id,changed:group.entries.length,undoable:this.#batches.has(id),...(createdFile ? {createdFile} : {}),...(createdFiles ? {createdFiles} : {})};
             } finally {
                 try {await release?.();} finally {releaseSelectedIds?.();}
             }
@@ -479,15 +557,16 @@ export class WriteQueue {
     }
     /** Recovery authority comes from the original folder, path, file and postimage in this queue. */
     private async verifySelectedReceipt(entry: Journal, scope: SelectedCreationScope, action: 'verify' | 'undo' | 'rollback' = 'verify',
-        undoId?: string, recheckGroup?: () => void): Promise<() => void> {
+        undoId?: string, recheckGroup?: () => void, verifyPoster = true): Promise<() => void> {
         const {path,file,after} = entry;
+        const {poster} = entry;
         const check = () => {
             if (action !== 'rollback' && this.disposed) throw new Error('Library: write queue is disposed');
             selectedCreationPathGuard(path,scope);
             if (isBookScope(scope)) checkOriginalBookFolder(this.app.vault,scope);
             else if (isGameScope(scope)) checkOriginalGameRoot(this.app.vault,scope);
             else checkOriginalMovieRoot(this.app.vault,scope);
-            if (file.path !== path || file.parent !== scope.folder || this.app.vault.getFileByPath(path) !== file
+            if (entry.noteRemoved || file.path !== path || file.parent !== scope.folder || this.app.vault.getFileByPath(path) !== file
                 || this.occupied(path,scope,file)) throw new Error(`Library: created ${selectedTitle(scope)} moved or was replaced`);
         };
         check();
@@ -497,16 +576,36 @@ export class WriteQueue {
             check();
             if (file.stat.mtime !== mtime || file.stat.ctime !== ctime || file.stat.size !== size) throw changed();
         };
+        const peerReady = poster && verifyPoster ? await poster.verify(file) : undefined;
         const expected = new TextEncoder().encode(after);
         const bytes = new Uint8Array(await movieReceiptIo(() => this.app.vault.readBinary(file),undoId));
-        checkUnchanged();
+        const ready = () => {
+            checkUnchanged(); peerReady?.();
+            if (!editorsAgree(this.app,file,after)) throw Error(UNSAVED_EDITOR);
+        };
+        ready();
         if (bytes.length !== expected.length || bytes.some((byte,i) => byte !== expected[i])) throw changed();
         // The vault has no atomic compare-and-trash. Recheck the group again beside the first trash call.
         if (action !== 'verify') {
             recheckGroup?.();
-            await movieReceiptIo(() => moveToTrash(this.app, file),undoId);
+            ready();
+            try {await movieReceiptIo(() => moveToTrash(this.app, file),undoId);}
+            catch (error) {
+                if (poster && (this.app.vault.getFileByPath(path) !== file || file.path !== path)) {
+                    throw uncertainMovieCreate('Library: could not confirm title removal',[path,poster.path],undoId);
+                }
+                throw error;
+            }
+            if (poster) {
+                if (this.app.vault.getAbstractFileByPath(path) || await this.app.vault.adapter.exists(path)) {
+                    throw uncertainMovieCreate('Library: could not confirm title removal',[path,poster.path],undoId);
+                }
+                entry.noteRemoved = true;
+                try {await poster.discard();}
+                catch {throw uncertainMovieCreate('Library: title removed but poster cleanup uncertain',[path,poster.path],undoId);}
+            }
         }
-        return checkUnchanged;
+        return ready;
     }
     private async restoreBatchEntry(entry: Journal,rollback=false,undoId?:string,recheckGroup?: () => void): Promise<void> {
         if (this.selectedCreation) {
@@ -542,9 +641,23 @@ export class WriteQueue {
     }
     private undoAction(id: string, unavailable: string, hasUncertainty = false, beforeUndo?: () => void): ToastAction {
         return {text: 'Undo', done: 'Undone', run: () => this.undo(id,beforeUndo).catch((error:unknown) => {
-            if (hasUncertainty || error instanceof MovieUndoIoError) throw error;
+            if (hasUncertainty || error instanceof MovieUndoIoError || error instanceof NoteFeedback) throw error;
             throw new Error(unavailable);
         })};
+    }
+    /** Verify only paired assets and the exact title handles. The surrounding
+     * list owns later membership postimages and checks them separately. */
+    preflightCreationPosters(id: string): Promise<() => void> {
+        return this.enqueue(async () => {
+            const group = this.#batches.get(id);
+            if (!group || this.disposed) throw Error('Library: creation receipt unavailable');
+            const guards: (() => void)[] = [];
+            for (const entry of group.entries) {
+                if (entry.poster) guards.push(await entry.poster.verify(entry.file));
+            }
+            const check = () => {if (this.disposed) throw Error('Library: session ended'); for (const guard of guards) guard();};
+            check(); return check;
+        });
     }
     /** A host grouping several creation receipts can verify all of them before its first Undo. */
     preflightSelectedUndo(id: string): Promise<void> {
@@ -568,7 +681,14 @@ export class WriteQueue {
                         recheck();
                     } else for (const entry of batch.entries) {this.check(entry.op,entry.path,true); if(this.app.vault.getFileByPath(entry.path)!==entry.file || !sameNoteText(await this.app.vault.read(entry.file),entry.after))throw new Error('Library: newer preview edits prevent Undo');}
                     for (const entry of [...batch.entries].reverse()) {
-                        await this.restoreBatchEntry(entry,false,id, () => {checkScopedUndo?.(); recheck?.();});
+                        try {await this.restoreBatchEntry(entry,false,id, () => {checkScopedUndo?.(); recheck?.();});}
+                        catch (error) {
+                            if (entry.poster && (entry.noteRemoved || this.app.vault.getFileByPath(entry.path) !== entry.file)) {
+                                batch.entries.splice(batch.entries.indexOf(entry),1);
+                                batch.uncertainPaths = Object.freeze([...new Set([...(batch.uncertainPaths ?? []),entry.path,entry.poster.path])]);
+                            }
+                            throw error;
+                        }
                         recheck = undefined;
                         batch.entries.splice(batch.entries.indexOf(entry),1);
                     }

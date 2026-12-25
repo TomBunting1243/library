@@ -9,6 +9,7 @@ The first time you enable Library in a new vault, review the proposed locations.
 When Library can create all four folders and you haven’t saved a folder choice, setup lists the four [standard paths](#create-a-standard-folder). All four start checked. Use **Deselect all** or **Select all** and adjust individual collections. Choose at least one.
 
 - Check **Markdown only for new media notes** to save new titles without Library or Bases blocks. [Media pages](../reference/settings.md#media-pages) controls header visibility separately.
+- Leave **Download posters for new titles** off to keep a catalog image link in each new note. Turn it on to save a supported poster or cover in the `Artwork` folder beside the note instead. Save your folder choices to apply the setting. You can change it later in [Settings → Library → Metadata services](../reference/settings.md#metadata-services).
 - Select **Set up 4 collections** or the count shown to create the selected folders and save your choices. Library creates the parent `Library` folder if needed. If setup stops partway through, check which folders exist and review your saved choices before continuing.
 - Choose **Use existing or custom folders…** to [pick folders individually](#choose-a-folder).
 

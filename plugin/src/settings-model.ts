@@ -22,6 +22,7 @@ export function normalizeSettings(value: unknown): LibrarySettings {
     if (Object.hasOwn(saved, 'collectionSectionCommands') && saved.collectionSectionCommands === true) result.collectionSectionCommands = true;
     if (Object.hasOwn(saved, 'defaultFinishDate') && saved.defaultFinishDate === 'release') result.defaultFinishDate = 'release';
     if (Object.hasOwn(saved, 'markdownOnlyNewNotes') && saved.markdownOnlyNewNotes === true) result.markdownOnlyNewNotes = true;
+    if (Object.hasOwn(saved, 'downloadNewPosters') && saved.downloadNewPosters === true) result.downloadNewPosters = true;
     if (Object.hasOwn(saved, 'writeMarkdownGrade') && saved.writeMarkdownGrade === false) result.writeMarkdownGrade = false;
     if (Object.hasOwn(saved, 'plainMarkdown') && saved.plainMarkdown === true) result.plainMarkdown = true;
     if (Object.hasOwn(saved, 'showMediaTitles') && saved.showMediaTitles === false) result.showMediaTitles = false;
@@ -55,6 +56,7 @@ export function persistedSettings(settings: LibrarySettings): Partial<LibrarySet
     if (!result.wishlistEnabled) delete result.wishlistEnabled;
     if (!result.collectionSectionCommands) delete result.collectionSectionCommands;
     if (!result.markdownOnlyNewNotes) delete result.markdownOnlyNewNotes;
+    if (!result.downloadNewPosters) delete result.downloadNewPosters;
     if (result.writeMarkdownGrade) delete result.writeMarkdownGrade;
     if (!result.plainMarkdown) delete result.plainMarkdown;
     if (!Object.keys(result.hidden ?? {}).length) delete result.hidden;
@@ -104,7 +106,7 @@ export function editSettingsDocument(raw: unknown, before: unknown, after: unkno
             const edited = editSettingsDocument(value, from, to);
             if (Object.keys(edited).length) result[key] = edited;
             else delete result[key];
-        } else if (to === undefined || (key === 'wishlistEnabled' && to === false) || (key === 'writeMarkdownGrade' && to === true)) delete result[key];
+        } else if (to === undefined || ((key === 'wishlistEnabled' || key === 'downloadNewPosters') && to === false) || (key === 'writeMarkdownGrade' && to === true)) delete result[key];
         else result[key] = to;
     }
     return result;

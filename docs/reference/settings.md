@@ -38,6 +38,7 @@ Changes take effect immediately. The five **Open** commands, **Library: Search**
 | **IGDB client secret** | Authenticates the same application for IGDB. Both fields are needed. |
 | **Open Library** | Open Library receives book searches and requests for details and covers. No key needed. |
 | **Wikipedia** | Library looks up articles by title on English Wikipedia and by ID on Wikidata. No key needed. |
+| **Download posters for new titles** | Off by default: a catalog title links to its online poster or cover. Turn it on to save a supported image in the `Artwork` folder beside each new title note. If the download fails, the note keeps the online link. Existing notes and image files stay unchanged. See [automatic poster downloads](../import/artwork.md#download-posters-for-new-titles). |
 | **Metadata cache** | Sets how long this device reuses results from TMDB, IGDB and Open Library. Drag the slider from 1 to 72 hours in one-hour steps. The default is 24 hours. A lookup after expiry can request fresh data. Moving the slider doesn’t update notes. |
 
 ![Check for new TV episodes in Metadata services](../images/settings-tv.png)

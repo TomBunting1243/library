@@ -37,9 +37,9 @@ export async function reviewBooksForList(app: App, readSelection: () => MediaFol
             // Own the actual creation handles and prepared bytes, never files re-resolved after Save.
             const files = receipt.createdFiles;
             if (!files || files.length !== docs.length) throw new Error('Library: could not confirm every Book in the list');
-            const images = docs.map(({path, content}, i) => ({file: files[i], path, text: content}));
+            const images = docs.map(({path, content}, i) => ({file: files[i], path, text: receipt.createdTexts?.[i] ?? content}));
             const undo = () => writer.undo(receipt.id, beforeUndo);
-            return {files, images, undo, rollback: () => writer.undo(receipt.id)};
+            return {files, images, undo, preflightPosters: () => writer.preflightCreationPosters(receipt.id), rollback: () => writer.undo(receipt.id)};
         },
     };
 }

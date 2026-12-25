@@ -563,7 +563,7 @@ ${crew || "No production data available."}
         if (await scoped.findSeries(show.id, filePath, legacyFilePath)) {
             throw new Error(`Library: a matching TV series appeared during import · ${filePath}`);
         }
-        return await writer.create(filePath, draft);
+        return writer.createSeries ? await writer.createSeries(filePath, draft, show.id, show.poster) : await writer.create(filePath, draft);
     }
 
     const files = [];

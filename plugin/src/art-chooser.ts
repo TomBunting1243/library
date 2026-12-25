@@ -1,3 +1,4 @@
+import {validateArt} from './validate-art';
 import {currentPosterUrl, downloadCurrentPoster} from './current-poster';
 import {catalogImageUrl, createImages} from './images';
 import {validComponent} from './media-folders';
@@ -26,17 +27,6 @@ function artIdentity(url: string): string {
     return url.replace(/^(https?:\/\/image\.tmdb\.org\/t\/p\/)(?:original|[wh]\d+)\//u, '$1')
         .replace(/^(https?:\/\/images\.igdb\.com\/igdb\/image\/upload\/)t_[a-z0-9_]+\//u, '$1')
         .replace(/^(https?:\/\/covers\.openlibrary\.org\/b\/id\/\d+)-[SML]\.jpg$/u, '$1.jpg');
-}
-
-/** Decode the actual response: a status page or a truncated image must never become chosen art. */
-async function validateArt(bytes: ArrayBuffer): Promise<void> {
-    if (!bytes.byteLength) throw new Error('Library: empty art download');
-    const image = new Image(), url = URL.createObjectURL(new Blob([bytes]));
-    try {
-        image.src = url;
-        await image.decode();
-        if (!image.naturalWidth || !image.naturalHeight) throw new Error('Library: invalid art download');
-    } finally {image.src = ''; URL.revokeObjectURL(url);}
 }
 
 /** Narrow art-only permission, preserving all untouched YAML and prose. Loaded only on an art edit. */

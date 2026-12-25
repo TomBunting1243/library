@@ -1,3 +1,5 @@
+import {currentPosterUrl} from './current-poster';
+import {splitMediaFrontmatter} from './media-frontmatter';
 import {reconcileMarkdownGrade} from './markdown-grade';
 import {requireTitlePath} from './hub-ownership';
 import {assertWishlistDestination} from './wishlist';
@@ -29,6 +31,7 @@ export class MediaCreationWriter {
  readonly #playlistGuards=new WeakMap<CreationDocument,MoviePlaylistGuard>();
  readonly #bookCreation?:BookFolderScope;
  readonly #gameCreation?:GameCreationScope;
+ readonly #posters=new WeakMap<CreationDocument,string>();
  readonly #queue:WriteQueue;readonly #prepared=new WeakSet<CreationDocument>();readonly #identities=new WeakMap<CreationDocument,TFile>();private disposed=false;
  constructor(private readonly app:App,readonly medium:CreationMedium,readonly target:CreationTarget='preview',private readonly gate:()=>boolean=()=>false,private readonly distributor:{enabled:()=>boolean;lookup:(id:string)=>Promise<string|undefined>}={enabled:()=>DISTRIBUTOR_APPROVED,lookup:async id=>{const m=await loadChunk<{boundedDistributor:(id:string)=>Promise<string|undefined>}>('add-flows');return m.boundedDistributor(id);}},movieCreation?:MovieCreationScope,bookCreation?:BookFolderScope,gameCreation?:GameCreationScope){
   if(movieCreation&&(medium!=='movie'||target!=='production'))throw Error('Library: selected Movie folder requires production Movie creation');
@@ -82,6 +85,11 @@ export class MediaCreationWriter {
    if(this.app.vault.getFileByPath(path))d=await prepareCreation(request,this.target,true);
   }
   this.live();
+  // Pin only the reviewed metadata's image, not a template-injected or related URL.
+  const reviewed=(movieCreation||bookCreation||gameCreation)&&this.target==='production'
+   && !('manual' in request.metadata && request.metadata.manual)
+   && providerIdentities(request.medium,splitMediaFrontmatter(d.content).fm).length>0
+   ?currentPosterUrl(request.medium,splitMediaFrontmatter(d.content).fm):null;
   if(this.target==='production'){
    const title=request.medium==='game'?request.metadata.name:request.metadata.title;
    const content=prepareNewNote(this.app,request.medium,d.content,title);
@@ -108,6 +116,7 @@ export class MediaCreationWriter {
    d=Object.freeze({...d,path,productionPath:path});
   }
   if(this.target==='production')requireTitlePath(d.path);
+  if(reviewed)this.#posters.set(d,reviewed);
   this.#prepared.add(d);return d;
  }
  /** No vault reads/writes: blueprints can be reviewed before promotion. */
@@ -135,7 +144,7 @@ export class MediaCreationWriter {
    };
    if(d.before!==undefined){if(!(f instanceof TFile)||this.#identities.get(d)!==f)throw Error('Library: note moved or disappeared');return {kind:'process',file:f,expectedContent:d.before,process:()=>d.content,approved:true,guard};}
    if(f)throw Error('Library: note already exists · open it');
-   return {kind:'create',path:d.path,content:d.content,approved:true,guard,verifyPlaylists:this.#playlistGuards.get(d)?.verifyBytes};
+   return {kind:'create',path:d.path,content:d.content,approved:true,guard,verifyPlaylists:this.#playlistGuards.get(d)?.verifyBytes,posterUrl:this.#posters.get(d)};
   });
   return this.#queue.batch(operations,label,presentation);
  }
@@ -145,6 +154,7 @@ export class MediaCreationWriter {
   const content=this.target==='production'&&action.kind!=='progress'?reconcileMarkdownGrade(this.app,before,changed,action.kind==='finish'&&!!action.draft.grade):changed;
   const d=Object.freeze({medium:this.medium,target:this.target,path:file.path,productionPath:CREATION_ROOTS.book+'/'+file.name,content,before});this.#prepared.add(d);this.#identities.set(d,file);return d;
  }
+ preflightCreationPosters(id:string):Promise<()=>void>{this.live();return this.#queue.preflightCreationPosters(id);}
  preflightSelectedUndo(id:string):Promise<void>{this.live();return this.#queue.preflightSelectedUndo(id);}
  undo(id:string,checkScopedUndo?:()=>void):Promise<void>{this.live();return this.#queue.undo(id,checkScopedUndo);}
  dispose():void{this.disposed=true;this.#queue.dispose();}

@@ -237,26 +237,64 @@ it('explains when all five pages exist and offers only opening them', async () =
     expect(boxes()).toHaveLength(0);
 });
 
+function preferences(markdownOnlyNewNotes = false, downloadNewPosters = false) {
+    const values = {markdownOnlyNewNotes, downloadNewPosters};
+    return {values, save: vi.fn(async (patch: Partial<typeof values>) => {Object.assign(values, patch);})};
+}
+
 async function quickSetup(first = true, value = false, modalOnly = false) {
     const preview = {choices: MEDIA_LIBRARIES.flatMap(({medium, path}) => medium ? [{medium, path: path.slice(0, path.lastIndexOf('/'))}] : []), createParent: true};
     vi.mocked(previewStandardFolders).mockResolvedValue(preview);
     vi.mocked(createStandardFolders).mockResolvedValue({saved: true, created: [], message: 'Saved'});
-    const pref = {value, save: vi.fn(async (next: boolean) => {pref.value = next;})};
+    const pref = preferences(value);
     vi.mocked(setupPreference).mockReturnValue(pref);
     const f = setup(first, undefined, true, modalOnly);
     await vi.waitFor(() => expect(find('Set up 4 collections')).toBeDefined());
     return {...f, pref, preview};
 }
 
-it.each(['new', 'existing'] as const)('explains linked and downloaded posters before saving %s collections', async mode => {
+const posterBox = () => [...document.querySelectorAll<HTMLLabelElement>('label')]
+    .find(label => label.querySelector('strong')?.textContent === 'Download posters for new titles')!;
+
+it.each(['new', 'existing'] as const)('offers an opt-in for %s collections without saving it on dismissal', async mode => {
+    const pref = preferences();
+    vi.mocked(setupPreference).mockReturnValue(pref);
     const f = mode === 'new' ? await quickSetup() : setup(true);
-    const copy = [...f.dialog.querySelectorAll('p')].filter(p => p.textContent?.includes('Catalog titles link to available posters and covers'));
-    expect(copy).toHaveLength(1);
-    expect(copy[0].textContent).toContain('Download current poster');
-    expect(copy[0].textContent).toContain('Artwork folder beside the note');
-    expect(copy[0].closest('[hidden]')).toBeNull();
+    const label = posterBox(), box = label.querySelector('input')!;
+    expect(label.closest('[hidden]')).toBeNull();
+    expect(label.textContent).toContain('links to the online poster or cover');
+    expect(label.textContent).toContain('Artwork folder beside the note');
+    expect(label.textContent).toContain('run Library: Page actions… and choose Download current poster');
+    expect(box.checked).toBe(false);
+    box.click();
+    click('Not now');
+    expect('pref' in f ? (f.pref as typeof pref).save : pref.save).not.toHaveBeenCalled();
     expect(f.saveMediaFolders).not.toHaveBeenCalled();
     expect(createStandardFolders).not.toHaveBeenCalled();
+});
+
+it('saves the poster choice for Books-only setup without visiting the key screen', async () => {
+    const f = await quickSetup();
+    click('Deselect all');
+    boxes()[2].click();
+    posterBox().querySelector('input')!.click();
+    expect(f.pref.save).not.toHaveBeenCalled();
+    click('Set up 1 collection');
+    await vi.waitFor(() => expect(f.pref.save).toHaveBeenCalledExactlyOnceWith({downloadNewPosters:true}));
+    expect(createStandardFolders).toHaveBeenCalledOnce();
+    expect(openSetupMetadata).not.toHaveBeenCalled();
+});
+
+it('saves only the poster choice after an existing folder selection is confirmed', async () => {
+    const pref = preferences();
+    vi.mocked(setupPreference).mockReturnValue(pref);
+    const f = setup(true);
+    posterBox().querySelector('input')!.click();
+    click('Use existing notes');
+    await folderReady();
+    click('Save folders');
+    await vi.waitFor(() => expect(pref.save).toHaveBeenCalledExactlyOnceWith({downloadNewPosters: true}));
+    expect(f.saveMediaFolders).toHaveBeenCalledOnce();
 });
 
 it.each([true, false])('offers all standard paths before any write, first=%s', async first => {
@@ -299,7 +337,7 @@ it.each([true, false])('skips keys and pages for Markdown books and closes only 
     boxes()[4].click();
     click('Set up 1 collection');
     await vi.waitFor(() => expect(find('Add book')).toBeDefined());
-    expect(f.pref.save).toHaveBeenCalledWith(true);
+    expect(f.pref.save).toHaveBeenCalledWith({markdownOnlyNewNotes: true});
     expect(openSetupMetadata).not.toHaveBeenCalled();
     expect(previewSetupPages).not.toHaveBeenCalled();
     if (!same) f.setting.activeTab = {containerEl: document.body.createDiv()};
@@ -329,7 +367,7 @@ it('refuses automatic advancement on an unconfirmed preference after folders sav
     f.pref.save.mockRejectedValue(new Error('conflict'));
     boxes()[4].click();
     click('Set up 4 collections');
-    await vi.waitFor(() => expect(f.dialog.textContent).toContain('Couldn’t confirm the format for new notes'));
+    await vi.waitFor(() => expect(f.dialog.textContent).toContain('Couldn’t confirm your choices for new titles'));
     expect(openSetupMetadata).not.toHaveBeenCalled();
     expect(createStandardFolders).toHaveBeenCalledOnce();
 });
