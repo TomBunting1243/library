@@ -54,7 +54,7 @@ it.each([
     render();
     expect(rows.map(row => row.name)).toEqual([
         'Where keys are kept', 'TMDB API key', 'Check for new TV episodes', 'IGDB client ID',
-        'IGDB client secret', 'Open Library', 'Wikipedia', 'Metadata cache',
+        'IGDB client secret', 'Open Library', 'Wikipedia', 'Poster and cover storage', 'Metadata cache',
     ]);
     expect(controls.map(control => control.value)).toEqual([
         'jack-library-tmdb', 'jack-library-igdb-client-id',

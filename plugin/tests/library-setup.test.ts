@@ -248,6 +248,17 @@ async function quickSetup(first = true, value = false, modalOnly = false) {
     return {...f, pref, preview};
 }
 
+it.each(['new', 'existing'] as const)('explains linked and downloaded posters before saving %s collections', async mode => {
+    const f = mode === 'new' ? await quickSetup() : setup(true);
+    const copy = [...f.dialog.querySelectorAll('p')].filter(p => p.textContent?.includes('Catalog titles link to available posters and covers'));
+    expect(copy).toHaveLength(1);
+    expect(copy[0].textContent).toContain('Download current poster');
+    expect(copy[0].textContent).toContain('Artwork folder beside the note');
+    expect(copy[0].closest('[hidden]')).toBeNull();
+    expect(f.saveMediaFolders).not.toHaveBeenCalled();
+    expect(createStandardFolders).not.toHaveBeenCalled();
+});
+
 it.each([true, false])('offers all standard paths before any write, first=%s', async first => {
     const f = await quickSetup(first);
     expect(boxes().slice(0, 4).every(box => box.checked)).toBe(true);

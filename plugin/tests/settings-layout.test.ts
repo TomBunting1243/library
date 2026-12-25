@@ -70,6 +70,18 @@ function render() {
     return {containerEl, scroller, rows, panel, plugin, details, summary, field, choose, mock};
 }
 
+it('explains poster links and the per-title download without offering a global download switch', () => {
+    const h = render(), row = h.rows.get('Poster and cover storage')!;
+    expect(row.settingEl.closest('[data-group]')?.getAttribute('data-group')).toBe('Metadata services');
+    expect(row.desc).toContain('Catalog titles link to available posters and covers');
+    expect(row.desc).toContain('run Library: Page actions… and choose Download current poster');
+    expect(row.desc).toContain('Artwork folder beside the note');
+    expect(row.desc).toContain('doesn’t download these images to your vault automatically');
+    expect(row.controlEl.childElementCount).toBe(0);
+    expect(h.plugin.saveSettings).not.toHaveBeenCalled();
+    expect(h.mock.writes).toEqual([]);
+});
+
 it('groups controls by task and keeps the whole panel bound to appearance and motion', async () => {
     const h = render();
     const {containerEl, plugin, panel} = h;

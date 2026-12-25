@@ -1,3 +1,4 @@
+import {cardPoster} from './images';
 import {gradeSnapshot, titleGrade, type GradeSnapshot} from './title-grade';
 import {showFailure} from './failure-notice';
 import {UNSAVED_EDITOR} from './editor-write-guard';
@@ -161,7 +162,7 @@ export class QuickSheetBody {
  mountIdentity(root:HTMLElement,showPlot=false):void {
   const {file}=this.deps,media=this.media,fm=media.fm;
   // 1 · Identity: the cover, the title with its year, and the facts the card shows.
-  const identity=root.createDiv({cls:'library-qs-identity'}),art=identity.createDiv({cls:'library-qs-art'}),src=this.deps.images.display(fm.Cover??fm.Poster??fm.poster_url,'card',file.path);
+  const identity=root.createDiv({cls:'library-qs-identity'}),art=identity.createDiv({cls:'library-qs-art'}),src=this.deps.images.display(cardPoster(file,fm),'card',file.path);
   if(src){artGlow(this.host.modalEl,src);const img=art.createEl('img',{attr:{src,alt:'',decoding:'async'}});img.onerror=()=>{img.remove();artGlow(this.host.modalEl,null);art.addClass('is-art-missing');setIcon(art,ICON[media.kind]??ICON[media.medium??'']??'file-text');};}else{art.addClass('is-art-missing');setIcon(art,ICON[media.kind]??ICON[media.medium??'']??'file-text');}
   const copy=identity.createDiv({cls:'library-qs-copy'}),title=copy.createDiv({cls:'library-qs-title',text:media.title});if(media.year)title.createSpan({cls:'library-qs-year',text:' '+media.year});
   const facts=mediaFacts(media);if(facts)copy.createDiv({cls:'library-qs-meta',text:facts});

@@ -1,5 +1,6 @@
 import {Notice, type App} from 'obsidian';
 import {visibleSettings} from './first-enable';
+import {posterStorageHelp} from './poster-storage-help';
 import {mountCollections} from './setup-collections';
 import {setupPreference, type SetupPreferenceHost} from './setup-preference';
 import {createStandardFolders, previewStandardFolders, type StandardFolderPreview} from './setup-standard-folders';
@@ -86,6 +87,7 @@ export function mountLibrarySetup(host: HTMLElement, plugin: Host,
     const pageTitle = 'Home and collection pages';
     const direct = row(paths, {title: pageTitle, meta: 'Create or open optional pages', leading: {kind: 'icon', icon: 'library'},
         signal, onClick: () => showPages(direct)});
+    if (!target) choices.createEl('p', {text: posterStorageHelp});
     const welcome = firstEnable ? management.createDiv('library-setup-foot') : undefined;
     if (welcome) {
         const command = 'Library: Set up collections';

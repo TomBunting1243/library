@@ -1,3 +1,4 @@
+import {capturePosterTarget} from './scoped-current-poster';
 import {vaultCharts} from './chart-source';
 import {plainMediaPage} from './plain-markdown';
 import {captureBookFolderScope} from './book-folder-scope';
@@ -337,6 +338,7 @@ export function registerEditorAndCommands(plugin: LibraryPlugin, context: Editor
             const series = plugin.api?.pageModel.showOf(file);
             return series ? plugin.api?.pageModel.fmOf(series).tmdb_id : undefined;
         },
+        downloadPoster: (file, kind, active) => capturePosterTarget(plugin.app, file, kind, () => plugin.readMediaFolderRevision(), active, plugin.artSources),
         art: (file, kind, role) => plugin.headerDeps().chooseArt!(file, kind, role),
         live: () => !plugin.disposed,
         readMediaFolders: () => plugin.readMediaFolderRevision(),

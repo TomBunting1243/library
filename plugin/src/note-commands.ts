@@ -32,6 +32,7 @@ export interface NoteCommandPorts {
  tvShow?(file:TFile):HeaderActions|null;
  seriesId?(file:TFile):unknown;
  art?(file:TFile,kind:string,role:'poster'|'banner'):Promise<boolean>;
+ downloadPoster?(file:TFile,kind:string,active:()=>boolean):(()=>Promise<void>)|null;
  readMediaFolders?:()=>MediaFolderRevision;
  production(file:TFile):HeaderActions|null;
  admitBook?(file:TFile):boolean;
@@ -39,14 +40,14 @@ export interface NoteCommandPorts {
  kindOf(file:TFile):string;
  quickSheet(file:TFile):void;
 }
-interface NoteContext {scopedTv:boolean;pageOnly:boolean;refresh():NoteContext|null;review?:()=>Promise<unknown>;app:App;ports:NoteCommandPorts;file:TFile;kind:string;actions:HeaderActions;fm:Record<string,unknown>;media:EditorMedia|null;active:()=>boolean;}
+interface NoteContext {scopedTv:boolean;pageOnly:boolean;refresh():NoteContext|null;poster?:()=>Promise<void>;review?:()=>Promise<unknown>;app:App;ports:NoteCommandPorts;file:TFile;kind:string;actions:HeaderActions;fm:Record<string,unknown>;media:EditorMedia|null;active:()=>boolean;}
 interface NoteCommand {id:string;name:string;icon:string;applies(note:NoteContext):boolean;run(note:NoteContext):unknown;}
 
 const fail=(error:unknown)=>showFailure(error,'Couldn’t do that · try again');
 const can=(note:NoteContext,name:string)=>note.actions.supports?.(name,note.kind)===true;
 // A legacy selected show without personal fields grants only the playlist command alongside Page actions.
 function available(note:NoteContext,command:NoteCommand):boolean{
- if(!note.pageOnly||command.id==='note-page-actions')return command.applies(note);
+ if(!note.pageOnly||command.id==='note-page-actions'||command.id==='note-download-poster')return command.applies(note);
  if(note.kind==='tv-show')return command.id==='note-add-to-playlist'&&command.applies(note);
  if(note.kind!=='tv-season')return false;
  if(command.id==='note-grade')return typeof note.actions.rate==='function'&&command.applies(note);
@@ -126,12 +127,13 @@ function pageItems(note:NoteContext):PageItem[] {
  const ownView=view?.file===file?view:null;
  const scoped=actions.folderPersonal||note.scopedTv;
  const source=kind==='game'?fm['IGDB ID']:kind==='tv-season'?ports.seriesId?.(file):fm.tmdb_id;
+ const downloadPoster=note.poster;
  const art=!scoped&&!actions.scopedBook&&ports.art&&['movie','game','book','tv-show','tv-season'].includes(kind)
   &&(kind==='book'||/^[1-9]\d*$/u.test(stringValue(source??'')))?(role:'poster'|'banner')=>ports.art!(file,kind,role):undefined;
  const cache=app.metadataCache.getFileCache(file);
  const stills=cache?.headings?.find(h=>/^(Stills|Screenshots)$/u.test(h.heading));
  const jump=ownView&&stills?()=>ownView.setEphemeralState({subpath:'#'+stills.heading,scroll:stills.position.start.line}):undefined;
- rows.push(...pageGroups({file,kind,status,fm,actions,current:active,art,stills:stills?.heading,jump,reread,tv,picker:true}).flat());
+ rows.push(...pageGroups({file,kind,status,fm,actions,current:active,art,downloadPoster,stills:stills?.heading,jump,reread,tv,picker:true}).flat());
  if(kind==='book'&&ports.highlight&&cache?.sections?.some(section=>section.type==='blockquote'&&
   cache.headings?.filter(h=>h.position.start.line<section.position.start.line&&h.level<=2).at(-1)?.heading==='Highlights'))
   add('highlight','Make a note from a highlight…','file-plus',()=>ports.highlight!(file,active));
@@ -190,6 +192,7 @@ export const NOTE_COMMANDS:readonly NoteCommand[]=[
  {id:'note-quick-note',name:'Quick note…',icon:'sticky-note',applies:note=>can(note,'note:note'),run:note=>note.actions.noteControls(note.file,'note')},
  {id:'note-add-to-playlist',name:'Add to playlist…',icon:'list-plus',applies:note=>can(note,'playlist'),run:note=>note.actions.addToPlaylist(note.file)},
  {id:'note-quick-actions',name:'Quick actions…',icon:'zap',applies:note=>Boolean(note.kind),run:note=>note.ports.quickSheet(note.file)},
+ {id:'note-download-poster',name:'Download current poster',icon:'download',applies:note=>!!note.poster,run:note=>note.poster?.()},
  {id:'note-page-actions',name:'Page actions…',icon:'more-horizontal',applies:note=>{if(mediaPage(note.kind))return true;const container=activeContainer(note.app);return container!==null&&hasPageActions(container,note.file);},run:note=>{if(mediaPage(note.kind))return openPagePicker(note);const container=activeContainer(note.app);if(!container||!openPageActions(container,note.file,container.querySelector<HTMLElement>('.view-content')??container))new Notice('Couldn’t open that · show the note’s header and try again');}},
  {id:'note-update-info',name:'Update info…',icon:'refresh-cw',applies:note=>['movie','game','book'].includes(note.kind)&&!!note.actions.updateInfo&&can(note,'update-info'),run:note=>note.actions.updateInfo!(note.file)},
  {id:'note-edit-review',name:'Edit review…',icon:'notebook-pen',applies:note=>!!note.review,run:note=>note.review!()},
@@ -222,8 +225,14 @@ export function registerNoteCommands(plugin:Plugin,app:App,ports:NoteCommandPort
    ports.kindOf(file)===declared&&!Object.hasOwn(frontmatter(app,file),'jack_preview_of')&&!trackingWriteRetired(app,file,declared)&&(scoped?.active()??true)&&(actions?.folderPersonal?.active()??true);
   const fm=frontmatter(app,file);
   if(!actions||!active())return null;
-  let review:(()=>Promise<unknown>)|null|undefined;
-  return {refresh:context,pageOnly:!!(season||show),scopedTv:!!(scoped||season||show),get review(){
+  let review:(()=>Promise<unknown>)|null|undefined, poster:(()=>Promise<void>)|null|undefined;
+  return {get poster(){
+   if(poster===undefined){
+    const view=app.workspace.getActiveViewOfType(MarkdownView);
+    poster=view?.file===file ? ports.downloadPoster?.(file,kind,()=>app.workspace.getActiveViewOfType(MarkdownView)===view&&active())??null : null;
+   }
+   return poster??undefined;
+  },refresh:context,pageOnly:!!(season||show),scopedTv:!!(scoped||season||show),get review(){
    if(review===undefined)review=['movie','game','book'].includes(kind)?ports.review?.(file)??null:null;
    return review??undefined;
   },app,ports,file,kind,actions,fm:kind==='tv-episode'?resolveFrontmatter(fm):fm,media:editorMedia(app,file),active};

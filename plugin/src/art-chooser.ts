@@ -1,3 +1,4 @@
+import {currentPosterUrl, downloadCurrentPoster} from './current-poster';
 import {catalogImageUrl, createImages} from './images';
 import {validComponent} from './media-folders';
 import {setIcon, type App, type TFile} from 'obsidian';
@@ -48,10 +49,10 @@ export function patchArt(text: string, patch: ProductionPatch, file: TFile): str
     return preserveMediaFrontmatter(text, {...fm, ...patch}, body);
 }
 
-interface PreparedArtNote {
+export interface PreparedArtNote {
     readonly before: string;
     check(): void;
-    replace(after: string, label: string, checkImages: () => void): Promise<() => Promise<void>>;
+    replace(after: string, label: string, checkImages: () => void, restoreImages: () => void): Promise<() => Promise<void>>;
 }
 interface SaveArtOptions {returnUndo?: boolean; prepared?: PreparedArtNote;}
 
@@ -69,8 +70,24 @@ export async function saveArt(app: App, file: TFile, role: ArtRole, option: ArtO
     return writeArt(note, role, option, sources, edits, options);
 }
 
-async function writeArt(note: AttachmentNote, role: ArtRole, option: ArtOption, sources: ArtSources, edits: ProductionEdits, options: SaveArtOptions, lookup?: ArtLookup) {
-    const {file, before} = note, directory = artFolder(file), batch = new AttachmentBatch(lookup ? {...note, check: lookup.check} : note, directory);
+/** Dedicated title actions pin the displayed URL (and their own scoped writer) before confirmation. */
+export async function saveCurrentPoster(app: App, file: TFile, kind: string, sources: ArtSources, edits: ProductionEdits,
+    options: SaveArtOptions & {expectedUrl: string}, get: typeof fetch = (target, init) => activeWindow.fetch(target, init)): Promise<() => Promise<void>> {
+    const note = await captureAttachmentNote(app, file, options.prepared);
+    const lookup = captureArtLookup(note, kind, sources.readMediaFolders);
+    return writeCurrentPoster(note, lookup, options.expectedUrl, sources, edits, options, get);
+}
+
+async function writeCurrentPoster(note: AttachmentNote, lookup: ArtLookup, expectedUrl: string, sources: ArtSources,
+    edits: ProductionEdits, options: SaveArtOptions, get: typeof fetch): Promise<() => Promise<void>> {
+    await lookup.verify();
+    if (currentPosterUrl(lookup.kind, note.fm) !== expectedUrl) throw new AttachmentChanged(note.path);
+    const poster: ArtOption = {id: expectedUrl, thumb: expectedUrl, full: expectedUrl, group: ''};
+    return writeArt(note, 'poster', poster, {...sources, fetch: url => downloadCurrentPoster(lookup.kind, url, get)}, edits, options, lookup, true);
+}
+
+async function writeArt(note: AttachmentNote, role: ArtRole, option: ArtOption, sources: ArtSources, edits: ProductionEdits, options: SaveArtOptions, lookup?: ArtLookup, currentPoster = false) {
+    const {file, before} = note, directory = artFolder(file), batch = new AttachmentBatch(lookup ? {...note, check: lookup.check} : note, directory, currentPoster);
     try {
         await batch.beforeWrite();
         if (lookup?.kind === 'tv-season') await lookup.verify();
@@ -88,7 +105,7 @@ async function writeArt(note: AttachmentNote, role: ArtRole, option: ArtOption, 
         await batch.beforeWrite();
         if (lookup?.kind === 'tv-season') await lookup.verify();
         batch.check();
-        const undo = options.prepared ? await options.prepared.replace(after, label, () => {lookup?.check(); batch.checkImages();})
+        const undo = options.prepared ? await options.prepared.replace(after, label, () => {lookup?.check(); batch.checkImages();}, batch.checkImages)
             : await edits.replace([{file, before, after, validate: batch.check}], label, undefined, {guard: note.alive, exactText: true, pairedAttachment: true});
         await batch.confirm(after);
         note.owner();
@@ -119,11 +136,15 @@ export function chooseArt(app: App, file: TFile, kind: string, role: ArtRole, so
                 this.setTitle(role === 'poster' ? 'Change poster' : 'Change banner');
                 this.contentEl.createEl('p', {cls: 'library-document-path', text: 'Save in ' + artFolder(file)});
                 const body = this.contentEl.createDiv({cls: 'library-art-body'}), errorEl = this.contentEl.createDiv({cls: 'library-art-error'});
+                const download = this.contentEl.createEl('button', {text: 'Download current poster', cls: 'library-art-download', attr: {type: 'button'}});
+                download.hidden = true;
+                let currentUrl: string | null = null;
                 const actions = this.contentEl.createDiv({cls: 'modal-button-container'});
                 const cancel = actions.createEl('button', {text: 'Cancel', attr: {type: 'button'}});
                 cancel.addEventListener('click', () => this.close());
                 const primary = actions.createEl('button', {cls: 'mod-cta', attr: {type: 'button'}});
                 const sync = () => {
+                    download.disabled = !currentUrl || this.saving || this.uncertain;
                     primary.disabled = !this.picked || this.saving || this.uncertain;
                     primary.setText(this.saving ? 'Saving…' : role === 'poster' ? 'Use this poster' : 'Use this banner');
                     const more = body.querySelector<HTMLButtonElement>('.library-art-more');
@@ -133,10 +154,10 @@ export function chooseArt(app: App, file: TFile, kind: string, role: ArtRole, so
                         tile.toggleClass('is-picked', picked); tile.setAttr('aria-pressed', String(picked)); tile.disabled = this.saving || this.uncertain;
                     }
                 };
-                primary.addEventListener('click', () => {
-                    if (!this.picked || !this.note || !this.lookup || this.saving || this.uncertain || this.closed) return;
+                const save = (run: () => Promise<() => Promise<void>>) => {
+                    if (!this.note || !this.lookup || this.saving || this.uncertain || this.closed) return;
                     this.saving = true; cancel.disabled = true; errorEl.empty(); sync();
-                    void writeArt(this.note, role, this.picked, sources, edits, options, this.lookup).then(undo => {this.undo = undo; this.saved = true; this.saving = false; this.close();}, async (cause: unknown) => {
+                    void run().then(undo => {this.undo = undo; this.saved = true; this.saving = false; this.close();}, async (cause: unknown) => {
                         const error = await checkedFailure(cause, this.lookup);
                         if (this.closed) return;
                         this.saving = false; cancel.disabled = false;
@@ -145,6 +166,15 @@ export function chooseArt(app: App, file: TFile, kind: string, role: ArtRole, so
                             : role === 'poster' ? 'Couldn’t save that poster · try again' : 'Couldn’t save that banner · try again');
                         sync();
                     });
+                };
+                primary.addEventListener('click', () => {
+                    const {picked, note, lookup} = this;
+                    if (picked && note && lookup) save(() => writeArt(note, role, picked, sources, edits, options, lookup));
+                });
+                download.addEventListener('click', () => {
+                    const {note, lookup} = this, url = currentUrl;
+                    if (!url || download.disabled || !note || !lookup) return;
+                    save(() => writeCurrentPoster(note, lookup, url, sources, edits, options, (target, init) => this.modalEl.ownerDocument.defaultView!.fetch(target, init)));
                 });
                 const load = async () => {
                     const generation = ++this.generation; this.picked = null; body.empty(); errorEl.empty(); primary.hidden = false; sync();
@@ -155,6 +185,13 @@ export function chooseArt(app: App, file: TFile, kind: string, role: ArtRole, so
                         if (this.closed || generation !== this.generation) return;
                         this.lookup ??= captureArtLookup(this.note, kind, sources.readMediaFolders, () => !this.closed);
                         this.lookup.check();
+                        if (role === 'poster' && !prepared) {
+                            await this.lookup.verify();
+                            if (this.closed || generation !== this.generation) return;
+                            currentUrl = currentPosterUrl(kind, this.note.fm);
+                            download.hidden = !currentUrl;
+                            sync();
+                        }
                         const loaded = (await sources.load(file, kind, role, this.lookup)).flatMap(option => {
                             const thumb = catalogImageUrl(option.thumb), full = catalogImageUrl(option.full);
                             return thumb && full ? [{...option, thumb, full}] : [];
@@ -217,6 +254,7 @@ export function chooseArt(app: App, file: TFile, kind: string, role: ArtRole, so
                         body.empty(); primary.hidden = true;
                         if (!this.note || error instanceof AttachmentChanged) {
                             this.uncertain = true;
+                            sync();
                             body.createDiv({cls: 'library-shots-empty', text: error instanceof AttachmentChanged
                                 ? error.message : 'The title is unavailable. Reopen the note and choose again.'});
                             return;

@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {createMockApp, installObsidianDom, TFile, TFolder} from './obsidian-mock';
 import type {TFile as ObsidianFile} from 'obsidian';
-import {chooseArt, patchArt, saveArt} from '../src/art-chooser';
+import {chooseArt, patchArt, saveArt, saveCurrentPoster} from '../src/art-chooser';
 import {MobileModal} from '../src/mobile-sheet';
 import {ProductionEdits} from '../src/production-edits';
 import type {ArtSources} from '../src/art-chooser';
@@ -166,4 +166,76 @@ it('keeps recovery instructions visible when an uncertain art choice is followed
         modal.querySelector<HTMLButtonElement>('.modal-button-container button:not(.mod-cta)')!.click();
         await expect(choice).resolves.toBeNull();
     } finally {open.mockRestore(); modal.remove();}
+});
+
+const tinyJpeg = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AIAAh//Z';
+it.each(['success', 'offline', 'stale', 'local'] as const)('uses the current poster action with unavailable alternatives: %s', async outcome => {
+    installObsidianDom();
+    const f = fixture(), before = '---\nTitle: "Sample" # keep\ntmdb_id: 123\nCover: '+ (outcome === 'local' ? 'Artwork/custom.jpg' : option.full) +'\n---\nAuthored prose.\n';
+    f.texts.set(f.file.path, before);
+    Object.assign(f.app.metadataCache, {getFileCache: () => ({frontmatter: {tmdb_id: 123}})});
+    const modal = document.body.createDiv();
+    modal.addClasses = names => modal.classList.add(...names);
+    const open = vi.spyOn(MobileModal.prototype, 'open').mockImplementation(function (this: MobileModal) {
+        Object.assign(this, {modalEl: modal, contentEl: modal.createDiv(), setTitle: () => {}, close: () => this.onClose()});
+        this.onOpen();
+    });
+    const get = vi.fn<typeof fetch>(async () => {
+        if (outcome === 'offline') throw Error('offline');
+        if (outcome === 'stale') f.texts.set(f.file.path, before + 'Changed.');
+        return new Response(Uint8Array.from(atob(tinyJpeg), char => char.charCodeAt(0)));
+    });
+    const prev = Object.getOwnPropertyDescriptor(window, 'fetch');
+    Object.defineProperty(window, 'fetch', {value: get, configurable: true});
+    try {
+        const choice = chooseArt(f.app, f.file, 'movie', 'poster', {...sources, load: async () => {throw Error('offline');}}, f.edits, {returnUndo: true});
+        await vi.waitFor(() => expect(modal.querySelector('.library-shots-empty')?.textContent).toContain('Couldn’t load posters'));
+        const button = modal.querySelector<HTMLButtonElement>('.library-art-download')!;
+        expect(f.createBinary).not.toHaveBeenCalled(); expect(get).not.toHaveBeenCalled();
+        expect(button.hidden).toBe(outcome === 'local');
+        button.click();
+        if (outcome === 'success') {
+            const undo = await choice; expect(typeof undo).toBe('function');
+            expect(get).toHaveBeenCalledOnce(); expect(f.made).toHaveLength(1);
+            expect(f.texts.get(f.file.path)).toContain('display_cover: Library/Movies/Artwork/Sample (1995) - poster 1.jpg');
+            expect(f.texts.get(f.file.path)).toContain('Cover: ' + option.full);
+            expect(f.texts.get(f.file.path)).toContain('Authored prose.');
+            expect(f.binary.get(f.made[0])?.byteLength).toBe(atob(tinyJpeg).length);
+            await undo!(); expect(f.texts.get(f.file.path)).toBe(before); expect(f.trashFile).toHaveBeenCalledWith(f.made[0]);
+        } else {
+            if (outcome !== 'local') await vi.waitFor(() => expect(modal.querySelector('.library-art-error')?.textContent).toBeTruthy());
+            expect(f.createBinary).not.toHaveBeenCalled(); expect(f.texts.get(f.file.path)).toBe(outcome === 'stale' ? before+'Changed.' : before);
+            if (outcome === 'local') expect(get).not.toHaveBeenCalled();
+            modal.querySelector<HTMLButtonElement>('.modal-button-container button:not(.mod-cta)')!.click();
+            await expect(choice).resolves.toBeNull();
+        }
+    } finally {
+        if (prev) Object.defineProperty(window, 'fetch', prev); else Reflect.deleteProperty(window, 'fetch');
+        open.mockRestore(); modal.remove();
+    }
+});
+
+
+it('binds an explicit poster action to the originally offered URL before requesting bytes', async () => {
+    const f = fixture(), before = '---\nTitle: Sample\nCover: ' + option.full + '\n---\nA note.\n';
+    f.texts.set(f.file.path, before);
+    const get = vi.fn<typeof fetch>(), replace = vi.fn<() => Promise<() => Promise<void>>>();
+    const offer = {expectedUrl: option.full.replace('fixture', 'previous'), prepared: {before, check: () => {}, replace}, returnUndo: true};
+    await expect(saveCurrentPoster(f.app, f.file, 'movie', sources, f.edits, offer, get)).rejects.toThrow(f.file.path);
+    expect(get).not.toHaveBeenCalled(); expect(replace).not.toHaveBeenCalled(); expect(f.createBinary).not.toHaveBeenCalled();
+    expect(f.texts.get(f.file.path)).toBe(before);
+});
+
+it('refuses a scoped action if its original folder is deselected during the download', async () => {
+    const f = fixture(), before = '---\nTitle: Sample\nCover: ' + option.full + '\n---\nA note.\n';
+    f.texts.set(f.file.path, before);
+    let current = true;
+    const get = vi.fn<typeof fetch>(async () => {
+        current = false;
+        return new Response(Uint8Array.from(atob(tinyJpeg), c => c.charCodeAt(0)));
+    }), replace = vi.fn<() => Promise<() => Promise<void>>>();
+    const offer = {expectedUrl: option.full, prepared: {before, check: () => {if (!current) throw Error('Folder changed');}, replace}, returnUndo: true};
+    await expect(saveCurrentPoster(f.app, f.file, 'movie', sources, f.edits, offer, get)).rejects.toThrow();
+    expect(get).toHaveBeenCalledOnce(); expect(replace).not.toHaveBeenCalled(); expect(f.createBinary).not.toHaveBeenCalled();
+    expect(f.texts.get(f.file.path)).toBe(before);
 });

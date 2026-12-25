@@ -8,7 +8,7 @@ import {claimProviderIds} from './provider-id-claims';
 import {resolveFrontmatter} from './props';
 import {checkBookProviderRestoreScope, checkCurrentBookFolder, checkOriginalBookFolder, isScopedBookNote, isScopedBookPath, type BookFolderScope} from './book-folder-scope';
 
-interface BookReplacement {file: TFile; path: string; before: string; after: string;}
+interface BookReplacement {file: TFile; path: string; before: string; after: string; verifyPosterRestore?: () => void;}
 type BookUndo = ((verify?: () => void) => Promise<void>) & {preflight(): Promise<void>; rollback(verify?: () => void): Promise<void>; checkCurrentReceipt?(): void;
     recoveryState?(): 'busy' | 'superseded' | 'unconfirmed' | 'current'};
 
@@ -118,6 +118,8 @@ export async function openBookFolderNote(app: App, file: TFile, path: string, sc
     return {before, frontmatter, check,
         replace: (after: string, verify?: () => void) =>
             replaceScopedBook(app, scope, {file, path, before, after}, alive, verify),
+        replacePoster: (after: string, verify: () => void, verifyPosterRestore: () => void) =>
+            replaceScopedBook(app, scope, {file, path, before, after, verifyPosterRestore}, alive, verify),
         replaceFinishDate: (after: string, verify?: () => void) =>
             publishBook(app, scope, {file, path, before, after}, alive, verify, () => true, {parent}),
     };
@@ -214,6 +216,7 @@ async function publishBook(app: App, scope: BookFolderScope, replacement: BookRe
                         verifyPeer();
                         verify?.();
                         if (current !== after) throw new Error('Library: newer Book edits prevent Undo');
+                        replacement.verifyPosterRestore?.();
                         restoreOffered = true;
                         return before;
                     });
