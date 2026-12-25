@@ -51,6 +51,7 @@ export interface DashboardIndex extends Partial<Pick<LibraryIndex, 'watchRowList
 }
 export interface DashboardDeps {quickSheetDeps?:import('./seen-sheet').SeenDeps['quickDeps'];openSeenTheater?:import('./seen-sheet').SeenDeps['openTheater'];active?(): boolean; track?(work: Promise<unknown>): void; slotbox?: SlotboxIndex; openListAdd?(options: {medium: Medium}): void; openLens?(query: string, from: TFile, sort?: string): void; app: App; tvAiring?: TvAiring; api: DashboardApi; index: DashboardIndex; openLog?: () => void; openTimeline?: () => void; openSearch?: () => void; openSaved?: () => void; quickSheet?: (file: TFile) => void; sorted?: HiddenStore; stalled?: StalledActions; thumbnails?: Thumbnails; opened?: (file: TFile) => void;
     openCreatedPlaylist?: import('./dashboard-hub').HubDeps['openCreatedPlaylist'];
+    historySource?: import('./title-history-data').HistorySource;
     readBookFolders?: () => MediaFolderRevision;
     bindAppearance?(root: HTMLElement): (() => void) | undefined;
     watchBookFolders?(listener: () => void): () => void;
@@ -239,7 +240,7 @@ export async function mountDashboardView(root: HTMLElement, file: TFile, view: s
         const draw = () => {
             // A click can arrive before watchMedia redraws, even after switching away and back.
             const revision = readRevision(), generation = index.mediaScopeRevision;
-            renderYearWrap(root, file, args, {app, rows, cover, canOpen: (medium, target) =>
+            renderYearWrap(root, file, args, {app, rows, cover, historySource: deps.historySource, canOpen: (medium, target) =>
                 !unloaded && deps.active?.() !== false && generation === index.mediaScopeRevision
                 && revision !== null && revision === readRevision() && canOpen(medium, target)});
         };
@@ -288,7 +289,7 @@ export async function mountDashboardView(root: HTMLElement, file: TFile, view: s
                     active: () => !unloaded && deps.active?.() !== false && paths?.get(row.file) === row.file.path,
                 })
                 : (row: MediaRow) => startReading(app, row);
-            releaseHome = renderHome(root, file, {app, readMediaFolders: readSelection, openSearch: deps.openSearch, openSaved: deps.openSaved, followed: currentPlaylists,
+            releaseHome = renderHome(root, file, {app, historySource: deps.historySource, readMediaFolders: readSelection, openSearch: deps.openSearch, openSaved: deps.openSaved, followed: currentPlaylists,
                 isMediaPending: index.isMediaPending?.bind(index),
                 tvAiring: deps.tvAiring, rows, cover, heldUntil, openWaiting, openLog: deps.openLog, openTimeline: deps.openTimeline, runCommand: (id, options) => api.commands.run(id, options), startReading: start, canOpen, active: () => !unloaded && deps.active?.() !== false, receiptActive: () => deps.active?.() !== false});
         };

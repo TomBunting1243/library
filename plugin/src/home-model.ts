@@ -17,7 +17,7 @@ export const MEDIUM_NOUN: Record<Medium, string> = {movie: 'Movie', tv: 'Show', 
 export type HomeRows = Record<Medium, MediaRow[]>;
 export interface HomeRow {row: MediaRow; medium: Medium;}
 export interface ContinueRow extends HomeRow {when: number | null;}
-export interface Finish extends HomeRow {date: string; rewatch: boolean;}
+export interface Finish extends HomeRow {date: string; rewatch: boolean; movieHistoryIndex?: number;}
 export interface YearStat {medium: Medium; count: number; lastYear: number;}
 export interface MonthBar {key: string; counts: Record<Medium, number>; total: number;}
 export interface Upcoming extends HomeRow {date: string; label?: string;}
@@ -91,7 +91,10 @@ export function finishes(rows: HomeRows): Finish[] {
         const fm = fmOf(row), raw = clean(listOf(fm['Date Completed'])[0]), date = calendarDate(raw) ?? monthDate(raw);
         if (medium === 'movie' || medium === 'book') {
             const history = medium === 'movie' ? 'Rewatches' : 'Rereads';
-            for (const watch of watchDates(fm, 'Date Completed', history)) out.push({row, medium, ...watch});
+            const watches = watchDates(fm, 'Date Completed', history);
+            // Match history's newest-first insertion order when several watches share one date.
+            if (medium === 'movie') watches.reverse().forEach((watch, movieHistoryIndex) => out.push({row, medium, movieHistoryIndex, ...watch}));
+            else for (const watch of watches) out.push({row, medium, ...watch});
         } else if (date) out.push({row, medium, date, rewatch: false});
     }
     return out.sort((a, b) => b.date.localeCompare(a.date) || a.row.title.localeCompare(b.row.title));

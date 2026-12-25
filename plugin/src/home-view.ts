@@ -1,3 +1,5 @@
+import {hasMovieEventGrade, showMovieWatchGrades, type WatchGradeTarget} from './home-watch-grades';
+import type {HistorySource} from './title-history-data';
 import {HOME_PATH} from './hub-ownership';
 import type {TvAiring} from './tv-airing';
 import {playlistMemberMedium, type PlaylistState} from './playlist-model';
@@ -12,7 +14,7 @@ import {beginFolio} from './dashboard-hub';
 import {glyph, hiddenLabel, hiddenText, menuFrom, typographicCover} from './dashboard-ui';
 import {attachFileMenu} from './file-menu';
 import {displayDate, displayGrade} from './display-format';
-import {canGradeRead, canGradeWatch} from './watch-dates';
+import {canGradeRead} from './watch-dates';
 import {engagedAge} from './engaged';
 import type {MediaFolderRevision} from './media-folders';
 import {indexedTvActivity} from './tv-indexed-activity';
@@ -30,6 +32,7 @@ import {HOME_MEDIA, MEDIUM_NOUN, comingUp, dayKey, filmHours, finishes, gradeOf,
 
 
 export interface HomeDeps {
+    historySource?: HistorySource;
     followed?(): PlaylistState[];
     app: App;
     tvAiring?: TvAiring;
@@ -416,19 +419,25 @@ export function renderHome(root: HTMLElement, file: TFile, deps: HomeDeps): () =
     }
     const clear = finishedCard.head.createEl('button', {cls: 'lhm-clear', text: 'Show recent', attr: {type: 'button'}});
     clear.addEventListener('click', () => { selected = ''; picked.delete(root); for (const el of columns.values()) el.setAttribute('aria-pressed', 'false'); showPicked(); drawFinished(); });
+    let finishedPaint = 0;
     function drawFinished(): void {
+        const paint = ++finishedPaint;
         finishedList.empty();
         const month = selected;
         finishedCard.heading.setText(month ? monthName(month) : 'Recently finished');
         clear.toggleClass('is-hidden', !month);
         const entries: Finish[] = month ? all.filter(entry => entry.date.startsWith(month) && entry.date <= dayKey(today)) : all.filter(entry => entry.date <= dayKey(today)).slice(0, 8);
         if (!entries.length) { finishedList.createDiv({cls: 'lhm-empty', text: loading ? loadingHistory : month ? `Nothing finished in ${monthName(month, false)}` : 'No finished titles yet. Open a title to log a finish.'}); return; }
+        const targets: WatchGradeTarget[] = [];
         for (const entry of entries) {
             const meta = [MEDIUM_NOUN[entry.medium], displayDate(entry.date, entry.date.slice(0, 4) !== String(today.getFullYear())), entry.rewatch ? entry.medium === 'book' ? 'Reread' : 'Rewatch' : ''].filter(Boolean).join(' · ');
-            listRow(finishedList, entry, meta, finishGrade(entry));
+            const link = listRow(finishedList, entry, meta, displayedFinishGrade(entry, deps.historySource));
+            if (entry.medium === 'movie') targets.push({entry, link});
+        }
+        if (targets.length && deps.historySource) {
+            void showMovieWatchGrades(deps.historySource, targets, () => current() && paint === finishedPaint);
         }
     }
-    drawFinished();
 
     const upcoming = comingUp(rows, today, 30, deps.tvAiring?.upcoming(rows.tv, today));
     if (upcoming.length) {
@@ -448,6 +457,7 @@ export function renderHome(root: HTMLElement, file: TFile, deps: HomeDeps): () =
         stopFade?.();
     }
     homeReleases.set(root, release);
+    drawFinished();
     return release;
 }
 
@@ -496,8 +506,9 @@ function dueIn(date: string, today: Date): string {
 function dayOfYear(today: Date): number { return Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(today.getFullYear(), 0, 1)) / 864e5) + 1; }
 
 /** Only dated finish rows use this rule. Shelves and rankings still describe the whole title. */
-export function finishGrade(entry: Finish): string {
-    if (entry.medium === 'movie' && (entry.rewatch || !canGradeWatch(fmOf(entry.row), entry.date))) return '';
+export const finishGrade = (entry: Finish): string => displayedFinishGrade(entry);
+export function displayedFinishGrade(entry: Finish, source?: HistorySource): string {
+    if (hasMovieEventGrade(entry, source)) return '';
     if (entry.medium === 'book' && (entry.rewatch || !canGradeRead(fmOf(entry.row), entry.date))) return '';
     return displayGrade(gradeOf(entry.row));
 }
@@ -599,13 +610,14 @@ export function homeParts(box: HTMLElement, deps: Pick<HomeDeps, 'app' | 'cover'
         });
         return card;
     };
-    function listRow(parent: HTMLElement, entry: HomeRow, meta: string, trailing: string, trailingClass = ''): void {
+    function listRow(parent: HTMLElement, entry: HomeRow, meta: string, trailing: string, trailingClass = '') {
         const item = titleLink(parent, 'lhm-row', entry.row.file, entry.medium);
         coverInto(item, entry).addClass('lhm-thumb');
         const copy = item.createDiv({cls: 'lhm-row-copy'});
         copy.createDiv({cls: 'lhm-row-title', text: entry.row.title});
         copy.createDiv({cls: 'lhm-row-meta', text: meta});
         if (trailing) item.createDiv({cls: `lhm-row-trailing ${trailingClass}`, text: trailing});
+        return item;
     }
     return {section, shelf, listRow, titleLink, coverInto, open};
 }

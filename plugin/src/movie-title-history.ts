@@ -5,7 +5,7 @@ import {resolveProperty} from './props';
 import {calendarDate, canGradeWatch, watchDates} from './watch-dates';
 
 type Fields = Record<string, unknown>;
-type Watch = {date: string; label: string; detail?: string; note?: string};
+type Watch = {date: string; label: string; detail?: string; note?: string; grade?: string};
 
 function agreed(fm: Fields, key: string) {
     const {spelling, present} = resolveProperty(fm, key);
@@ -30,7 +30,7 @@ function describeWatch(watch: Watch, rating: unknown, theater: unknown, notes: u
 }
 
 /** Read one already admitted Movie. A table can supply details only for its own complete timeline. */
-export function movieTitleHistory(fm: Fields, body: string): Watch[] {
+export function movieTitleHistory(fm: Fields, body: string, projection: 'details' | 'event-grades' = 'details'): Watch[] {
     const primary = fm['Date Completed'], rawCount = fm.TimesCompleted, list = fm.Rewatches;
     const count = typeof rawCount === 'string' && /^\d+$/u.test(rawCount.trim()) ? Number(rawCount) : rawCount;
     if (primary !== agreed(fm, 'Date Completed') ||
@@ -50,6 +50,7 @@ export function movieTitleHistory(fm: Fields, body: string): Watch[] {
         return dated;
     }
     if (!rows) {
+        if (projection === 'event-grades') return dated;
         if (watches.length !== 1 || !dated.length || watches[0].rewatch || !day) return dated;
         const rating = canGradeWatch(fm, day) ? agreed(fm, 'Rating') : undefined;
         return [describeWatch(dated[0], rating, fm.Theater, agreed(fm, 'Viewing Notes'))];
@@ -61,6 +62,9 @@ export function movieTitleHistory(fm: Fields, body: string): Watch[] {
     if ((count != null && count !== rows.length) ||
         (primary != null && primary !== '' && !rows.some(row => row.date === day)) ||
         (list != null && (rows.length !== dated.length || rows.some((row, i) => row.date !== dated[i].date)))) return dated;
-    return rows.map(({date, rating, theater, notes}, index) =>
-        describeWatch({date, label: index === rows.length - 1 ? 'Watched' : 'Rewatched'}, rating, theater, eventNote(notes, !!nested)));
+    return rows.map(({date, rating, theater, notes}, index) => {
+        const watch = {date, label: index === rows.length - 1 ? 'Watched' : 'Rewatched'};
+        if (projection === 'event-grades') return {...watch, grade: validGrade(rating)};
+        return describeWatch(watch, rating, theater, eventNote(notes, !!nested));
+    });
 }

@@ -1,6 +1,7 @@
 import {validWatchDate} from './watch-date-valid';
 export {validWatchDate} from './watch-date-valid';
 import {historyPlacement} from './history-placement';
+import {movieHistoryAnchor, placeMovieHistory} from './movie-history-placement';
 // The history row owns the viewing grade, place and note. The title keeps its personal grade.
 // Rewatches lists all dates, including the first watch and any repeated day.
 export interface HistoryEntry {date: string; rating: string; theater: string; notes: string}
@@ -120,6 +121,27 @@ function insertWatch(content: string, parsed: ParsedHistory, entry: HistoryEntry
     return after;
 }
 
+/** The old default appended this precise Markdown at EOF. On an explicit log only,
+ * move the updated table as a single slice, never its surrounding prose or a custom table. */
+export function placeUpdatedMovieHistory(before: string, after: string): string {
+    const parsed = parseHistory(before);
+    if (!parsed || parsed.end !== before.length || !before.startsWith('## Rewatches', parsed.start) ||
+        !parsed.rows.length || parsed.gradeHeader !== 'Grade') return after;
+    const nl = before.includes('\r\n') ? '\r\n' : '\n';
+    const entries = parsed.rows.map(({date,rating,theater,notes}) => ({date,rating,theater,notes}));
+    const stock = renderHistory(entries).slice(1).replace(/\n/gu,nl);
+    const original = before.slice(parsed.start);
+    if (original !== stock && original !== stock.slice(0,-nl.length)) return after;
+    const head = before.slice(0,parsed.start);
+    if (!after.startsWith(head)) return after;
+    const at = movieHistoryAnchor(head, true);
+    if (at === undefined) return after;
+    const updated = parseHistory(after);
+    if (!updated || updated.start !== parsed.start || updated.end !== after.length) return after;
+    const table = after.slice(updated.start).replace(/\r?\n$/u,'');
+    return placeMovieHistory(head,table,nl,at) ?? after;
+}
+
 /** The note with this rewatch added, placed where Add Rewatch places it. */
 export function withRewatchHistory({content, original, entry, theaterCell, preserveUnknownTheaters, standalone}: RewatchBody): string {
     const prefix = /^\uFEFF?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/u.exec(content)?.[0] ?? '';
@@ -131,7 +153,8 @@ export function withRewatchHistory({content, original, entry, theaterCell, prese
             const seeded = insertWatch(content, parsed, original);
             return insertWatch(seeded, parseHistory(seeded)!, entry);
         }
-        return insertWatch(content, parsed, entry);
+        const edited = insertWatch(content, parsed, entry);
+        return standalone ? prefix + placeUpdatedMovieHistory(content.slice(prefix.length), edited.slice(prefix.length)) : edited;
     }
     let entries: HistoryEntry[] = [];
     if (parsed?.rows.length) {
@@ -159,7 +182,10 @@ export function withRewatchHistory({content, original, entry, theaterCell, prese
     // Keep hard breaks, indentation and every authored blank line. Add only
     // the missing newline(s) needed to separate the heading from prose.
     const separate = (prefix: string) => prefix + (/\n\r?\n$/u.test(prefix) ? '' : prefix.endsWith('\n') ? nl : nl + nl);
-    if (standalone) return separate(content) + table.slice(1);
+    if (standalone) {
+        const anchored = placeMovieHistory(content.slice(prefix.length),table.slice(1).trimEnd(),nl);
+        return anchored === undefined ? separate(content) + table.slice(1) : prefix + anchored;
+    }
 
     const review = /^## Review[ \t]*$/mu.exec(content);
     if (review) {

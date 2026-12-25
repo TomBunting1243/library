@@ -210,6 +210,7 @@ export async function openWatchTheater(plugin: LibraryPlugin, file: obsidian.TFi
 export function dashboardDeps(plugin: LibraryPlugin, api: NonNullable<typeof plugin.api>) {
     const active = plugin.playlistActivity();
     return {
+        historySource: plugin,
         bindAppearance: (root: HTMLElement) => active() ? plugin.folioAppearance?.bind(root) : undefined,
         quickSheetDeps: (f: obsidian.TFile) => plugin.editorSurfaces.quickSheetDeps(f),
         openSeenTheater: (file: obsidian.TFile, ...args: Parameters<OpenTheaterChild>) => openWatchTheater(plugin, file, ...args),

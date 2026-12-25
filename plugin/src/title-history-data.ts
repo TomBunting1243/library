@@ -16,6 +16,7 @@ export interface HistoryEvent {
     label: string;
     episodeCode?: string;
     detail?: string;
+    grade?: string;
     note?: string;
 }
 
@@ -25,10 +26,10 @@ export interface HistoryOffer {
     read(visible: () => boolean): Promise<HistoryEvent[] | undefined>;
 }
 
-type Source = Pick<LibraryPlugin, 'app' | 'index' | 'readMediaFolderRevision'>;
+export type HistorySource = Pick<LibraryPlugin, 'app' | 'index' | 'readMediaFolderRevision'>;
 
 /** Bind the result at render time. A delayed click never acquires a newer title at this path. */
-export function captureHistory(source: Source, medium: Medium, row: MediaRow, alive: () => boolean): HistoryOffer | undefined {
+export function captureHistory(source: HistorySource, medium: Medium, row: MediaRow, alive: () => boolean, movieProjection?: 'event-grades'): HistoryOffer | undefined {
     const {app, index} = source;
     const {file, frontmatter} = row, {path, parent} = file, {ctime, mtime, size} = file.stat;
     try {
@@ -76,7 +77,7 @@ export function captureHistory(source: Source, medium: Medium, row: MediaRow, al
                     const rows = await series.read(() => visible() && selectedTitle());
                     return active() ? rows : undefined;
                 }
-                if (medium === 'movie') return movieTitleHistory(fields, body);
+                if (medium === 'movie') return movieTitleHistory(fields, body, movieProjection);
                 if (medium === 'game') return gameTitleHistory(fields, body);
                 if (!Array.isArray(fields.Rereads) || !fields.Rereads.length) return bookTitleHistory(fields, body);
                 const {bookReadTable} = await import('./media-add-writer-core');
