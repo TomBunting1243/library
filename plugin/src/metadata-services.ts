@@ -1,4 +1,5 @@
 import {type App, SecretComponent, SettingGroup} from "obsidian";
+import {posterStorageHelp} from './poster-storage-help';
 import {explicitLink, linkSecret, type SecretId} from "./keys";
 import type {Medium} from "./media-lens-schemas";
 import {METADATA_CREDENTIALS} from "./settings";
@@ -134,5 +135,6 @@ function addKeylessServices(group: SettingGroup, settings?: SettingsRows) {
     for (const {name, description} of providers) {
         group.addSetting(setting => { setting.setName(name).setDesc(description); });
     }
+    group.addSetting(setting => setting.setName("Poster and cover storage").setDesc(posterStorageHelp));
     settings?.afterServices(group);
 }

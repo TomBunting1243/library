@@ -55,6 +55,8 @@ it('preselects only Home and assigned collections, and writes just the confirmed
     expect(vi.mocked(createSetupPages).mock.calls[0][1]).toEqual([MEDIA_LIBRARIES[3].path]);
     await vi.waitFor(() => expect(title.textContent).toBe('Your library is ready'));
     expect(panel.textContent).toContain('1 collection set up. 1 page created.');
+    expect(panel.textContent).toContain('Download current poster');
+    expect(panel.textContent).toContain('Artwork folder beside the note');
     expect(panel.textContent).toContain('Recent changes');
     expect(panel.querySelector('[aria-label="Open Books"]')).not.toBeNull();
     expect(hide).not.toHaveBeenCalled();

@@ -1,3 +1,4 @@
+import {posterStorageHelp} from './poster-storage-help';
 import {button} from './kit/button';
 import {card} from './kit/card';
 import {MEDIA_LIBRARIES} from './library-nav';
@@ -37,6 +38,7 @@ export function mountCollections(parent: HTMLElement, preview: StandardFolderPre
         boxes.set(medium, box);
     }
     const existing = button(body, {label: 'Use existing or custom folders…', kind: 'link', icon: 'folder-open', signal, onClick: () => custom(existing)});
+    body.createEl('p', {text: posterStorageHelp});
     const markdown = markdownOnly === undefined ? undefined : checkbox(body, 'Markdown only for new media notes',
         'Save new notes with properties and plain Markdown. Leave out ' + library + ' and Bases blocks.', markdownOnly);
     const command = 'Library: Set up collections';

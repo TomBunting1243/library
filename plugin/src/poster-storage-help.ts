@@ -1,0 +1,1 @@
+export const posterStorageHelp = 'Catalog titles link to available posters and covers. Library doesn’t download these images to your vault automatically. If a note links to a supported online poster, run Library: Page actions… and choose Download current poster. The file goes in the Artwork folder beside the note. Where available, Change poster… offers the same action.';

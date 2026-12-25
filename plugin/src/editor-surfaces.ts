@@ -26,7 +26,7 @@ import {checkCurrentBookFolder,isScopedBookNote,isScopedBookPath} from './book-f
 import {captureQueueTitle,capturePlaylistEdit,captureMediaWrite,requiresScopedTitle,type MediaEditGuard} from './media-edit-scope';
 import type {MediaFolderRevision} from './media-folders';
 import {productionTarget} from './production-edits';
-import {createImages} from './images';
+import {cardPoster,createImages} from './images';
 import {trackingWriteRetired} from './tracking-write-retired';
 import {chooseMediaStatus,headerStatusChoices,openPageActions,type HeaderActions} from './page-header-entry';
 import {chunkNow,loadChunk} from './module-loader';
@@ -56,7 +56,7 @@ export function menuLabel(medium:Medium,status=''):string {
 export function plexURL(media:EditorMedia,server:string):string|null {const key=stringValue(media.fm.plex_rating_key??'');if(!/^\d+$/u.test(key))return null;let url:URL;try{url=new URL(server);}catch{return null;}if(!['http:','https:'].includes(url.protocol)||url.username||url.password)return null;url.pathname='/web/index.html';url.search='';url.hash='!/details?key='+encodeURIComponent('/library/metadata/'+key);return url.href;}
 export function linkAtCursor(editor:Editor):string|null {const pos=editor.getCursor(),line=editor.getLine(pos.line);for(const m of line.matchAll(/\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/gu))if(pos.ch>=m.index&&pos.ch<=m.index+m[0].length)return m[1].split('#')[0];return null;}
 export function renderMediaCard(root:HTMLElement,media:EditorMedia,images:ReturnType<typeof createImages>,now=Date.now(),openNote?:()=>void):void {
- root.classList.add('library-media-card');root.classList.toggle('is-reading',media.kind==='article');const cover=root.createEl('a',{cls:'library-media-card-cover',attr:{href:media.file.path}}),src=images.display(media.fm.Cover??media.fm.Poster??media.fm.poster_url,'card',media.file.path);
+ root.classList.add('library-media-card');root.classList.toggle('is-reading',media.kind==='article');const cover=root.createEl('a',{cls:'library-media-card-cover',attr:{href:media.file.path}}),src=images.display(cardPoster(media.file,media.fm),'card',media.file.path);
  if(media.kind==='article')cover.remove();
  if(src&&media.kind!=='article'){const img=cover.createEl('img',{attr:{src,alt:'',width:'72',height:'108'}});img.addClass('library-media-card-image');img.onerror=()=>img.remove();}
  const body=root.createDiv({cls:'library-media-card-body'}),title=body.createEl('a',{cls:'library-media-card-title',text:media.title,attr:{href:media.file.path}});if(media.year)title.createSpan({cls:'library-media-card-year',text:media.year});

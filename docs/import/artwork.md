@@ -2,6 +2,10 @@
 
 To change a title’s header image or add pictures to the note, open the title in Obsidian and run **Library: Page actions…** from the command palette. The available commands depend on the title, its folder and its catalog ID.
 
+## Download the current poster
+
+New catalog notes link to online artwork when available; Library does not automatically store those images as vault attachments. For a title with a supported online JPEG poster or cover, run **Library: Page actions…** and choose **Download current poster**. Where the artwork chooser is available, **Change poster…** also offers this action. Library saves a copy in the `Artwork` folder beside the note and updates its display poster property. Library does not download Google Books artwork. If a provider is unavailable or returns an unsupported image, the note keeps its online poster. **Undo** restores the original note and removes the new image only when Library can prove no other vault file could be using it. Otherwise the file stays in Artwork.
+
 ![Change poster with the current movie poster, a selected replacement and the Save in folder](../images/artwork-poster.png)
 
 ## Change poster and Change banner

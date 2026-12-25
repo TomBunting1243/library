@@ -17,6 +17,7 @@ interface PageOptions {
     fm: Record<string, unknown>;
     actions: HeaderActions;
     current: () => boolean;
+    downloadPoster?: () => Promise<void>;
     art?: (role: 'poster' | 'banner') => unknown;
     stills?: string;
     jump?: (heading: string) => unknown;
@@ -64,6 +65,7 @@ export function pageGroups(options: PageOptions): PageItem[][] {
             television(history,'review-next','Review next episode…','notebook-pen');
         if (kind === 'tv-season' || kind === 'tv-show') television(history,'dates','Edit dates…','calendar');
     }
+    if (options.downloadPoster) images.push({id:'download-poster',label:'Download current poster',icon:'download',run:options.downloadPoster});
     if (art) {
         images.push({id:'poster',label:'Change poster…',icon:'image',run:()=>art('poster')});
         if (kind === 'movie' || kind === 'tv-show') images.push({id:'banner',label:'Change banner…',icon:'image',run:()=>art('banner')});

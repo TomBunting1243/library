@@ -2,9 +2,20 @@ import {isResearchRunPath, isTrackingPath} from './tracking-fence';
 import {isTrackingFrontmatter} from './tracking-write-retired';
 import {catalogImageUrl} from './catalog-image';
 export {catalogImageUrl};
+import {validComponent} from './media-folders';
 import {TFile, type App} from 'obsidian';
 export type ImageRole = 'cover' | 'card' | 'banner' | 'episode-still' | 'platform-cover';
 export const IMAGE_WIDTHS: Record<ImageRole, number> = {cover:342,card:342,banner:1280,'episode-still':780,'platform-cover':342};
+/** A card honors only an actual local sibling Artwork JPEG. Never resolve a
+ * missing override fuzzily to a same-named file elsewhere in the vault. */
+export function cardPoster(file: TFile, fm: Record<string, unknown>): unknown {
+ const path = fm.display_cover, directory = file.parent?.path + '/Artwork', prefix = directory + '/';
+ if (typeof path === 'string' && path.startsWith(prefix) && validComponent(path.slice(prefix.length)) && /\.jpe?g$/iu.test(path)) {
+  const found = file.vault?.getFileByPath(path);
+  if (found?.path === path && found.parent?.path === directory && file.vault.getFolderByPath(directory) === found.parent) return path;
+ }
+ return fm.Cover ?? fm.Poster ?? fm.poster_url;
+}
 /** Resolves display URLs only. Source properties and local assets are never rewritten. */
 export function createImages(app: App) {
 

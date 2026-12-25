@@ -1,3 +1,4 @@
+import {RetainedPoster} from './undo-feedback';
 import {moveToTrash} from './trash';
 import {normalizePath, type App, type TFile, type TFolder} from 'obsidian';
 import {pathKey, validComponent} from './media-folders';
@@ -57,7 +58,7 @@ export class AttachmentBatch {
     private published = false;
     private attemptedUndo = false;
 
-    constructor(private readonly note: AttachmentNote, private readonly directory: string) {
+    constructor(private readonly note: AttachmentNote, private readonly directory: string, private readonly currentPoster = false) {
         // Keep raw Markdown, decoded link destinations and semantic YAML values (including escapes).
         const original = note.before + '\n' + JSON.stringify(note.fm);
         this.references = pathKey(original + '\n' + decoded(original).replace(/\\([()[\]])/gu, '$1'));
@@ -66,6 +67,8 @@ export class AttachmentBatch {
     private identity(image?: ImageReceipt): void {
         this.note.owner();
         const {vault} = this.note.app;
+        if (this.currentPoster && this.note.file.parent?.children.some(child => pathKey(child.path) === pathKey(this.directory)
+            && (child.path !== this.directory || (this.folder && child !== this.folder)))) throw new AttachmentChanged(this.directory);
         if (this.folder && (this.folder.path !== this.directory || vault.getFolderByPath(this.directory) !== this.folder)) {
             throw new AttachmentChanged(this.directory);
         }
@@ -168,8 +171,17 @@ export class AttachmentBatch {
         const paths = [this.note.path, ...this.images.map(image => image.path)];
         if (this.pending) paths.push(this.pending);
         else if (!this.images.length) paths.push(this.directory);
+        if (cause instanceof RetainedPoster) return cause;
         return Object.assign(new Error('Check ' + paths.join(' and ') + '. Reopen the note before saving again.', {cause}),
             {hasPartialWrites: true, uncertainPaths: paths});
+    }
+
+    // Other files can reference the new filename even before Obsidian indexes links.
+    // Don’t open or scan those files to decide whether it is safe to trash the image.
+    private checkExclusive(image: ImageReceipt): void {
+        if (this.currentPoster && this.note.app.vault.getFiles().some(file => file !== this.note.file && file !== image.file)) {
+            throw new RetainedPoster(this.note.path, image.path);
+        }
     }
 
     private async cleanup(): Promise<void> {
@@ -189,6 +201,7 @@ export class AttachmentBatch {
                 if (source !== path && (links[image.path] || links[image.file.name])) throw new AttachmentChanged(image.path);
             }
             this.identity(image);
+            this.checkExclusive(image);
             await moveToTrash(app, image.file);
             this.identity();
             if (app.vault.getAbstractFileByPath(image.path) || app.vault.getFileByPath(image.file.path) === image.file) {
@@ -205,6 +218,12 @@ export class AttachmentBatch {
             this.note.owner();
             await restore?.();
             await this.cleanup();
+            if (this.currentPoster && this.madeFolder && this.folder && !this.folder.children.length) {
+                this.identity();
+                await moveToTrash(this.note.app, this.folder);
+                this.note.owner();
+                if (this.note.app.vault.getAbstractFileByPath(this.directory)) throw new AttachmentChanged(this.directory);
+            }
         } catch (cause) {throw this.warning(cause);}
     }
 

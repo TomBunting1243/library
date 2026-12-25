@@ -1,3 +1,4 @@
+import {posterStorageHelp} from './poster-storage-help';
 import {Scope, type App} from 'obsidian';
 import type {Toast} from './undo-toast';
 import {button} from './kit/button';
@@ -214,6 +215,9 @@ export function mountSetupPages(panel: HTMLElement, app: App, signal: AbortSigna
             for (const {label, folder, icon} of assigned) {
                 row(folders, {title: label, meta: folder, leading: {kind: 'icon', icon}, signal});
             }
+        }
+        if (guided && result && assigned.length === 1 && assigned[0].medium === 'book') {
+            content.createEl('p', {text: posterStorageHelp});
         }
         const rows = visible.length ? card(content).body : undefined;
         for (const page of visible) {

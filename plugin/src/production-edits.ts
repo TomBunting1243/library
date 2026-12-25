@@ -388,6 +388,15 @@ export class ProductionEdits {
             await options?.verifyPublished?.();
         }}, undefined, new Map([[file, original]]), () => scope.forward(this.session.readMediaFolders));
     }
+    /** Redeem only the poster swap minted by the explicit Download current poster action. */
+    async replaceScopedPoster(ticket: object): Promise<() => Promise<void>> {
+        const {takePosterSwap} = await import('./scoped-current-poster');
+        const s = takePosterSwap(this.app, ticket);
+        s.validate(s.before);
+        return this.replaceScoped([{file: s.file, before: s.before, after: s.after, expectedIdentity: {file: s.file, path: s.path}, validate: s.validate}],
+            s.label, undefined, {guard: s.active, exactText: true, pairedAttachment: true}, undefined,
+            new Map([[s.file, s.original]]), () => {if (!s.original()) throw Error('The poster note moved.');});
+    }
     /** Existing show and season guide updates only. Generic replacements keep the Library fence. */
     async replaceTvGuide(docs: readonly Replacement[], label: string, active: () => boolean): Promise<() => Promise<void>> {
         const read = this.session.readMediaFolders;

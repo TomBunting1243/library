@@ -36,7 +36,18 @@ function partial(error: unknown): boolean {
         ('hasPartialWrites' in error && error.hasPartialWrites === true) || 'uncertainPaths' in error);
 }
 
+/** The note was restored; deleting its downloaded image might break a peer. */
+export class RetainedPoster extends Error {
+    readonly hasPartialWrites = true;
+    readonly uncertainPaths: readonly string[];
+    constructor(note: string, image: string) {
+        super('Kept the downloaded poster because another vault file might use it: ' + image);
+        this.uncertainPaths = Object.freeze([note, image]);
+    }
+}
+
 export function undoFailure(error: unknown, label?: string): string {
+    if (error instanceof RetainedPoster) return error.message;
     if (error instanceof TvLogFeedback) return error.feedback;
     if (error instanceof NoteFeedback && error.targets) {
         if (!partial(error)) return 'Can’t undo, the note changed · ' + error.targets;
