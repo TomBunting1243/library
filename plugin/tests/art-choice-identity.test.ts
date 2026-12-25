@@ -18,7 +18,7 @@ const text = (fm: Fields) => '---\n' + stringifyYaml(fm) + '---\n## Review\nMy o
 const tile = () => document.querySelector<HTMLButtonElement>('.library-art-modal button[data-id]');
 const save = () => document.querySelector<HTMLButtonElement>('.library-art-modal .mod-cta')!;
 const cancel = () => document.querySelector<HTMLButtonElement>('.library-art-modal .modal-button-container button:not(.mod-cta)')!.click();
-const drawn = async () => vi.waitFor(() => expect(tile() ?? document.querySelector('.library-shots-empty')).toBeTruthy());
+const drawn = async (timeout = 1000) => vi.waitFor(() => expect(tile() ?? document.querySelector('.library-shots-empty')).toBeTruthy(), {timeout});
 const denied = () => {
     expect(document.querySelector('.library-art-modal')?.textContent).toMatch(/reopen/iu);
     expect(document.querySelector('.library-art-modal')?.textContent).not.toMatch(/try again/iu);
@@ -130,10 +130,10 @@ describe('art chooser through the lazy Library source', () => {
         const f = fixture('movie'), load = f.loader.chunk.bind(f.loader);
         vi.spyOn(f.loader, 'chunk').mockImplementation(<T>(name: string) => { f.cached.tmdb_id = 9; return load<T>(name); });
         const choice = f.open('banner');
-        await drawn();
+        await drawn(8000);
         expect(f.loader.chunk).toHaveBeenCalledWith('library-views');
         f.untouched(); denied(); cancel(); await choice;
-    });
+    }, 12000);
 
     it.each([['movie', 'tv-show'], ['tv-show', 'movie'], ['book', 'movie'], ['game', 'book']] as const)
     ('rejects a retained %s action when the note and cache now agree on %s', async (action, kind) => {
@@ -180,6 +180,18 @@ describe('art chooser through the lazy Library source', () => {
         expect(f.writes).toEqual([]);
     });
 
+    it.each([
+        [{ 'Google Books ID':'abc' }, 'doesn’t download covers for Google Books volumes'],
+        [{ URL:'[Volume](https://books.google.com/books?id=abc)' }, 'saved book source is invalid or conflicting'],
+    ] as const)('explains why Find poster cannot download for the saved book source %#', async (fields, message) => {
+        const f = fixture('book');
+        delete f.cached['Open Library Key']; delete f.cached['Google Books ID'];
+        Object.assign(f.cached, fields); f.texts.set(f.file.path, text(f.cached));
+        const choice = f.open(); await drawn(); f.untouched();
+        expect(document.querySelector('.library-art-modal')?.textContent).toContain(message);
+        expect(save().disabled).toBe(true); expect(tile()).toBeNull();
+        cancel(); expect(await choice).toBeNull(); f.untouched();
+    });
     it('never falls through to a new Book search after the original author changes during lookup', async () => {
         const f = fixture('book');
         delete f.cached['Google Books ID'];

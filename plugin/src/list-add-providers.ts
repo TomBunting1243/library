@@ -1,10 +1,9 @@
-import {lookupBooks, reviewedBook} from './list-add-books';
+import {lookupBookCatalogues, reviewCatalogueBook, type BookLookupInfo, type ReviewedSeed} from './list-add-books';
 import type {BulkEntry} from './media-lens-schemas';
 import type {Providers} from './providers';
-import type {BookSeed} from './media-add-writer';
 import type {CreationRequest} from './media-creation';
 import type {IgdbGame, TmdbDetails, TmdbFind, TmdbItem} from './providers/types';
-import {matchLine, type ListCandidate, type ListMedium} from './list-add';
+import {malformedGoogleListEntry, matchLine, type ListCandidate, type ListMedium} from './list-add';
 import type {TvListShow} from './list-add-tv';
 import {scopedGameProviderId} from './game-note-eligibility';
 
@@ -12,7 +11,7 @@ const movieCandidate = (item: TmdbItem): ListCandidate => ({id: String(item.id),
 const gameCandidate = (item: IgdbGame): ListCandidate => ({id: String(item.id), title: item.name, year: item.first_release_date ? String(new Date(item.first_release_date * 1000).getUTCFullYear()) : '', fact: item.platforms?.map(platform => platform.name).join(', ') ?? '', cover: item.cover?.image_id ? `https://images.igdb.com/igdb/image/upload/t_cover_big/${item.cover.image_id}.jpg` : ''});
 /** Provider facade only: credentials, retries and rate limits stay in api.providers. */
 export class ListProviders {
-    private books = new WeakMap<ListCandidate, BookSeed>();
+    private books = new WeakMap<ListCandidate, ReviewedSeed>();
     private television = new Map<string, TmdbDetails>();
     constructor(private providers: Providers, readonly medium: ListMedium) {}
     private remember(item: TmdbDetails, expected: number): ListCandidate {
@@ -31,14 +30,15 @@ export class ListProviders {
             return {source: 'search', id: item.id, name: item.name || candidate.title, date, year: date.slice(0, 4) || 'TBA', releaseYear: date.slice(0, 4) || 'TBA', overview: item.overview ?? '', poster: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : '', backdrop: item.backdrop_path ? `https://image.tmdb.org/t/p/w780${item.backdrop_path}` : '', network: '', networks: [], status: '', rank: 0, popularity: (item as TmdbDetails & {popularity?: number}).popularity ?? 0, voteCount: item.vote_count ?? 0, voteAverage: item.vote_average ?? 0, genreNames: item.genres?.map(genre => genre.name) ?? []};
         });
     }
-    async lookup(entry: BulkEntry): Promise<ListCandidate[]> {
+    async lookup(entry: BulkEntry, current = () => true, info: BookLookupInfo = {}, openOnly = false): Promise<ListCandidate[]> {
         const {providers: p, medium} = this, link = entry.link;
         if (medium === 'book') {
-            const books = await lookupBooks(p.openLibrary, entry.title, link);
+            if (malformedGoogleListEntry(entry)) {info.note = 'Invalid Google Books volume link.'; return [];}
+            const books = await lookupBookCatalogues(p, entry.title, link, current, false, info, openOnly);
             return books.map(seed => {
-                const bookKind = seed.id.startsWith('/books/') ? 'Edition' : 'Work';
+                const bookKind = seed.reviewedGoogle ? 'Google edition' : seed.id.startsWith('/books/') ? 'Edition' : 'Work';
                 const candidate: ListCandidate = {
-                    id: seed.id, title: seed.title, bookKind, verifiedWork: seed.verifiedWork, isbn10: seed.isbn10, isbn13: seed.isbn13,
+                    id: seed.id, title: seed.title, bookKind, rank: seed.rank, verifiedWork: seed.verifiedWork, isbn10: seed.isbn10, isbn13: seed.isbn13,
                     year: seed.published?.match(/\d{4}/u)?.[0] ?? '', cover: seed.cover ?? '',
                     fact: [seed.authors.join(', '), bookKind].filter(Boolean).join(' · '),
                 };
@@ -95,7 +95,7 @@ export class ListProviders {
         if (medium === 'tv') throw new Error('Library: TV uses its import job');
         const known = this.books.get(candidate);
         if (!known || known.id !== candidate.id) throw new Error('Library: couldn’t get details');
-        const metadata = await reviewedBook(p.openLibrary, known, candidate.verifiedIsbn);
+        const metadata = await reviewCatalogueBook(p, known, candidate.verifiedIsbn);
         return {metadata, status, today, finish: {grade: '', date: today}};
     }
 }

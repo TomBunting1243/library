@@ -28,7 +28,7 @@ import {bindPlaylistPage, editablePlaylist, openPlaylistAction, playlistChanged,
 export interface PlaylistGameCreation {file: TFile; path: string; text: string;}
 export interface PlaylistAddHandoff {
     title: string;
-    pick: {source: 'tmdb' | 'igdb' | 'openlibrary'; medium: string; id: string; title?: string; authors?: string[]; year?: string; isbn?: string; cover?: string; categories?: string[]};
+    pick: {source: 'tmdb' | 'igdb' | 'openlibrary' | 'googlebooks'; reviewedGoogle?: import('./list-add-books').GoogleListRow; isbn10?: string; isbn13?: string; medium: string; id: string; title?: string; authors?: string[]; year?: string; isbn?: string; cover?: string; categories?: string[]};
     bookScope?: BookFolderScope;
     gameScope?: GameCreationScope;
     active?(): boolean;

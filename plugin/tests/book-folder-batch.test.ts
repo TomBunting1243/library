@@ -158,3 +158,22 @@ describe('configured Books batch writer', () => {
         expect(f.texts.get(peer.path)).toBe(duplicate);
     });
 });
+
+it('turns the reviewed Google list edition into an actual scoped Book and restores the folder with exact batch Undo', async () => {
+    const {ListProviders} = await import('../src/list-add-providers'), {parseBulkLines} = await import('../src/list-add');
+    const f = setup(), neighbor = f.addFile(root + '/Essays/Neighbor.md', '---\r\nType: Book\r\n---\r\nMy review.\r\n');
+    const original = new Map(f.texts);
+    const volume = {source:'googleBooks',id:'volScoped',sourceUrl:'https://books.google.com/books?id=volScoped',volumeInfo:{
+        title:'A fixture',authors:['A Writer'],publishedDate:'1980-06',industryIdentifiers:[{type:'ISBN_13',identifier:'9780140328721'}],
+        description:'do-not-save-description',imageLinks:{thumbnail:'https://books.google.com/books/content?id=volScoped&img=1'}}};
+    const providers = new ListProviders({googleBooks:{configured:async()=>true,search:async()=>[volume],volume:async()=>volume}} as never,'book');
+    const [choice] = await providers.lookup(parseBulkLines('A fixture')[0]);
+    const reviewed = await providers.details(choice,'Index',today);
+    const doc = await f.writer.prepare({...reviewed,medium:'book'} as CreationRequest);
+    const batch = await f.writer.commit([doc],'one reviewed book',{silent:true});
+    expect(doc.path).toBe(root+'/A fixture.md');
+    const content=f.texts.get(doc.path)!;
+    expect(content).toContain('Google Books ID: volScoped'); expect(content).toContain(volume.sourceUrl); expect(content).toContain('9780140328721');
+    expect(content).not.toMatch(/do-not-save-description|books\/content/u); expect(f.texts.get(neighbor.path)).toBe(original.get(neighbor.path));
+    await f.writer.undo(batch.id); expect(f.texts).toEqual(original);
+});

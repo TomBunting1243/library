@@ -33,3 +33,10 @@
         position: static;
     }
 }
+
+.modal.jp-sheet .jp-google-result {
+    min-width: 0;
+    & > :is(.jp-row, .jp-card, .jp-swipe) { width: 100%; }
+    & .jp-google-volume { display: inline-block; margin: 0.2em 0.5em 0.45em; font-size: var(--font-ui-smaller); }
+}
+.library-google-books-brand { flex: 0 0 auto; width: 62px; height: 30px; object-fit: contain; }

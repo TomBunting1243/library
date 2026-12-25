@@ -4,6 +4,8 @@ import {focusSheetField} from './sheet-field-focus';
 import {ButtonComponent, Setting, SettingGroup, setIcon, type App, type TFile} from 'obsidian';
 import {MobileModal, MobileSuggestModal} from './mobile-sheet';
 import {candidateLibrary, capEntries, listLines, parseBulkLines, reconcileListDuplicates, resolveList, reviewCount, type ListAddOptions, type ListCandidate, type ListLine, type ListMedium} from './list-add';
+import {bookSheetVisible, paintGoogleSource} from './google-list-display';
+import type {BookLookupInfo} from './list-add-books';
 import {ListProviders} from './list-add-providers';
 import {memberships, playlistCandidates} from './production-playlists';
 import {playlistState} from './playlist-model';
@@ -41,6 +43,7 @@ export function listOutcomeLabel(medium: ListMedium, count: number, destination:
 }
 const GLYPHS: Record<ListMedium, string> = {movie: 'film', tv: 'tv', book: 'book-open', game: 'gamepad-2'};
 const STATUSES: Record<ListMedium, string[]> = {movie: ['Index', 'Backlog', 'Queue'], tv: ['Index', 'Backlog', 'Queue', 'Watching'], book: ['Queue', 'Backlog', 'Wishlist', 'Index'], game: ['Queue', 'Backlog', 'Wishlist', 'Index']};
+const openLibraryName = 'Open Library';
 const noMatchChoice = Symbol('None of these');
 type CandidateChoice = ListCandidate | typeof noMatchChoice;
 class CandidatePicker extends MobileSuggestModal<CandidateChoice> {
@@ -63,6 +66,8 @@ class CandidatePicker extends MobileSuggestModal<CandidateChoice> {
     renderSuggestion(item: CandidateChoice, el: HTMLElement): void {
         if (item === noMatchChoice) {el.setText('None of these'); return;}
         el.createDiv({cls: 'suggestion-title', text: [item.title, item.year].filter(Boolean).join(' · ')});
+        if (item.bookKind === 'Google edition') paintGoogleSource(el, item.id, item.rank);
+        if (item.conflict) {el.setAttribute('aria-disabled', 'true'); el.createDiv({cls: 'suggestion-note', text: 'Conflicting identity · cannot add'});}
         const found = this.located.has(item);
         el.createDiv({cls: 'suggestion-note', text: found ? ['Search match', item.fact].filter(Boolean).join(' · ') : item.fact});
         if (found && item === this.located.values().next().value) {
@@ -73,7 +78,10 @@ class CandidatePicker extends MobileSuggestModal<CandidateChoice> {
         super.onClose();
         queueMicrotask(this.restore);
     }
-    onChooseSuggestion(item: CandidateChoice): void {this.choose(item === noMatchChoice ? null : item);}
+    selectSuggestion(item: CandidateChoice, event: MouseEvent | KeyboardEvent): void {
+        if (item === noMatchChoice || !item.conflict) super.selectSuggestion(item, event);
+    }
+    onChooseSuggestion(item: CandidateChoice): void {if (item === noMatchChoice || !item.conflict) this.choose(item === noMatchChoice ? null : item);}
 }
 export class ListAddSheet extends MobileModal {
     private medium: ListMedium; private text: string; private reviewText = ''; private reviewMedium?: ListMedium;
@@ -251,7 +259,7 @@ export class ListAddSheet extends MobileModal {
         const generation = this.generation;
         const current = () => this.alive && !this.saving && this.step === 'review' && this.generation === generation && this.lines[i] === line;
         this.picker = new CandidatePicker(this.app, line.candidates, line.entry.title || line.candidate?.title || line.entry.line, choice => {
-            if (!current()) return;
+            if (!current() || choice && (choice.conflict || !line.candidates.includes(choice))) return;
             line.candidate = choice ?? undefined;
             line.library = choice ? this.matchCandidate(choice) ?? undefined : undefined;
             line.state = line.library ? 'library' : choice ? 'chosen' : 'none';
@@ -301,7 +309,7 @@ export class ListAddSheet extends MobileModal {
     private paintRow(i: number): void {
         const line = this.lines[i], row = this.rowElements[i]; if (!row) return;
         const candidate = line.candidate, local = line.library;
-        const signature = JSON.stringify([line.state, line.ticked, line.error, candidate, this.playlist, this.playlistName, this.saving]);
+        const signature = JSON.stringify([line.state, line.ticked, line.error, line.sourceNote, line.allowOpenLibrary, line.candidates.length, this.lookupBusy, candidate, this.playlist, this.playlistName, this.saving]);
         if (this.rowPaints[i] === signature) return; this.rowPaints[i] = signature;
         row.empty();
         const choose = line.chooseAgain && !candidate;
@@ -315,6 +323,21 @@ export class ListAddSheet extends MobileModal {
         if (toggle) setIcon(check, line.ticked ? 'square-check' : 'square');
         const wrapper = row.parentElement!;
         wrapper.querySelector('.library-list-alternatives')?.remove();
+        wrapper.querySelector('.library-list-google-source')?.remove();
+        const googleSource = candidate?.bookKind === 'Google edition' ? candidate : line.candidates.find(c => c.bookKind === 'Google edition');
+        if (googleSource || line.sourceNote || line.allowOpenLibrary) {
+            const attribution = wrapper.createDiv({cls: 'library-list-google-source'});
+            if (googleSource) paintGoogleSource(attribution, googleSource.id, googleSource.rank);
+            if (line.sourceNote) attribution.createDiv({text: line.sourceNote});
+            if (line.allowOpenLibrary) {
+                const retry = attribution.createEl('button', {text: 'Search ' + openLibraryName, attr: {type: 'button'}});
+                retry.disabled = this.lookupBusy || this.saving;
+                retry.addEventListener('click', () => {
+                    if (!this.alive || this.lookupBusy || this.saving || line.entry.link && line.entry.link.source !== 'isbn' || !this.lines.includes(line)) return;
+                    line.state = 'unchecked'; line.openOnly = true; line.allowOpenLibrary = false; void this.resolve();
+                });
+            }
+        }
         if (candidate && line.chooseAgain) {
             const actions = wrapper.createDiv({cls: 'library-list-alternatives'});
             const edit = actions.createEl('button', {cls: 'library-change-match', text: 'Change match…', attr: {type: 'button'}});
@@ -327,7 +350,7 @@ export class ListAddSheet extends MobileModal {
         const copy = row.createSpan({cls: 'library-list-copy'}), name = copy.createSpan({cls: 'library-list-title', text: candidate?.title || local?.title || line.entry.title || line.entry.line});
         const year = candidate?.year || (local ? stringValue(local.year ?? '') : line.entry.year ? String(line.entry.year) : '');
         if (year) name.createSpan({cls: 'library-list-year', text: ` ${year}`});
-        const state = line.error || ({looking: 'Finding…', match: [candidate?.fact, 'Add'].filter(Boolean).join(' · '), library: this.playlist ? 'In library · add to playlist' : `In library · ${stringValue(local?.status ?? local?.frontmatter.Status ?? 'Index')}`, 'on-playlist': `Already on ${this.playlistLabel()}`, ambiguous: 'Choose match…', chosen: [candidate?.fact, 'Chosen'].filter(Boolean).join(' · '), none: choose ? 'No selection · Choose match…' : this.medium === 'book' && (line.entry.link?.source === 'googlebooks' || /books\.google\./iu.test(line.entry.line)) ? 'Use a title, ISBN or Open Library link.' : 'No match', conflict: 'Check conflicting book identities in your library.', repeat: 'Already in this list', unchecked: 'Not checked'}[line.state]);
+        const state = line.error || ({looking: 'Finding…', match: [candidate?.fact, 'Add'].filter(Boolean).join(' · '), library: this.playlist ? 'In library · add to playlist' : `In library · ${stringValue(local?.status ?? local?.frontmatter.Status ?? 'Index')}`, 'on-playlist': `Already on ${this.playlistLabel()}`, ambiguous: 'Choose match…', chosen: [candidate?.fact, 'Chosen'].filter(Boolean).join(' · '), none: choose ? 'No selection · Choose match…' : 'No match', conflict: 'Check conflicting book identities in your library.', repeat: 'Already in this list', unchecked: 'Not checked'}[line.state]);
         const stateEl = copy.createSpan({cls: 'library-list-state', text: state});
         if (local && line.state === 'library') paintRowGlyphs(stateEl, posterSignals(local.frontmatter, this.medium));
     }
@@ -350,7 +373,7 @@ export class ListAddSheet extends MobileModal {
         const unchecked = this.lines.filter(line => line.state === 'unchecked').length;
         if (this.error) this.errorEl.createSpan({text: this.error});
         else if (this.step === 'review' && unchecked) {
-            const provider = this.medium === 'movie' || this.medium === 'tv' ? 'TMDB' : this.medium === 'game' ? 'IGDB' : 'Open Library';
+            const provider = this.medium === 'movie' || this.medium === 'tv' ? 'TMDB' : this.medium === 'game' ? 'IGDB' : 'book catalogues';
             this.errorEl.createSpan({text: `Couldn’t finish searching ${provider}. ${unchecked} ${unchecked === 1 ? 'title' : 'titles'} left to check.`});
             new ButtonComponent(this.errorEl).setButtonText('Try again').setDisabled(this.lookupBusy || this.saving).onClick(() => {void this.resolve();});
         }
@@ -450,7 +473,13 @@ export class ListAddSheet extends MobileModal {
                 tv?.check();
                 game?.check();
                 if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('offline');
-                const candidates = await this.source.lookup(entry);
+                const line = this.lines.find(l => l.entry === entry);
+                const info: BookLookupInfo = {};
+                const current = () => this.alive && generation === this.generation && (this.medium !== 'book' || bookSheetVisible(this.modalEl, this.containerEl));
+                let candidates;
+                try {candidates = await this.source.lookup(entry, current, info, line?.openOnly);}
+                finally {if (line && this.alive && generation === this.generation) {line.sourceNote = info.note; line.allowOpenLibrary = info.allowOpenLibrary;}}
+                if (!current()) throw new Error('Book search is no longer active');
                 review?.check();
                 tv?.check();
                 game?.check();
@@ -473,6 +502,7 @@ export class ListAddSheet extends MobileModal {
         this.saving = true; this.error = ''; this.sync();
         try {
             const checkDestination = () => {
+                if (this.medium === 'book' && (!this.alive || !bookSheetVisible(this.modalEl, this.containerEl))) throw new Error('Book review is no longer active');
                 assertWishlistDestination(this.app, this.medium, status);
                 if (!STATUSES[this.medium].includes(status)) throw new Error('Choose a status before adding titles.');
             };
@@ -525,7 +555,7 @@ export class ListAddSheet extends MobileModal {
             } else {
                 const pasted = ready.map(line => line.library ? {existing: line.library.file} : {created: requests.push(prepared.get(line)!) - 1});
                 const batch = review ? null : await this.deps.batch(this.medium);
-                const scoped = review ? {review, viewActive: () => this.alive, playlistPath, choices: this.playlists} : undefined;
+                const scoped = review ? {review, viewActive: () => this.alive && (this.medium !== 'book' || bookSheetVisible(this.modalEl, this.containerEl)), playlistPath, choices: this.playlists} : undefined;
                 const result = await writeList(this.app, this.medium, batch, requests, ready.flatMap(line => line.library ? [line.library.file] : []), pasted, playlist, label, scoped);
                 if (!review || review.active()) undoToast(label, () => result.undo(), 'Undo', {active: review?.active});
             }

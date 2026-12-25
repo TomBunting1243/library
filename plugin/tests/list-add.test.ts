@@ -37,9 +37,13 @@ it('preserves the entire Open Library page for ambiguous works and unrelated sea
 it('recognizes equivalent ISBNs and exact saved links locally and blocks conflicting records', async () => {
     const saved = {...row, frontmatter: {'ISBN 10': '0-14-032872-6', 'Open Library URL': 'https://openlibrary.org/books/OL8M/Sample',
         'Google Books URL': 'https://books.google.com/books?hl=en&id=legacy'}};
-    for (const input of ['9780140328721', 'https://openlibrary.org/books/OL8M', 'https://books.google.com/books?id=legacy']) {
+    for (const input of ['9780140328721', 'https://openlibrary.org/books/OL8M']) {
         expect(libraryMatch(entry(input), [saved], true)).toBe(saved);
     }
+    // A cross-provider URL cannot prove ownership of a Google edition.
+    expect(libraryMatch(entry('https://books.google.com/books?id=legacy'), [saved], true)).toBeNull();
+    const googleOnly = {...saved, frontmatter: {'Google Books URL': 'https://books.google.com/books?hl=en&id=legacy'}};
+    expect(libraryMatch(entry('https://books.google.com/books?id=legacy'), [googleOnly], true)).toBe(googleOnly);
     expect(libraryMatch(entry('https://openlibrary.org/books/OL2M'), [saved], true)).toBeNull();
     const lines = listLines(parseBulkLines('https://openlibrary.org/books/OL2M'));
     await resolveList(lines, [saved], async () => [{...candidate('Sample', '', '/books/OL2M'), bookKind: 'Edition', isbn13: '9780140328721'}], undefined, undefined, true);

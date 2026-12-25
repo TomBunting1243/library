@@ -67,7 +67,7 @@ For a different first collection, use the corresponding command and catalog.
 | Collection | Connection | First command |
 | --- | --- | --- |
 | TV | Same TMDB key as Movies | **Library: Add TV** |
-| Books | Open Library needs no key. Search by title for a work or enter an ISBN for a specific edition. | **Library: Add book** |
+| Books | Open Library needs no key. Link an optional [Google Books key](setup/services.md#books) to search Google Books first. An ISBN looks up a specific edition. | **Library: Add book** |
 | Games | Link the **IGDB client ID** and **IGDB client secret** from the same Twitch application. | **Library: Add game** |
 
 To check for new TV episodes automatically, link TMDB and turn on **Settings → Library → Metadata services → Check for new TV episodes**. This switch starts off. See [Metadata services](setup/services.md) for each catalog’s setup instructions. [Network requests and storage](setup/privacy.md) explains when catalog searches, covers and TV updates contact a service.

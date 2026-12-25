@@ -68,7 +68,7 @@ it("keeps the guide local and restores focus, scroll and native controls", () =>
     expect(document.body.textContent).not.toContain("OMDb");
     help.click();
     expect([...document.links].map(a => a.href)).toEqual([
-        "https://www.themoviedb.org/settings/api", "https://dev.twitch.tv/console/apps",
+        "https://www.themoviedb.org/settings/api", "https://dev.twitch.tv/console/apps", "https://developers.google.com/books/docs/v1/using",
     ]);
     expect(content.textContent).toContain("v3 API Key");
     expect(content.textContent).toContain("Library sends it to TMDB with movie and TV requests.");
@@ -82,12 +82,12 @@ it("keeps the guide local and restores focus, scroll and native controls", () =>
     expect(done).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(help);
     expect(content.scrollTop).toBe(61);
-    expect(controls).toHaveLength(3);
+    expect(controls).toHaveLength(4);
 });
 
 it("confirms only secret IDs, handles refusals and ignores stale pickers", () => {
     const {app, rows, controls, setSecret, done, save, dispose, deactivate} = setup();
-    expect(rows.mock.calls.flat()).toEqual(["TMDB API key","IGDB client ID","IGDB client secret","Where keys are kept"]);
+    expect(rows.mock.calls.flat()).toEqual(["TMDB API key","IGDB client ID","IGDB client secret","Google Books API key","Where keys are kept"]);
     const storage = (rows.mock.contexts.at(-1) as Setting).desc;
     expect(storage).toContain("Library saves only the secret ID on this device. Links take effect immediately.");
     expect(storage).toContain("Unlink stops Library from using the key here and leaves it in Obsidian.");
@@ -116,17 +116,18 @@ it("confirms only secret IDs, handles refusals and ignores stale pickers", () =>
 });
 
 it.each([
+    [["book"], ["Google Books API key"]],
     [["movie"], ["TMDB API key"]],
-    [["tv", "book"], ["TMDB API key"]],
+    [["tv", "book"], ["TMDB API key", "Google Books API key"]],
     [["game"], ["IGDB client ID", "IGDB client secret"]],
-    [["tv", "movie", "game", "book"], ["TMDB API key", "IGDB client ID", "IGDB client secret"]],
+    [["tv", "movie", "game", "book"], ["TMDB API key", "IGDB client ID", "IGDB client secret", "Google Books API key"]],
 ] as const)("offers only the credentials used by %j during guided setup", (assigned, expected) => {
     const {rows, controls, save, done} = setup(true, assigned);
     expect(rows.mock.calls.flat()).toEqual([...expected, "Where keys are kept"]);
     expect(controls).toHaveLength(expected.length);
     expect(document.body.textContent?.includes("For daily episode checks, turn on Check for new TV episodes in Settings → Library → Metadata services.")).toBe(assigned.some(medium => medium === "tv"));
     button("How to get API keys").click();
-    expect(document.links.length).toBe(2);
+    expect(document.links.length).toBe(3);
     button("Back").click();
     button("Continue").click();
     expect(done.mock.calls).toEqual([["pages"]]);

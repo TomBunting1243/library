@@ -145,6 +145,10 @@ export function startReadiness(plugin: LibraryPlugin, context: ReadinessContext)
 
                 const bookSheets = () => Promise.all([import('./book-sheets'), import('./finish-sheet')]);
                 plugin.bookBridge = new BookProductionBridge({
+                    googleBooks: {
+                        configured: () => plugin.api!.providers.googleBooks.configured(),
+                        volume: id => plugin.api!.providers.googleBooks.volume(id),
+                    },
                     bookFolder: {readSelection: () => plugin.readMediaFolderRevision(), alive: current},
                     openLibrary: {
                         details: key => plugin.api!.providers.openLibrary.details(key),

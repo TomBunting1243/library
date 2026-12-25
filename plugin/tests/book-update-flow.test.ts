@@ -25,7 +25,7 @@ describe('book update response ownership', () => {
     beforeEach(() => {sheets.updates.length = 0;});
     it('requires an explicit current choice and keeps keyboard search rows free of links', async () => {
         installObsidianDom();
-        const h = createMockApp(), file = h.addFile('Library/Books/Story.md', '---\nTitle: Story\nGoogle Books ID: legacy\n---\n') as unknown as TFile;
+        const h = createMockApp(), file = h.addFile('Library/Books/Story.md', '---\nTitle: Story\n---\n') as unknown as TFile;
         const work = {key: '/works/OL1W', title: 'Story', author_name: ['Writer'], first_publish_year: 1965};
         const details = vi.fn(async () => work), search = vi.fn(async () => ({docs: [work], numFound: 1, start: 0}));
         const bridge = new BookProductionBridge({app: h.app, edits: new ProductionEdits(h.app), kindOf: () => 'book',

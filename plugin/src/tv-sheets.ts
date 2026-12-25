@@ -297,6 +297,7 @@ export class TvReviewSheet extends TvFinishModal {
 }
 export interface UpdateSheetPlan extends TvWritePlan {
  openLibrary?: {key: string; facts: string};
+ googleBooks?: {id: string};
  details?: {synced: string[]; skipped: string[]};
 }
 function showBookSource(rows: HTMLElement, {key, facts}: NonNullable<UpdateSheetPlan['openLibrary']>): HTMLElement {
@@ -334,7 +335,7 @@ export class TvUpdateSheet extends MetadataUpdateModal {
  private reviewingEdition = false;
  private editionAction?: ButtonComponent;
  private generation=0;private primary?:ButtonComponent;private plan?:TvWritePlan;private rows!:HTMLElement;private message!:HTMLElement;
- constructor(app:App,private itemTitle:string,private loadPlan:()=>Promise<UpdateSheetPlan>,private write:(plan:TvWritePlan)=>Promise<void>,private source='TMDB',private markChecked?:()=>Promise<void>,private edition?:EditionChoice){super(app);}
+ constructor(app:App,private itemTitle:string,private loadPlan:()=>Promise<UpdateSheetPlan>,private write:(plan:TvWritePlan)=>Promise<void>,private source='TMDB',private markChecked?:()=>Promise<void>,private edition?:EditionChoice,private dismissed?:()=>void){super(app);}
  onOpen():void{this.setTitle('Update '+this.itemTitle);this.modalEl.addClass('library-tv-native','library-finish-modal','library-ui');this.contentEl.empty();this.contentEl.addClass('library-update');this.message=this.contentEl.createDiv({cls:'setting-item-description',attr:{role:'status'}});this.rows=this.contentEl.createDiv();const buttons=this.contentEl.createDiv({cls:'modal-button-container library-finish-actions'});this.primary=new ButtonComponent(buttons).setButtonText(this.markChecked?'Save':'Update').setCta().setDisabled(true).onClick(()=>{void this.submit();});void this.check();}
  private addEditionAction(record: HTMLElement, generation: number, focus: boolean): void {
   const choice = this.edition;
@@ -377,12 +378,15 @@ export class TvUpdateSheet extends MetadataUpdateModal {
     const record = showBookSource(this.rows,plan.openLibrary);
     if(this.reviewingEdition || /^\/works\/OL\d+W$/u.test(plan.openLibrary.key))this.addEditionAction(record,generation,focus);
    }
+   if(this.source==='Google Books' && plan.googleBooks && /^[A-Za-z0-9_-]{1,128}$/u.test(plan.googleBooks.id)) {
+    this.rows.createDiv({cls:'library-book-update-source'}).createEl('a',{text:'Google Books · Edition',attr:{href:'https://books.google.com/books?id='+encodeURIComponent(plan.googleBooks.id),target:'_blank',rel:'noopener noreferrer'}});
+   }
    if(!plan.changes.length){
     if(!this.markChecked){new Notice(this.itemTitle+' is up to date');this.close();return;}
     this.plan=plan;this.message.setText('No changes from '+this.source);this.primary?.setButtonText('Mark checked').setDisabled(false);return;
    }
    this.message.empty();this.plan=plan;this.primary?.setButtonText(this.markChecked?'Save':'Update');
-   if(plan.details)showPropertyChanges(this.rows,plan.changes,plan.details,this.source==='Open Library');
+   if(plan.details)showPropertyChanges(this.rows,plan.changes,plan.details,this.source==='Open Library'||this.source==='Google Books');
    else for(const group of ['New','Changed','Removed on TMDB'] as const){const changes=plan.changes.filter(c=>c.group===group);if(!changes.length)continue;new Setting(this.rows).setName(group).setHeading();for(const change of changes.slice(0,group==='Changed'?8:changes.length))new Setting(this.rows).setName(updateLabel(change.label,this.itemTitle)).setDesc(change.before!==undefined?change.before+' → '+change.after:'');if(group==='Changed'&&changes.length>8)new Setting(this.rows).setDesc(`and ${changes.length-8} more`);}
    this.primary?.setDisabled(!plan.documents.length);
   }catch(error){
@@ -401,7 +405,7 @@ export class TvUpdateSheet extends MetadataUpdateModal {
   this.editionAction?.setDisabled(true);
   await this.commitUpdate(this.message,()=>!plan.changes.length&&this.markChecked?this.markChecked():this.write(plan));
  }
- onClose():void{this.generation++;this.edition?.close?.();this.contentEl.empty();}
+ onClose():void{this.generation++;this.dismissed?.();this.edition?.close?.();this.contentEl.empty();}
 }
 /** Rows sit under "Update <show>", so a label that repeats the show ("Chernobyl (2019) · Airing Status")
  * keeps only its field, in sentence case ("Airing status"). Episode labels ("S2 E4 title") are kept. */

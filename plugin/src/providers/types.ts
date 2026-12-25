@@ -40,3 +40,12 @@ export interface TmdbPerson extends TmdbPersonMatch {
     biography?: string | null;
     combined_credits: {cast: TmdbPersonCredit[]; crew: TmdbPersonCredit[]};
 }
+
+export interface GoogleVolumeInfo {
+    title: string; subtitle?: string; authors?: string[]; publisher?: string; publishedDate?: string;
+    description?: string; pageCount?: number; categories?: string[]; language?: string;
+    industryIdentifiers?: Array<{type: 'ISBN_10' | 'ISBN_13'; identifier: string}>;
+    imageLinks?: {thumbnail?: string; smallThumbnail?: string};
+}
+/** One specific Google edition. The book link is constructed from the verified ID, never the response URL. */
+export interface GoogleVolume {source: 'googleBooks'; id: string; sourceUrl: string; volumeInfo: GoogleVolumeInfo;}

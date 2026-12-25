@@ -1,6 +1,6 @@
 import {resolveProperty} from './props';
 import {statusMirrors} from './status-change-core';
-import {canonicalOpenLibraryKey} from './book-provider-identities';
+import {canonicalGoogleBooksUrl,canonicalOpenLibraryKey} from './book-provider-identities';
 import {oneIsbn} from '../vendor/add-media/bookIdentifiers.js';
 import {bookPagePercent} from './book-progress-model';
 import {historyPlacement} from './history-placement';
@@ -20,7 +20,7 @@ import {notASummary,quickNoteCallout,summaryCallout} from './note-callouts';
 import {splitUnescapedPipes} from './table-cells';
 export const MEDIA_ADD_ROOT='Projects/Library System/Media Pages';
 export interface MediaPageData {highlights?:string;connections?:string;readwise?:string;supporting?:string;screenshots?:string;commercialPerformance?:string;quickNote?:string;banner?:string;manual?:boolean;steamAppId?:number;steamOwned?:boolean;nintendoOwned?:boolean;hltbMain?:number;series?:string;readwiseId?:string;ownedPlatforms?:string[];}
-export interface BookSeed extends MediaPageData {id:string;googleBooksId?:string|null;firstPublished?:boolean;title:string;subtitle?:string;authors:string[];published?:string;publisher?:string;pages?:number;isbn10?:string;isbn13?:string;cover?:string;description?:string;url?:string;categories?:string[];openLibrary?:string;}
+export interface BookSeed extends MediaPageData {id:string;source?:'googleBooks'|'openLibrary';googleBooksId?:string|null;firstPublished?:boolean;title:string;subtitle?:string;authors:string[];published?:string;publisher?:string;pages?:number;isbn10?:string;isbn13?:string;cover?:string;description?:string;url?:string;categories?:string[];openLibrary?:string;}
 export interface FinishDraft {grade:string;date:string;platform?:string;note?:string;favorite?:boolean;}
 export interface MediaDocument {path:string;content:string;before?:string;}
 export const splitMedia=(text:string)=>{const match=/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(text);if(!match)throw Error('Preview properties unavailable');const fm:unknown=parseYaml(match[1]);if(!fm||typeof fm!=='object'||Array.isArray(fm))throw Error('Invalid preview properties');return {fm:fm as Record<string,unknown>,body:text.slice(match[0].length)};};
@@ -442,14 +442,18 @@ export function renderBook(seed:BookSeed,status:string,draft:FinishDraft,today:s
  const openLibrary=seed.openLibrary===undefined?idKey:canonicalOpenLibraryKey(seed.openLibrary);
  if((seed.openLibrary!==undefined&&!openLibrary)||(idKey&&idKey!==openLibrary)
     ||(!openLibrary&&/^\/(?:books|works)\//iu.test(seed.id)))throw Error('Book identity unavailable');
- if(openLibrary){
-  if(seed.url&&canonicalOpenLibraryKey(seed.url)!==openLibrary)throw Error('Book source needs review');
+ const google=seed.source==='googleBooks';
+ if(google&&(!canonicalGoogleBooksUrl(seed.googleBooksId)||seed.id!==seed.googleBooksId||openLibrary||seed.firstPublished
+    ||seed.url!==canonicalGoogleBooksUrl(seed.googleBooksId)))throw Error('Book source needs review');
+ if(openLibrary||google){
+  if(openLibrary&&seed.url&&canonicalOpenLibraryKey(seed.url)!==openLibrary)throw Error('Book source needs review');
   const identifiers=[{type:'ISBN_10',identifier:seed.isbn10},{type:'ISBN_13',identifier:seed.isbn13}].filter(id=>id.identifier);
   if(identifiers.length&&!oneIsbn(identifiers))throw Error('Book ISBN needs review');
  }
+ if(google)seed={...seed,cover:undefined,description:undefined,banner:undefined};
  const url=openLibrary?'https://openlibrary.org'+openLibrary:seed.url;
  const firstPublished=openLibrary?openLibrary.startsWith('/works/'):seed.firstPublished;
- validateTvDate(today);if(!bookWriterStatuses.includes(status))throw Error('Unknown book status');if(!seed.title.trim()||!stem(seed.title)||!seed.id&&!seed.manual)throw Error('Book identity unavailable');const path=MEDIA_ADD_ROOT+'/Books/'+stem(seed.title+(seed.subtitle?.trim()?' — '+seed.subtitle.trim():''))+(qualify&&seed.authors[0]?' — '+stem(seed.authors[0]):'')+'.md',published=seed.published??'',fm={Type:'book',Title:seed.title,'Book Schema Version':1,Subtitle:seed.subtitle,Author:seed.authors,Status:status,Publisher:seed.publisher,Pages:seed.pages,'Google Books ID':seed.googleBooksId,'Open Library Key':openLibrary,'ISBN 10':seed.isbn10,'ISBN 13':seed.isbn13,'Publish Year':published.slice(0,4),'Release Date':published,release_date_precision:/^\d{4}-\d{2}-\d{2}$/u.test(published)?'day':/^\d{4}-\d{2}$/u.test(published)?'month':/^\d{4}$/u.test(published)?'year':undefined,release_date_type:firstPublished?(published?'First published':undefined):'Publication date (edition)',release_date_source:url,display_cover:seed.cover,display_banner:seed.banner,Series:seed.series,'Readwise Book ID':seed.readwiseId,URL:url,Genres:seed.categories,'Date Added':today,'Date Modified':today};
+ validateTvDate(today);if(!bookWriterStatuses.includes(status))throw Error('Unknown book status');if(!seed.title.trim()||!stem(seed.title)||!seed.id&&!seed.manual)throw Error('Book identity unavailable');const path=MEDIA_ADD_ROOT+'/Books/'+stem(seed.title+(seed.subtitle?.trim()?' — '+seed.subtitle.trim():''))+(qualify&&seed.authors[0]?' — '+stem(seed.authors[0]):'')+'.md',published=seed.published??'',fm={Type:'book',Title:seed.title,'Book Schema Version':1,Subtitle:seed.subtitle,Author:seed.authors,Status:status,Publisher:seed.publisher,Pages:seed.pages,'Google Books ID':seed.googleBooksId,'Google Books URL':google?url:undefined,'Open Library Key':openLibrary,'ISBN 10':seed.isbn10,'ISBN 13':seed.isbn13,'Publish Year':published.slice(0,4),'Release Date':published,release_date_precision:/^\d{4}-\d{2}-\d{2}$/u.test(published)?'day':/^\d{4}-\d{2}$/u.test(published)?'month':/^\d{4}$/u.test(published)?'year':undefined,release_date_type:firstPublished?(published?'First published':undefined):'Publication date (edition)',release_date_source:url,display_cover:seed.cover,display_banner:seed.banner,Series:seed.series,'Readwise Book ID':seed.readwiseId,URL:url,Genres:seed.categories,'Date Added':today,'Date Modified':today};
  const doc=note(path,fm,mediaBlocks('book',blocks,seed.description??'','',seed,detailsTable([['Author',seed.authors.join(', ')],['Publisher',seed.publisher],[firstPublished?'First published':'Publication date',seed.published],['Pages',seed.pages],['ISBN 13',seed.isbn13],['ISBN 10',seed.isbn10]])));return status==='Completed'?{...doc,content:completeBook(doc.content,draft,today)}:doc;
 }
 const START='<!-- folio-game-history: begin -->',END='<!-- folio-game-history: end -->';

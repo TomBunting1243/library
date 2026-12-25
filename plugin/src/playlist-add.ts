@@ -186,16 +186,18 @@ export async function addPlaylistTitle(state: PlaylistState, host: PlaylistPageD
     const reviewed = new Map(scopedRows?.map(({file, text}) => [file, text]));
     // Keep every claim until the picker has checked each file for conflicting aliases.
     const bookFiles: [string, TFile][] = [];
+    const bookFrontmatter = new Map<TFile, Record<string, unknown>>();
     const catalog = movies ? {ids: new Set([...movieOffers.values()].flatMap(offer => offer.ids)), active: scopeActive}
         : scopedRows ? {ids: new Set(scopedRows.flatMap(row => {
         if (!games) {
             const ids = bookProviderIdentities(row.frontmatter);
+            bookFrontmatter.set(row.file, row.frontmatter);
             for (const id of ids) bookFiles.push([id, row.file]);
             return ids;
         }
         const id = scopedGameProviderId(row.frontmatter['IGDB ID']);
         return id ? [id] : [];
-    })), bookFiles, active: scopeActive} : undefined;
+    })), bookFiles, bookFrontmatter, active: scopeActive} : undefined;
     const offeredPaths = new Map(files.map(file => [file, file.path]));
     const owned = playlistAddOperations(register);
     const picker = new PlaylistAddPicker(app, files, medium, deps.providers, title, file => {
@@ -229,6 +231,7 @@ export async function addPlaylistTitle(state: PlaylistState, host: PlaylistPageD
             ...(bookReview ? {verifyBookPlaylist: bookReview.verify} : {}),
             added: async (file, created) => {
             if (movies || added || !deps.active()) return; added = true;
+            if (pick.source === 'googlebooks' && (!created || created.file !== file || created.path !== file.path || typeof created.text !== 'string')) throw new Error(NOTE_CHANGED);
             await addNewPlaylistTitle(file, playlist, joining, path, title, scope, games, created);
         }}).catch(() => {if (deps.active()) addSheetUnavailable();});
     }, () => {owned.delete(picker);}, catalog);
@@ -931,7 +934,7 @@ export async function addNewPlaylistTitle(file: TFile, playlist: TFile, deps: Pl
     try {
         if (!isSameFile(app, playlist, playlistPath) || !isSameFile(app, file, titlePath)) throw new Error(NOTE_CHANGED);
         if (bookScope) checkCurrentBookFolder(app.vault, bookScope);
-        if (game && (!created || created.file !== file || created.path !== titlePath)) throw new Error(NOTE_CHANGED);
+        if ((game || bookScope && created) && (!created || created.file !== file || created.path !== titlePath)) throw new Error(NOTE_CHANGED);
         const ready = game ? true : await waitForFrontmatter(app, file, deps);
         if (!deps.active()) return;
         if (!ready || !isSameFile(app, file, titlePath)) throw new Error(NOTE_CHANGED);

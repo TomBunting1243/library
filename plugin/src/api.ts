@@ -25,7 +25,7 @@ export type Medium = 'movie'|'tv'|'book'|'game';
 
 type Providers = ReturnType<typeof createProviders>;
 type ProvidersChunk = typeof import('./chunks/providers');
-const PROVIDERS = ['tmdb','igdb','openLibrary'] as const;
+const PROVIDERS = ['tmdb','igdb','openLibrary','googleBooks'] as const;
 
 
 

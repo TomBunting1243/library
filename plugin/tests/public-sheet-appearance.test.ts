@@ -401,3 +401,24 @@ it('does not bind a queued phone prompt until mount and releases its predecessor
     expect(h.bind).toHaveBeenCalledTimes(2);
     cancel(next.modalEl);
 });
+
+it('keeps all conflicting Google list candidates visible with official attribution and canonical edition links', async () => {
+    document.body.classList.add('is-mobile');
+    const h=fixture();
+    const google={configured:async()=>true,search:async()=>['first','second'].map(id=>({source:'googleBooks',id,sourceUrl:'https://books.google.com/books?id='+id,
+        volumeInfo:{title:'Fixture '+id,industryIdentifiers:[{type:'ISBN_10',identifier:'0140328726'}]}}))};
+    const rows=()=>[{file:{path:'Library/Books/Saved.md'},title:'Saved',year:'',frontmatter:{'Google Books ID':'other','ISBN 10':'0140328726'}}] as never;
+    const list=new ListAddSheet({app:h.app,providers:{googleBooks:google} as never,compat:{} as never,rows,batch:async()=>null,
+        today:()=> '2001-01-01',cover:()=>'',register:vi.fn()},{medium:'book',text:'Fixture'});
+    list.open();button(list.modalEl,'Find 1 title').click();
+    await vi.waitFor(()=>expect(list.modalEl.querySelector<HTMLButtonElement>('.library-list-row')?.disabled).toBe(false));
+    expect(list.modalEl.querySelector('img[alt="Powered by Google"]')).not.toBeNull();
+    list.modalEl.querySelector<HTMLButtonElement>('.library-list-row')!.click();
+    const child=prompt('library-list-candidate','Which Fixture?'), input=child.querySelector('input')!;
+    input.dispatchEvent(new Event('input'));
+    await vi.waitFor(()=>expect(child.querySelectorAll('.suggestion-item[aria-disabled="true"]')).toHaveLength(2));
+    const links=[...child.querySelectorAll<HTMLAnchorElement>('a')];
+    expect(links.map(a=>a.href)).toEqual(['https://books.google.com/books?id=first','https://books.google.com/books?id=second']);
+    expect(child.querySelectorAll('img[alt="Powered by Google"]')).toHaveLength(2);
+    expect(button(list.modalEl,'Add 0').disabled).toBe(true);
+});

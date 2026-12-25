@@ -47,7 +47,7 @@ Saved searches are separate for each medium and source. If Library finds an olde
 | Source | Filters | Sort and grouping |
 | --- | --- | --- |
 | Movies and TV **TMDB** | **Genre**, **Decade**, **Language**, **In library**, **Not in library**. TV also offers **Country**. | **Relevance**, **Popularity**, **TMDB rating**, **Year** for movies or **First aired** for TV, **Title**. Choose **Group by decade** or **Group by library**. |
-| Books **Search** | Type `author:`, `publisher:` or `category:` with a value. | Open Library order. The menu offers views and saved searches. |
+| Books **Search** | Type `author:`, `publisher:` or `category:` with a value. | Catalog order. Google Books and Open Library results are shown separately. The menu offers views and saved searches. |
 | Games **IGDB** | **Genre**, **Platform**, **Kind**, **Decade**, **In library**, **Not in library** | **Relevance**, **Most rated**, **IGDB rating**, **Release year**, **Title**. Group by kind or decade. |
 | **Coming soon** | **Genre**, **In library**, **Not in library**, plus **Platform** for Games | Adds **Soonest** and **Group by month** to the catalog choices. Both start selected. |
 
@@ -149,15 +149,16 @@ Choose **Select** to confirm the show or **Cancel** to skip it. Library submits 
 
 ## Add book
 
-Choose **Search** to look up a book on Open Library without an account, or **Library** to select a book already in the collection. For example, enter `How to Take Smart Notes` and check for Sönke Ahrens and **First published 2017** in the preview.
+Choose **Search** to look up a book online or **Library** to select a note you already have. Open Library needs no account. If you [link a Google Books key](../setup/services.md#books), title searches start there. For example, on Open Library, enter `How to Take Smart Notes` and check for Sönke Ahrens and **First published 2017** in the preview.
 
 ![How to Take Smart Notes in Add book with subtitle, author, first publication year and source links](../images/add-books.png)
 
 | Search input | What to check |
 | --- | --- |
-| Title, author or Open Library work link | **Open Library work** groups editions of a book. **First published** refers to the work. A cover can show a different printing from yours. |
+| Google Books result or volume link | A Google Books result identifies a specific volume. **View on Google Books** opens its catalog page. Add rechecks the selected volume; it does not substitute another edition. The note stores the ID, source link and bibliographic facts, not Google’s cover or description. |
+| Open Library title search or work link | **Open Library work** groups editions of a book. **First published** refers to the work. A cover can show a different printing from yours. |
 | ISBN or Open Library edition link | For a specific copy, enter its ISBN alone, for example `9781635575637` for a 245-page edition of *Piranesi*. Check **Published**, **Publisher**, **Pages** and **ISBN** when available. If the ISBN returns no verified edition, check the number or paste the [edition link](../reference/links.md#catalog-urls-and-ids). |
-| Goodreads book link | Library can read the Goodreads page and search Open Library by ISBN or title. Review the results and choose the correct book. |
+| Goodreads book link | Library can read the Goodreads page, look up its ISBN on Open Library or search the configured catalog for its title. Review the results and choose the correct book. |
 
 When you paste an edition link, Library can use its ISBN to fill in missing authors or cover art if Open Library confirms the same edition. Either detail can be absent.
 

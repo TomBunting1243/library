@@ -18,6 +18,8 @@ import {reviewHeadings} from './review-order';
 import type {App, TFile} from 'obsidian';
 import {MobileSuggestModal} from './mobile-sheet';
 import {bookUpdatePatch, searchQuery} from './book-update';
+import {pinnedGoogleBook} from './book-provider-identities';
+import {googleBookUpdatePatch, invalidGoogleBook, loadPinnedGoogleVolume, type GoogleUpdateSource} from './book-update-google';
 import {TvUpdateSheet, type UpdateSheetPlan} from './tv-sheets';
 import {syncGeneratedFacts} from './generated-facts';
 import {playlistMembershipText, preserveMediaFrontmatter, splitMediaFrontmatter} from './media-frontmatter';
@@ -55,6 +57,7 @@ export interface BookBridgeDeps {
     writer?(): Promise<MediaCreationWriter>;
     bookFolder?: BookFolderLogOptions;
     openLibrary: BookSource;
+    googleBooks?: GoogleUpdateSource;
 }
 const SUPPORTED: ReadonlySet<string> = new Set(['setStatus', 'rate', 'favorite', 'note:note', 'note:progress', 'note:finish', 'note:reread', 'playlist', 'update-info']);
 
@@ -466,9 +469,19 @@ export class BookProductionBridge implements ProductionBridge {
         const opening = book?.before ?? await app.vault.read(file);
         const original = book?.frontmatter ?? splitMediaFrontmatter(opening).fm;
         const title = book && typeof original.Title === 'string' && original.Title.trim() ? original.Title.trim() : this.title(file);
+        const pin = pinnedGoogleBook(original);
+        if (pin.kind === 'invalid') throw Error(invalidGoogleBook);
         const identity = bookIdentity(original);
+        const stale = () => Error('Library: the Book changed. Reopen the title.');
+        const verifyGoogle = async () => {
+            book?.check();
+            if (file.path !== path || app.vault.getFileByPath(path) !== file || this.deps.kindOf(file) !== 'book') throw stale();
+            const text = book ? await (await import('./scoped-book-bytes')).readScopedBookBytes(app.vault, file) : await app.vault.read(file);
+            if (text !== opening || file.path !== path || app.vault.getFileByPath(path) !== file) throw stale();
+            book?.check();
+        };
         let picked: BookRecord | undefined;
-        if (!identity.work && !identity.edition && !identity.isbn) {
+        if (pin.kind === 'none' && !identity.work && !identity.edition && !identity.isbn) {
             picked = await new Promise<BookRecord | undefined>(resolve => new BookUpdatePicker(app, openLibrary, searchQuery(original) || title, resolve).open());
             if (!picked) return;
         }
@@ -481,7 +494,7 @@ export class BookProductionBridge implements ProductionBridge {
             reviewed = undefined;
             picked = verified = record;
         };
-        const edition = identity.work && !identity.edition && !identity.isbn ? {
+        const edition = pin.kind === 'none' && identity.work && !identity.edition && !identity.isbn ? {
             pick: async (active: () => boolean) => {
                 if (!reviewed || picker || closed || !active()) return false;
                 const request = ++generation;
@@ -519,33 +532,42 @@ export class BookProductionBridge implements ProductionBridge {
             book?.check();
             const checking = ++generation;
             reviewed = undefined;
-            let volume: BookRecord;
-            try {volume = verified ?? await resolveBook(openLibrary, identity, picked);}
-            catch (error) {throw new Error(bookUpdateError(error));}
+            const stillCurrent = () => {if (closed || checking !== generation) throw stale();};
+            const current = async () => {stillCurrent(); await verifyGoogle(); stillCurrent();};
+            let ol: BookRecord | undefined;
+            if (pin.kind === 'google') await current();
+            const google = pin.kind === 'google' ? await loadPinnedGoogleVolume(this.deps.googleBooks, pin.id, current) : undefined;
+            if (!google) {
+                try {ol = verified ?? await resolveBook(openLibrary, identity, picked);}
+                catch (error) {throw new Error(bookUpdateError(error));}
+            }
             if (checking === generation) verified = undefined;
             book?.check();
             const before = book ? edition ? await (await import('./scoped-book-bytes')).readScopedBookBytes(app.vault, file)
                 : book.before : await app.vault.read(file);
             book?.check();
-            if (closed || edition && before !== opening) throw Error('Library: the Book changed. Reopen the title.');
+            if (closed || (google || edition) && before !== opening) throw Error('Library: the Book changed. Reopen the title.');
             const {fm, body} = splitMediaFrontmatter(before);
+            if (JSON.stringify(pinnedGoogleBook(fm)) !== JSON.stringify(pin)) throw stale();
             if (!book && (file.path !== path || app.vault.getFileByPath(path) !== file || JSON.stringify(bookIdentity(fm)) !== JSON.stringify(identity)
                 || picked && searchQuery(fm) !== searchQuery(original))) {
                 throw Error('Library: the Book changed. Reopen the title.');
             }
-            const {patch, changes} = bookUpdatePatch(fm, volume);
+            if (!google && !ol) throw stale();
+            const {patch, changes} = google ? googleBookUpdatePatch(fm, google, identity.isbn) : bookUpdatePatch(fm, ol!);
             const next = {...fm, ...patch, 'Metadata Checked At': tvToday()};
             const {body: updated, synced, skipped} = syncGeneratedFacts('book', body, fm, next);
             const after = preserveMediaFrontmatter(before, next, updated);
             const plan: UpdateSheetPlan = {
-                openLibrary: {key: volume.key, facts: bookFacts(volume)},
+                ...(google ? {googleBooks: {id: google.id}} : {openLibrary: {key: ol!.key, facts: bookFacts(ol!)}}),
                 documents: changes.length ? [{path, before, content: after}] : [],
                 changes, details: {synced, skipped},
                 label: changes.length ? `${title} updated · ${changes.length} change${changes.length === 1 ? '' : 's'}` : `${title} · facts checked`,
             };
             if (checking === generation) reviewed = {plan, before, after};
             return plan;
-        }, save, 'Open Library', () => save(), edition).open();
+        }, save, pin.kind === 'google' ? 'Google Books' : 'Open Library', () => save(), edition,
+            pin.kind === 'google' ? () => {closed = true; reviewed = undefined; generation++;} : undefined).open();
     }
 
     /** Current Page and Progress; Status Reading, or Completed (with today's date if none) on the last page — as bookUpdateProgress does. */

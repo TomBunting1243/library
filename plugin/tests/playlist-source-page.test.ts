@@ -154,3 +154,19 @@ describe('playlist page source evidence', () => {
         expect(s.replace).not.toHaveBeenCalled();
     });
 });
+
+it.each([false, true])('keeps the new Google Book when undoing only standalone playlist membership (changed postimage %s)', async changed => {
+    const {addNewPlaylistTitle}=await import('../src/playlist-add'), {captureBookFolderScope}=await import('../src/book-folder-scope');
+    const s=fixture('book','Reading'); s.deps.register=()=>{};
+    ProductionEdits.beginSession(s.app,{scopedBooks:true,readMediaFolders:s.deps.readBookFolders});
+    s.deps.edits=new ProductionEdits(s.app);
+    const original='---\nType: book\nTitle: Fixture\nStatus: Index\nGoogle Books ID: reviewedVolume\nURL: https://books.google.com/books?id=reviewedVolume\n---\nMy notes.\n';
+    const created=s.addFile('Reading/Fixture.md',changed?original+'Changed after Add.\n':original) as unknown as TFile;
+    const before=new Map(s.texts), scope=captureBookFolderScope(s.app.vault,s.deps.readBookFolders!);
+    await addNewPlaylistTitle(created,s.list,s.deps,s.list.path,'Test',scope,undefined,{file:created,path:created.path,text:original});
+    if(changed){expect(s.writes).toEqual([]);expect(s.texts).toEqual(before);return;}
+    expect(s.texts.get(s.list.path)).toContain('Reading/Fixture');
+    expect(s.texts.get(created.path)).toContain('Playlists:'); expect(s.texts.get(created.path)).toContain('My notes.');
+    const undo=vi.mocked(undoToast).mock.calls.at(-1)?.[1];expect(undo).toBeTypeOf('function');await undo!();
+    expect(s.texts).toEqual(before);expect(s.files.get(created.path)).toBe(created);
+});

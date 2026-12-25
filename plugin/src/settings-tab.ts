@@ -733,7 +733,9 @@ export class SettingsPanel {
             books.createEl("a", {attr: {...external, href: "https://openlibrary.org/"}, text: "Book data and covers from Open Library."});
             const games = parent.ownerDocument.createElement("div");
             games.createEl("a", {attr: {...external, href: "https://www.igdb.com/"}, text: "Game data provided by IGDB."});
-            credits.append(tmdb, books, games);
+            const google = parent.ownerDocument.createElement("div");
+            google.createEl("a",{attr:{...external,href:"https://books.google.com/"},text:"Optional book data from Google Books."});
+            credits.append(tmdb, books, games, google);
             setting.setDesc(credits);
         });
 

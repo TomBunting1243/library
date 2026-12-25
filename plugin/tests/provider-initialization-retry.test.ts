@@ -20,7 +20,7 @@ function fixture() {
 
 it('an explicit next lookup retries failed initialization while concurrent media lookups share one attempt',async()=>{
     const f=fixture();f.load.mockRejectedValueOnce(new Error('transient feature initialization')).mockResolvedValue(f.chunk);
-    expect(f.bridge.api.providers).not.toHaveProperty('googleBooks');
+    expect(f.bridge.api.providers).toHaveProperty('googleBooks');
     expect(f.bridge.api.providers).not.toHaveProperty('omdb');
     const failed=await Promise.allSettled(f.lookupAll());
     expect(failed.every(result=>result.status==='rejected')).toBe(true);

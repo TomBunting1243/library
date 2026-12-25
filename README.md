@@ -31,11 +31,11 @@ The interactive sections are written in TypeScript. You can [arrange them visual
 
 - **[Catalog search and import](docs/import/add.md)**
   - [Search TMDB for movies and TV shows](docs/import/add.md#search-and-filter).
-  - [Search Open Library for books by title or author](docs/import/add.md#add-book).
+  - [Search Open Library or Google Books by title or author](docs/import/add.md#add-book).
   - [Search IGDB for games and compare releases and platforms](docs/import/add.md#add-game).
   - [Browse suggestions](docs/import/add.md#catalog-controls) with **Discover** on TMDB or **Discover recent releases** on IGDB.
   - Check **[Coming soon](docs/import/add.md#catalog-controls)** for movies, TV shows and games with catalog release dates in the next six months.
-  - [Paste a supported TMDB, IMDb, Letterboxd, Goodreads, Open Library, IGDB or Steam link](docs/reference/links.md#catalog-urls-and-ids) into Add to find and preview the item before saving.
+  - [Paste a supported TMDB, IMDb, Letterboxd, Goodreads, Open Library, Google Books, IGDB or Steam link](docs/reference/links.md#catalog-urls-and-ids) into Add to find and preview the item before saving.
   - [Preview artwork, credits, release dates and descriptions](docs/import/add.md#select-and-preview) before saving.
   - Open **[Details…](docs/import/add.md#select-and-preview)** on a selected movie to check the cast and synopsis, add a Quick note and choose playlists.
   - [Check for existing notes](docs/import/add.md#after-adding) and distinguish remakes, adaptations and editions.
@@ -251,6 +251,7 @@ The interactive sections are written in TypeScript. You can [arrange them visual
 | --- | --- | --- |
 | Movies, TV shows, seasons, episodes, cast and artwork | [TMDB](https://www.themoviedb.org/) | One [TMDB API key](docs/setup/services.md#movies-and-tv) for both Movies and TV |
 | Video games, platforms, covers and screenshots | [IGDB](https://www.igdb.com/) | A [Twitch client ID and client secret](docs/setup/services.md#games) from the same application |
+| Book editions | [Google Books](https://books.google.com/) | Optional. Link your own key to search Google Books first. |
 | Books and covers | [Open Library](https://openlibrary.org/) | No account or API key. Library starts at most [one catalog request per second](docs/setup/services.md#books). |
 | Background articles | [Wikipedia](https://www.wikipedia.org/) and [Wikidata](https://www.wikidata.org/) | No API key |
 | Movie theaters | [OpenStreetMap](https://www.openstreetmap.org/copyright) via Nominatim and Overpass | No API key |

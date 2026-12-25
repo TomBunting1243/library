@@ -695,14 +695,18 @@ function JackPicker() {
                 container.appendChild(cached.node);
                 return cached.button;
             }
-            const wrap = swipe ? container.createDiv({ cls: "jp-swipe" }) : null;
+            const googleUrl = config.bookSearch && row.source === "googleBooks" && typeof row.googleBooksId === "string"
+                && /^[A-Za-z0-9_-]{1,128}$/u.test(row.googleBooksId) && row.googleBooksUrl === "https://books.google.com/books?id=" + row.googleBooksId
+                ? row.googleBooksUrl : "";
+            const group = googleUrl ? container.createDiv({cls:"jp-google-result"}) : container;
+            const wrap = swipe ? group.createDiv({ cls: "jp-swipe" }) : null;
             if (wrap) {
                 const right = config.swipe.right;
                 const left = config.swipe.left;
                 if (right) { const bg = wrap.createDiv({ cls: `jp-swipe-bg is-right${right.tone ? ` is-${right.tone}` : ""}` }); if (right.icon) icon(bg.createSpan(), right.icon); bg.createSpan({ text: right.label }); }
                 if (left) { const bg = wrap.createDiv({ cls: `jp-swipe-bg is-left${left.tone ? ` is-${left.tone}` : ""}` }); bg.createSpan({ text: left.label }); if (left.icon) icon(bg.createSpan(), left.icon); }
             }
-            const el = (wrap || container).createEl("button", { cls: `${grid ? "jp-card" : "jp-row"}${selected ? " is-selected" : ""}`, attr: { type: "button", role: "option", tabindex: "-1", id: optionId(index), "aria-selected": String(selected), "data-index": String(index) } });
+            const el = (wrap || group).createEl("button", { cls: `${grid ? "jp-card" : "jp-row"}${selected ? " is-selected" : ""}`, attr: { type: "button", role: "option", tabindex: "-1", id: optionId(index), "aria-selected": String(selected), "data-index": String(index) } });
             if (grid) {
                 const cover = coverEl(el, item);
                 if (item.badge) {
@@ -747,7 +751,9 @@ function JackPicker() {
             el.addEventListener("mousemove", () => { if (state.active !== indexOf(el)) setActive(indexOf(el), false); });
             el.addEventListener("contextmenu", (event) => { if (config.onLongPress && config.compact) event.preventDefault(); });
             if (config.compact && (config.swipe || config.onLongPress)) attachGestures(el, wrap, row);
-            elementCache.set(row, { signature, node: wrap || el, button: el });
+            if (googleUrl) group.createEl("a", {cls:"external-link jp-google-volume", text:"View on Google Books",
+                attr:{href:googleUrl,target:"_blank",rel:"noopener noreferrer","aria-label":"View " + item.title + " on Google Books"}});
+            elementCache.set(row, { signature, node: googleUrl ? group : wrap || el, button: el });
             return el;
         };
 
@@ -1366,7 +1372,7 @@ function JackPicker() {
             const lens = liveLens();
             if (config.bookSearch) {
                 // Preserve provider order and the row indices used by preview and selection.
-                const groups = state.rows.length ? [["Open Library", state.rows]] : [];
+                const groups = state.rows.length ? [[state.rows[0].source === "googleBooks" ? "Google Books search results" : "Open Library", state.rows]] : [];
                 state.result = { items: state.rows, groups, facets: {}, total: state.rows.length };
             } else {
                 if (!state.prepared) state.prepared = Lens.prepare(state.rows, resultsSchema);

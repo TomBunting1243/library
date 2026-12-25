@@ -55,12 +55,21 @@ describe('note art sources', () => {
             'https://openlibrary.org' + key + '.json', 'https://openlibrary.org/search.json',
         ]);
     });
-    it('falls back to a title/author search when only a Google ID is present', async () => {
+    it('searches by title and author only for an unlinked book', async () => {
         request.mockResolvedValue({status: 200, json: {docs: [{cover_i: 9}, {cover_i: 9}, {cover_i: 10}]}});
-        const f = fixture({'Google Books ID': 'legacy', Title: 'Book & title', Author: 'Author'});
+        const f = fixture({Title: 'Book & title', Author: 'Author'});
         expect((await f.load('book')).map(o => o.id)).toEqual(['ol:9', 'ol:10']);
         const url = new URL(request.mock.calls[0][0].url as string);
         expect(url.pathname).toBe('/search.json'); expect(url.searchParams.get('title')).toBe('Book & title'); expect(url.searchParams.get('limit')).toBe('12');
+    });
+    it.each([
+        {'Google Books ID':'Volume_1'}, {'Google Books ID':false}, {'Google Books URL':['bad']},
+        {URL:'//books.google.com/books?id=Google_1'}, {release_date_source:'[volume](https://books.google.com/books?id=Google_1)'},
+        {URL:'https://www.googleapis.com/books/v1/volumes/Google_1'}, {'Google Books URL':'https://books.google.com/books?id=one','Open Library Key':'OL1M'},
+    ])('cannot request a different provider’s artwork for %#', async fields => {
+        const f = fixture({Type:'Book',Title:'Never send this title',Author:'Private',...fields});
+        await expect(f.load('book')).rejects.toThrow(/doesn’t download|invalid or conflicting/);
+        expect(request).not.toHaveBeenCalled();
     });
     it('paces an edition and its title fallback together and reuses both cached responses', async () => {
         request.mockResolvedValueOnce({status: 200, json: {key: '/books/OL12M', title: 'Book', covers: []}})

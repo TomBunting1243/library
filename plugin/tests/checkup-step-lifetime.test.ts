@@ -159,6 +159,21 @@ it('does not finish a movie whose still-eligible status changed from the card', 
     expect(f.writes).toEqual([]);
 });
 
+it.each([
+    ['Google Books ID', 'Edition_1', 'doesn’t download covers for Google Books volumes'],
+    ['URL', 'books.google.com/books?id=Edition_1', 'invalid or conflicting'],
+])('keeps Checkup Find poster read-only for Google or ambiguous %s', async (key, value, message) => {
+    const load=vi.fn(async () => []), fetch=vi.fn(async () => new ArrayBuffer(0));
+    const f=openMovieCheckup('Catalog/Books','Library/Books',{load,fetch},'book',{[key]:value});
+    const before=new Map(f.texts);
+    f.openRule('no-poster'); action('Find poster…')!.click();
+    await vi.waitFor(()=>expect(document.querySelector('.library-art-modal')?.textContent).toContain(message));
+    expect(load).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled();
+    expect(document.querySelector<HTMLButtonElement>('.library-art-modal button.mod-cta')?.disabled).toBe(true);
+    expect(f.writes).toEqual([]); expect(f.texts).toEqual(before);
+    document.querySelector<HTMLButtonElement>('.library-art-modal .modal-button-container button:not(.mod-cta)')!.click();
+});
+
 it('does not ask for poster options when the raw provider ID changed from the card', async () => {
     const load = vi.fn(async () => []), f = openMovieCheckup('Library/Movies/Selected', 'Library/Movies',
         {load, fetch: async () => new ArrayBuffer(0)});
@@ -233,7 +248,7 @@ it.each([
     const f = openMovieCheckup(kind === 'book' ? 'Catalog/Books' : base + '/Selected', base, {
         load: async () => [{id: 'fixture', thumb: 'https://image.tmdb.org/t/p/w342/fixture.jpg', full: 'https://image.tmdb.org/t/p/w342/fixture.jpg', group: ''}],
         fetch: async () => new TextEncoder().encode('fixture').buffer,
-    }, kind, kind === 'book' ? {'Google Books ID': 'abc'} : {});
+    }, kind, kind === 'book' ? {'Open Library Key': '/books/OL1M'} : {});
     const target = f.entries[0], ART_FOLDER = target.parent!.path + '/Artwork', folder = new TFolder(ART_FOLDER);
     f.files.set(folder.path, folder);
     const before = '\uFEFF' + f.texts.get(target.path)!.replaceAll('\n', '\r\n') + '## Review\r\nMine.  \r\n![[photo.jpg]]\r\n';
@@ -294,7 +309,7 @@ it.each(['movie', 'book'] as const)('locks the prepared %s art controls after a 
     const base = kind === 'book' ? 'Library/Books' : 'Library/Movies', fetch = vi.fn(async () => new ArrayBuffer(1));
     const f = openMovieCheckup(kind === 'book' ? 'Catalog/Selected' : base + '/Selected', base, {
         load: async () => [{id: 'fixture', thumb: 'https://image.tmdb.org/t/p/w342/fixture.jpg', full: 'https://image.tmdb.org/t/p/w342/fixture.jpg', group: ''}], fetch,
-    }, kind, kind === 'book' ? {'Google Books ID': 'abc'} : {});
+    }, kind, kind === 'book' ? {'Open Library Key': '/books/OL1M'} : {});
     const before = new Map(f.texts), createBinary = vi.fn();
     Object.assign(f.app.vault, {createBinary});
     f.openRule('no-poster');

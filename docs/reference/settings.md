@@ -36,6 +36,7 @@ Changes take effect immediately. The five **Open** commands, **Library: Search**
 | **Check for new TV episodes** | Off by default. Requires a usable TMDB key and a TV collection. Sends show IDs to TMDB daily, including queued and finished shows. Failed checks retry hourly. Turn it off to stop future checks. [See which shows qualify](../setup/privacy.md#requests-that-can-run-automatically). |
 | **IGDB client ID** | Identifies the Twitch application for game metadata. Requires the matching secret. |
 | **IGDB client secret** | Authenticates the same application for IGDB. Both fields are needed. |
+| **Google Books API key** | Optional. Link your own Obsidian secret to [search Google Books first](../setup/services.md#books). Unlink it here to return to keyless Open Library searches. |
 | **Open Library** | Open Library receives book searches and requests for details and covers. No key needed. |
 | **Wikipedia** | Library looks up articles by title on English Wikipedia and by ID on Wikidata. No key needed. |
 | **Metadata cache** | Sets how long this device reuses results from TMDB, IGDB and Open Library. Drag the slider from 1 to 72 hours in one-hour steps. The default is 24 hours. A lookup after expiry can request fresh data. Moving the slider doesn’t update notes. |
@@ -137,6 +138,6 @@ If you see **No matching section headings in this note.**, compare the headings 
 
 **Version** shows the running version and build, with the installation date when available. If the installed version differs from the running version, restart Obsidian to load it.
 
-**Credits** links to TMDB, Open Library and IGDB and displays the TMDB attribution. These links open the providers’ websites.
+**Credits** links to TMDB, Open Library, IGDB and Google Books and displays the TMDB attribution. These links open the providers’ websites.
 
 [Customize appearance](../customize/appearance.md) · [Explore note controls](../notes/controls.md) · [Troubleshoot Library](../help/troubleshooting.md)

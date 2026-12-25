@@ -54,11 +54,11 @@ it.each([
     render();
     expect(rows.map(row => row.name)).toEqual([
         'Where keys are kept', 'TMDB API key', 'Check for new TV episodes', 'IGDB client ID',
-        'IGDB client secret', 'Open Library', 'Wikipedia', 'Metadata cache',
+        'IGDB client secret', 'Google Books API key', 'Open Library', 'Wikipedia', 'Metadata cache',
     ]);
     expect(controls.map(control => control.value)).toEqual([
         'jack-library-tmdb', 'jack-library-igdb-client-id',
-        'jack-library-igdb-client-secret',
+        'jack-library-igdb-client-secret', '',
     ]);
     expect(rows[0].desc).toContain(hint);
     expect(rows.filter(row => ['TMDB API key', 'IGDB client ID', 'IGDB client secret', 'Open Library'].includes(row.name)).map(row => row.desc)).toEqual([
@@ -88,14 +88,14 @@ it.each([
     }
     controls[0].change?.('fixture-selected-id');
     expect(setSecret).not.toHaveBeenCalled();
-    expect([...links.values()]).toEqual(['previous-book-key','fixture-selected-id','!unlinked','!unlinked']);
+    expect([...links.values()]).toEqual(['previous-book-key','fixture-selected-id','!unlinked','!unlinked','!unlinked']);
     const writes = setSecret.mock.calls.length;
     parent.empty();
     rows.length = 0;
     render();
     expect(setSecret).toHaveBeenCalledTimes(writes);
     expect(rows[1].desc).toBe('Movies and TV · v3 API key · ' + label);
-    expect(controls[3].value).toBe('fixture-selected-id');
+    expect(controls[4].value).toBe('fixture-selected-id');
     values.delete('fixture-selected-id');
     values.set('jack-library-tmdb','old-slot');
     expect(createKeys(mock.app).get('jack-library-tmdb')).toBeNull();
@@ -243,7 +243,7 @@ it('shows Version and accessible provider Credits', async () => {
  expect(settings.map(row=>row.name)).toEqual(['Version','Credits']);
  const credits=settings[1].desc;
  const links=[...credits.querySelectorAll('a')];
- expect(links.map(link=>link.href)).toEqual(['https://www.themoviedb.org/','https://openlibrary.org/','https://www.igdb.com/']);
+ expect(links.map(link=>link.href)).toEqual(['https://www.themoviedb.org/','https://openlibrary.org/','https://www.igdb.com/','https://books.google.com/']);
  expect(links[0].querySelector('.library-tmdb-logo[role="img"][aria-label="TMDB"]')).not.toBeNull();
  expect(credits.querySelector('.library-tmdb-credit')?.textContent).toBe('This product uses the TMDB API but is not endorsed or certified by TMDB.');
  expect(credits.querySelector('.library-google-credit, [aria-label="Powered by Google"]')).toBeNull();
@@ -1115,7 +1115,7 @@ it.each(['success','refused','lost acknowledgement'])('unlinks only the requeste
     render();
     expect(rows[0].desc).toContain('Unlink stops Library from using the key here and leaves it in Obsidian.');
     expect(button('OMDb API key')).toBeNull();
-    expect(button('Google Books API key')).toBeNull();
+    expect(button('Google Books API key')).toBeTruthy();
     expect(button('IGDB client ID').hidden).toBe(false);
     expect(button('IGDB client secret').hidden).toBe(false);
     expect(button('TMDB API key').hidden).toBe(false);
