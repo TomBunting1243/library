@@ -6,7 +6,8 @@ export {readMovieHistoryTable} from './movie-history-table';
 import {isAlias, isMap, isScalar, parseDocument, visit} from 'yaml';
 import {preserveMediaFrontmatter, splitMediaFrontmatter} from './media-frontmatter';
 import {isScopedMovieNote} from './movie-note-eligibility';
-import {parseHistory, renderHistory, type HistoryEntry} from './movie-rewatch';
+import {placeMovieHistory} from './movie-history-placement';
+import {parseHistory, placeUpdatedMovieHistory, renderHistory, type HistoryEntry} from './movie-rewatch';
 import {resolveProperty} from './props';
 import {appendReview, clearReviewReminder, documentSlots, isReviewReminder, reviewHeadings, reviewReminders, reviewSource} from './review-order';
 import {statusPatch} from './status-change-core';
@@ -122,7 +123,7 @@ export function deferMovieReview(content: string, path: string, date: string): s
 function appendTable(before: string, body: string, nl: string, entries: HistoryEntry[]): string {
     const table = renderHistory(entries).replace(/^### /u, '## ').trimEnd().replace(/\n/gu, nl);
     const separator = !body ? (before.endsWith('\n') ? '' : nl) : body.endsWith(nl + nl) ? '' : body.endsWith(nl) ? nl : nl + nl;
-    return historyPlacement(body,'history').replace(table) ?? body + separator + table + (before.endsWith('\n') ? nl : '');
+    return historyPlacement(body,'history').replace(table) ?? placeMovieHistory(body,table,nl) ?? body + separator + table + (before.endsWith('\n') ? nl : '');
 }
 
 function priorDates(fm: Properties, rows: string[] | undefined, today: string, status: unknown) {
@@ -204,7 +205,7 @@ export function planMovieFolderLog(before: string, path: string, today: string, 
         let afterBody = body;
         if (separateEvent) {
             const entry = {date, rating: draft.rating, theater: place ?? '-', notes};
-            if (table) afterBody = table.insert(entry);
+            if (table) afterBody = placeUpdatedMovieHistory(body,table.insert(entry));
             else {
                 const previousPlace = rewatch ? priorMoviePlace(fm.Theater, dates.length) : '-';
                 const entries = dates.map(previous => ({

@@ -29,7 +29,7 @@ export function firstAndLast(finishes: Finish[]): {first: Finish; last: Finish} 
     if (finishes.length < 2) return null;
     // Ascending chronology puts a month-only finish after its dated finishes, without parsing it as a day.
     const key = (entry: Finish) => entry.date.length === 7 ? `${entry.date}-32` : entry.date;
-    const sorted = [...finishes].sort((a, b) => key(a).localeCompare(key(b)) || a.row.file.path.localeCompare(b.row.file.path));
+    const sorted = [...finishes].sort((a, b) => key(a).localeCompare(key(b)) || a.row.file.path.localeCompare(b.row.file.path) || (b.movieHistoryIndex ?? 0) - (a.movieHistoryIndex ?? 0));
     return {first: sorted[0], last: sorted[sorted.length - 1]};
 }
 export function wrapYears(all: Finish[], year: number, today: Date): {earlier: number | null; later: number | null} {

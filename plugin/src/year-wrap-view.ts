@@ -1,6 +1,8 @@
 import {Notice, type App, type TFile} from 'obsidian';
+import {showMovieWatchGrades} from './home-watch-grades';
+import type {HistorySource} from './title-history-data';
 import {beginFolio} from './dashboard-hub';
-import {finishGrade, homeParts} from './home-view';
+import {displayedFinishGrade, homeParts} from './home-view';
 import {fmOf} from './dashboard-media';
 import {MEDIA_NOUNS} from './dashboard-media-core';
 import {displayDate} from './display-format';
@@ -23,6 +25,7 @@ import {stateLine} from './kit/state';
 import {busiestMonth, candidateLines, firstAndLast, numberOnes, wrapTotals, wrapYears, yearFinishes, type CandidateLine} from './year-wrap-model';
 
 export interface YearWrapDeps {
+    historySource?: HistorySource;
     app: App; rows(): HomeRows; cover(file: TFile): string; now?(): Date;
     canOpen?(medium: Finish['medium'], file: TFile): boolean;
 }
@@ -171,11 +174,17 @@ export function renderYearWrap(root: HTMLElement, file: TFile, args: Record<stri
         const monthShelf = shelf('', busiest.finishes.map(entry => ({...entry, meta: displayDate(entry.date, false)})), undefined, true);
         if (monthShelf) {monthShelf.querySelector('.lhm-head')?.remove(); const strip = monthShelf.querySelector<HTMLElement>('.lhm-flow'); if (strip) part.card.append(strip); monthShelf.remove();}
     }
+    const path = file.path;
+    const currentPage = () => !signal.aborted && box.parentElement === root && file.path === path
+        && /^Library\/Your \d{4}\.md$/u.test(path) && Number(file.basename.slice(5)) === year && app.vault.getFileByPath(path) === file;
+    const currentEntry = ({medium, row}: Finish) => currentPage() && canOpen(medium, row.file);
     const ends = firstAndLast(entries);
     if (ends) {
         const list = section(box, current ? 'First and latest' : 'First and last').card.createDiv({cls: 'lhm-list'});
-        listRow(list, ends.first, `First · ${displayDate(ends.first.date, false)}`, finishGrade(ends.first));
-        listRow(list, ends.last, `${current ? 'Latest' : 'Last'} · ${displayDate(ends.last.date, false)}`, finishGrade(ends.last));
+        const first = listRow(list, ends.first, `First · ${displayDate(ends.first.date, false)}`, displayedFinishGrade(ends.first, deps.historySource));
+        const last = listRow(list, ends.last, `${current ? 'Latest' : 'Last'} · ${displayDate(ends.last.date, false)}`, displayedFinishGrade(ends.last, deps.historySource));
+        if (deps.historySource) void showMovieWatchGrades(deps.historySource,
+            [{entry: ends.first, link: first}, {entry: ends.last, link: last}], () => root.isConnected && currentEntry(ends.first) && currentEntry(ends.last));
     }
     const fm = app.metadataCache.getFileCache(file)?.frontmatter ?? {};
     const empty = emptyYears.get(year)?.get(root);
@@ -183,10 +192,6 @@ export function renderYearWrap(root: HTMLElement, file: TFile, args: Record<stri
         if (!arrived.has(file.path)) {arrived.add(file.path); arrive(box);}
         return;
     }
-    const path = file.path;
-    const currentPage = () => !signal.aborted && box.parentElement === root && file.path === path
-        && /^Library\/Your \d{4}\.md$/u.test(path) && Number(file.basename.slice(5)) === year && app.vault.getFileByPath(path) === file;
-    const currentEntry = ({medium, row}: Finish) => currentPage() && canOpen(medium, row.file);
     const lineCard = section(box, 'Your line').card;
     const lineBody = lineCard.createDiv({cls: 'library-wrap-line'});
     const paintLine = (line: string, from: string) => {

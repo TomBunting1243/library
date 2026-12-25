@@ -21,7 +21,11 @@ export function historyPlacement(body: string, name: 'reading-log' | 'history') 
     }, {standaloneDollar:true,standaloneDetailsClose:true});
     return {
         replace(table: string) {
-            return target ? body.slice(0,target.start) + table + body.slice(target.end) : undefined;
+            if (!target) return;
+            // Standard Markdown spacing also distinguishes a chosen History slot
+            // from the old unmarked movie writer, which put its table right under the heading.
+            const selected = name === 'history' ? table.replace(/^## Rewatches(\r?\n)(?=\|)/u,'## Rewatches$1$1') : table;
+            return body.slice(0,target.start) + selected + body.slice(target.end);
         },
         end(at: number, stop: number) {
             if (inside(at) || target) throw Error('History placement needs review.');

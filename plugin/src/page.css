@@ -450,6 +450,18 @@ body .modal.library-slotbox-sheet .library-finish-group.library-sheet-group .set
   width: 100%;
   min-width: 0;
 }
+.markdown-rendered table.library-rewatches {
+  width: 100%;
+  border-collapse: collapse;
+  & > :is(thead, tbody) > tr > :is(th, td) {
+    border: 0;
+    border-bottom: 1px solid var(--background-modifier-border);
+    padding: 0.5em 0.65em;
+    vertical-align: top;
+  }
+  & > thead > tr > th { color: var(--text-muted); font-weight: var(--font-medium); }
+  & > tbody > tr > td:nth-child(2) { font-weight: var(--font-semibold); white-space: nowrap; }
+}
 @container library-rewatches (max-width: 460px) {
   .markdown-rendered table.library-rewatches {
     display: block;
@@ -482,5 +494,13 @@ body .modal.library-slotbox-sheet .library-finish-group.library-sheet-group .set
     & > tbody > tr > td:nth-child(2) { text-align: end; font-weight: var(--font-semibold); }
     & > tbody > tr > td:nth-child(3) { color: var(--text-muted); }
     & > tbody > tr > td:nth-child(n+3) { grid-column: 1 / -1; }
+    /* Don't reserve a line for a missing venue or note; keep native cell semantics. */
+    & > tbody > tr > td.library-watch-empty {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
 }

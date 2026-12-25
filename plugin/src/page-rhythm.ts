@@ -81,10 +81,14 @@ export function historyDates(table: HTMLTableElement, movie = false): void {
     const head = [...table.querySelectorAll('thead th')].map(th => th.textContent?.trim().toLowerCase() ?? '');
     // Only the generated four-column movie layout can use the compact grid.
     // Keep the native header and cell nodes, including links, in reading order.
-    if (movie && head.join('|') === 'date|grade|theater|notes' && head.length === 4 &&
+    if (movie && /^date\|(?:grade|rating)\|theater\|notes$/u.test(head.join('|')) && head.length === 4 &&
         [...table.querySelectorAll('tbody tr')].every(row => row.children.length === 4) &&
         !table.querySelector('[colspan], [rowspan], table')) {
         table.classList.add('library-rewatches');
+        // Empty venue/notes cells remain in the table for assistive technology.
+        for (const cell of table.querySelectorAll('tbody tr > td:nth-child(n+3)')) {
+            cell.classList.toggle('library-watch-empty', !cell.children.length && /^(?:-|)$/u.test(cell.textContent?.trim() ?? ''));
+        }
         // Explicit roles retain table navigation when CSS changes display to grid.
         table.setAttribute('role', 'table');
         for (const node of table.querySelectorAll('thead, tbody, tr, th, td')) {

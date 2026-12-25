@@ -1,7 +1,8 @@
 import {Notice, Platform} from 'obsidian';
 import {displayDate} from './display-format';
 import type {LibraryEditorSuggestion} from './editor-suggest';
-import {button, stateLine} from './kit';
+import {button} from './kit/button';
+import {stateLine} from './kit/state';
 import {LibrarySearchModal} from './library-search';
 import type LibraryPlugin from './main';
 import {MobileModal} from './mobile-sheet';

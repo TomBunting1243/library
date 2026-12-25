@@ -69,6 +69,8 @@ On a first watch, Library sets `Status` to `Completed`, shown as **Watched**, an
 
 The **Rewatches** table includes the first dated watch and later viewings, newest first. Two viewings on the same day get two rows. The `Rewatches` property lists dates and `TimesCompleted` counts viewings. `Date Completed` records the date just submitted, even for a backdated entry. The original title grade and first source stay in place.
 
+In a default movie note, logging places the table with your viewing notes, before **Details** or the next catalog section. On the next log, Library can also move an old end-of-note table when it recognizes the original interactive layout. If it can’t distinguish that layout from a custom one, the existing table stays in place. A History block in a note takes precedence. To move a table yourself, use [Arrange → Choose existing notes…](../customize/templates.md#select-and-compare-files) and review the preview. Opening a note alone doesn’t change its Markdown.
+
 For example, logging a rewatch with **Grade** set to **A** on a film rated **A−** adds an **A** row. The header still shows **A−**. For a single dated watch, **Quick actions…** → **Watched** saves a date change immediately. This field cannot rewrite a Rewatches table or choose between two events with the same date. To reverse the last Library save, choose **Undo** in the notice or run **Library: Undo last change**. If Library reports that watch history needs review, compare the dates and counts in Properties with the table before logging again.
 
 ## Add theater

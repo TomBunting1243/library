@@ -197,8 +197,8 @@ const submit = () => document.querySelector<HTMLButtonElement>('.jp-step .mod-ct
 type Place = 'Theater' | 'Plex' | 'Service or format';
 type Journey = {completed: boolean; date: string; where: Place; review: string};
 
-async function submitViewing(root: string, {completed, date, where, review}: Journey, plain = false) {
-    const f = await open(root, completed), path = f.file.path;
+async function submitViewing(root: string, {completed, date, where, review}: Journey, plain = false, input?: string) {
+    const f = await open(root, completed, input), path = f.file.path;
     if (plain) bindDocumentDefaults(f.app, () => undefined, () => true, () => true);
     expect(readHistory(f.before.get(path)!)).toEqual(completed ? [initial] : []);
     button('button', 'Library')!.click();
@@ -307,6 +307,17 @@ it.each([false,true])('writes a first-watch title grade but never substitutes th
     expect(fm.Rating).toBe(completed ? 'A' : 'B+');
     if (completed) expect(body).not.toContain('library-grade:v1');
     else expect(body).toContain('**B+** <!-- library-grade:v1 -->');
+});
+
+it('a registered rewatch relocates a generated EOF table before Details, and receipt Undo restores the original bytes', async () => {
+    const history = '## Rewatches\n| Date | Grade | Theater | Notes |\n| ---- | ----- | ------- | ----- |\n' + originalRow + '\n';
+    const input = movieBytes(true).replace('---\n## Review','---\n> [!quick-note] Quick note\n> On my list.\n\n## Review')
+        .replace(/^## Completion History\n(?:\|[^\n]*\n)+\n/mu,'').replace('## Sources','## Details') + '\n## Connections\n\n\x60\x60\x60library\nview media-stacks\n\x60\x60\x60\n\n' + history;
+    // The shared journey checks all writes, the actual Undo receipt and exact original bytes.
+    const saved = await submitViewing(chosen, {completed:true,date:later,where:'Plex',review:''}, true, input);
+    expect(saved.indexOf('## Rewatches')).toBeLessThan(saved.indexOf('## Details'));
+    expect(saved).toContain(originalRow);
+    expect(readHistory(saved)).toEqual([{date:later,label:'Rewatched',detail:'B+ · Plex',note:newNote},initial]);
 });
 
 describe('Watch dates in registered Movie Add', () => {
