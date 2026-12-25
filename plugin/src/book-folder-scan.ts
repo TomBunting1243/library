@@ -1,8 +1,7 @@
 import type {TFile, TFolder, Vault} from 'obsidian';
-import {isScopedBookNote, isScopedBookPath, type BookFolderScope} from './book-folder-scope';
+import {isScopedBookNote, isScopedBookPath, occupiesBookQueue, type BookFolderScope} from './book-folder-scope';
 import {readScopedBookBytes} from './scoped-book-bytes';
 import {resolveFrontmatter} from './props';
-import {stringValue} from './lens';
 
 // The queue is shared by Book Add and title actions. Pending moves can reserve
 // consecutive positions before the vault reports either updated file stat.
@@ -124,7 +123,7 @@ async function scanBooks(vault: Vault, scope: BookFolderScope, check: () => void
         verify();
         let last = Math.max(minimum, reservedQueuePositions.get(scope.folder) ?? 0);
         for (const {frontmatter} of rows) {
-            if (stringValue(frontmatter.Status ?? '').replace(/[*"]/gu, '').trim().toLowerCase() !== 'queue') continue;
+            if (!occupiesBookQueue(frontmatter.Status)) continue;
             const position = Number(frontmatter['Queue Position']);
             if (Number.isFinite(position)) last = Math.max(last, position);
         }

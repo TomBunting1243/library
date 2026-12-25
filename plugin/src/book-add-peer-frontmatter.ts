@@ -68,8 +68,7 @@ export function peerBookIsbnKey(id: string): string | undefined {
  * code; the parsed values returned below are never rewritten or coerced. */
 export function readBookAddPeerFrontmatter(content: string): Fm {
     const fm = readLiteralBookPeerHeader(content);
-    if (Object.keys(fm).some(key => !names.has(key) && canonicalKeys.has(foldKey(key)))) throw propertiesError();
-    if (coherent(fm, authority.type, normalized) !== 'book' || !coherent(fm, authority.title, text)) throw propertiesError();
+    assertBookLiteralIdentity(fm);
     const state = coherent(fm, authority.status, status);
     if (!state) throw propertiesError();
     if (state === 'queue') {
@@ -84,6 +83,13 @@ export function readBookAddPeerFrontmatter(content: string): Fm {
             if (statusTag && status(tag.trim().slice(statusTag[0].length)) !== state) throw propertiesError();
         }
     }
+    return fm;
+}
+
+/** Shared, read-only identity checks. Grants no authority over peers or notes. */
+export function assertBookLiteralIdentity(fm: Fm): void {
+    if (Object.keys(fm).some(key => !names.has(key) && canonicalKeys.has(foldKey(key)))) throw propertiesError();
+    if (coherent(fm, authority.type, normalized) !== 'book' || !coherent(fm, authority.title, text)) throw propertiesError();
     coherent(fm, authority.subtitle, optional(text));
     coherent(fm, authority.canonicalTitle, optional(text));
     coherent(fm, authority.authors, optional(strings));
@@ -101,5 +107,4 @@ export function readBookAddPeerFrontmatter(content: string): Fm {
     const isbns = [coherent(fm, authority.isbn10, optional(propertyIsbn(10))),
         coherent(fm, authority.isbn13, optional(propertyIsbn(13))), coherent(fm, authority.isbn, optional(propertyIsbn()))].filter(Boolean);
     if (new Set(isbns).size > 1) throw propertiesError();
-    return fm;
 }
